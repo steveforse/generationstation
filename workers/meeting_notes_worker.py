@@ -35,17 +35,31 @@ from gs_worker import JobCancelled, serve
 HEARTBEAT_SECONDS = 5
 STALE_SECONDS = 30
 CHUNK_WORDS = 1200
+# The step runs in its own session (setsid), so ending wsl.exe does not reach it: the watchdog must end it. It does so
+# when the worker asks (a "<heartbeat>.stop" file, at once) or when the heartbeat goes stale (the worker is gone).
+# The worker never ends wsl.exe before the watchdog has finished, or the step would be left running (2026-11-28:
+# a Nemotron server outlived its job and kept 29 GiB of the RTX 5090).
 WATCHDOG = r"""HB="$1"; shift
+rm -f "$HB.stop"
 setsid "$@" &
 CP=$!
+end() {
+  kill -TERM -- -$CP 2>/dev/null || kill -TERM $CP 2>/dev/null
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do kill -0 $CP 2>/dev/null || return; sleep 1; done
+  kill -KILL -- -$CP 2>/dev/null; kill -KILL $CP 2>/dev/null
+}
+trap 'end; exit 4' TERM HUP INT
 while kill -0 $CP 2>/dev/null; do
+  if [ -e "$HB.stop" ]; then
+    echo '{"ok": false, "error": "stopped"}'
+    end; rm -f "$HB.stop"; exit 3
+  fi
   age=$(( $(date +%s) - $(stat -c %Y "$HB" 2>/dev/null || echo 0) ))
   if [ $age -gt {stale} ]; then
-    echo '{{"ok": false, "error": "the worker stopped; step ended"}}'
-    kill -TERM -- -$CP 2>/dev/null || kill -TERM $CP; sleep 5; kill -KILL -- -$CP 2>/dev/null
-    exit 3
+    echo '{"ok": false, "error": "the worker stopped; step ended"}'
+    end; exit 3
   fi
-  sleep 2
+  sleep 1
 done
 wait $CP
 """.replace("{stale}", str(STALE_SECONDS))
@@ -118,6 +132,10 @@ class Heartbeat:
         while not self.stop.wait(HEARTBEAT_SECONDS):
             self.path.touch()
 
+    def request_stop(self):
+        """Ask the WSL watchdog to end its step now (it checks every second)."""
+        Path(f"{self.path}.stop").touch()
+
     def __exit__(self, *exc):
         self.stop.set()
 
@@ -144,12 +162,14 @@ class Worker:
             env = dict(os.environ, TOKENIZERS_PARALLELISM="false", PYTHONUNBUFFERED="1")
             env["PATH"] = os.pathsep.join(["/opt/homebrew/bin", "/usr/local/bin", env.get("PATH", "")])
             argv, kwargs = ["bash", "-c", command], {"env": env, "start_new_session": True}
+            heart = contextlib.nullcontext()
         else:
             env = f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={self.gpus[0]} TOKENIZERS_PARALLELISM=false;"
             argv = ["wsl.exe", "-d", self.distro, "--", "bash", wsl_path(self.watchdog), wsl_path(self.heartbeat),
                     "bash", "-lc", env + command]
             kwargs = {}
-        with Heartbeat(self.heartbeat) if not self.local else contextlib.nullcontext():
+            heart = Heartbeat(self.heartbeat)
+        with heart:
             process = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                        encoding="utf-8", errors="replace", **kwargs)
             lines, started = [], time.time()
@@ -157,10 +177,10 @@ class Worker:
             reader.start()
             while process.poll() is None:
                 if job is not None and job.cancel_requested:
-                    self.stop_heartbeat_and_wait(process)
+                    self.stop_heartbeat_and_wait(process, heart)
                     raise JobCancelled()
                 if time.time() - started > timeout:
-                    self.stop_heartbeat_and_wait(process)
+                    self.stop_heartbeat_and_wait(process, heart)
                     raise TimeoutError(f"a speech step took longer than {timeout} s")
                 time.sleep(1)
             reader.join(5)
@@ -179,15 +199,24 @@ class Worker:
             raise RuntimeError((result or {}).get("error") or f"a speech step failed: {tail[-500:]}")
         return result
 
-    def stop_heartbeat_and_wait(self, process):
-        """End the step: stop beating so the watchdog ends the WSL side, or signal the local step's process group."""
+    def stop_heartbeat_and_wait(self, process, heart=None, wait=60):
+        """End the step: ask the WSL watchdog to end it and wait until it has (ending wsl.exe first would leave the step
+        running), or signal the local step's process group."""
         if self.local:
             try:
                 os.killpg(process.pid, signal.SIGTERM)
             except ProcessLookupError:
                 pass
             return
-        process.terminate()
+        if heart is not None:
+            heart.request_stop()
+        try:
+            process.wait(wait)
+        except subprocess.TimeoutExpired:
+            self.log("the WSL step did not end when asked; ending wsl.exe (its heartbeat stops too)")
+            if heart is not None:
+                heart.stop.set()
+            process.terminate()
 
     def card_free_gib(self):
         try:
@@ -306,7 +335,7 @@ class Worker:
             return {"engine_start_seconds": round(ready, 1), "transcribe_seconds": r.get("seconds")}
         finally:
             self._serving.set()  # ends the server: its heartbeat stops and the watchdog stops vLLM
-            server.join(90)
+            server.join(300)  # until vLLM has stopped and the card is free, so the text model can have it
 
     def _serve_until_done(self, serve_script, job):
         """Run the Nemotron server in WSL under its own heartbeat until the job is through with it."""
@@ -321,8 +350,7 @@ class Worker:
                     tail = log_path.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-5:]
                     self._server_error = " | ".join(tail)[-400:] or f"exit {process.returncode}"
                     return
-            heart.stop.set()  # stale heartbeat -> the watchdog stops vLLM within about 30 s
-            process.terminate()
+            self.stop_heartbeat_and_wait(process, heart, wait=90)  # the watchdog stops vLLM and waits for it
         deadline = time.time() + 120
         while time.time() < deadline and (self.card_free_gib() or 99) < float(self.options.get("need_gib", 29)) - 4:
             time.sleep(5)  # wait for the card to be handed back before the text model needs it
