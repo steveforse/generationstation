@@ -192,11 +192,55 @@ git clone https://github.com/Niko1221/Strata ~/ai/tools/Strata && cd ~/ai/tools/
 
 This builds the engine (about 10 minutes) and downloads the 58.5 GB Gyro-S file and its drafters. Run it again with `--model Gyro-M` (92 GB) for the middle quant; stop any running Strata server first. The template's `flash_next` entry has a preset for each quant (`fast` = Gyro-S, `quality` = Gyro-M, the default, `large` = Gyro-L) and its `strata_mac` engine reads the run config Strata wrote, replacing only the port and log path.
 
-Gyro-L is not offered by Strata's Mac setup; it was installed by hand, and the recipe is in the Flash-Next section of [docs/development.md](development.md). Gyro-M is the practical choice: its results matched Gyro-L in our small tests. It runs best with `STRATA_METAL_ARENA_GB=26`, which the template sets.
+Gyro-L is the largest quant (108 GB) and the one that drifts least from the original model (KL divergence 0.15 against 0.29 for Gyro-M), so it is expected to be somewhat more capable. We could not show that: our own checks were a small synthetic test that did not separate the two, and a test that small says little either way. It decodes a little slower than Gyro-M (50-55 tok/s against 60-70 with `STRATA_METAL_ARENA_GB=26`) and needs the same memory (about 38 GiB), so the cost is disk and speed. Gyro-M stays the default because it is 16 GB smaller and a little faster; choose Gyro-L if you have the disk and want the best of the three. Strata's Mac setup does not offer it, so it is installed by hand (about 110 GB of download and 48 GB more for the streaming copy; the engine from the steps above must already be built):
+
+```sh
+HF=~/ai/envs/meeting-worker/bin/hf          # any environment with huggingface-hub
+S=~/ai/tools/Strata; M=~/ai/models/strata
+L=$M/gyro-Gyro-L/Qwen3.8-Flash-Next-Gyro-L-TQ3_0.gguf
+
+# 1. The file (108 GB). Compare its SHA-256 with the one on the Hub. Do not take the "-noPLE" variant.
+$HF download agentionai/Qwen3.8-Flash-Next-Gyro-GGUF Qwen3.8-Flash-Next-Gyro-L-TQ3_0.gguf --local-dir $M/gyro-Gyro-L
+
+# 2. The pack: the index, the dense tensors and the tokenizer exported from the file.
+cd $S && terminal/.venv/bin/python terminal/tools/iq_pack.py --gguf $L --out $M/packs/gyro-gyro-l --compat-bf16
+
+# 3. One local change to Strata: add Gyro-L's pair-trellis block sizes to TYPE_SIZE in
+#    engine/metal/tools/metal_repack.py (the line ends with "...146: (30, 128)}"; make it end with):
+#      146: (30, 128),
+#      147: (42, 128), 148: (50, 128), 149: (58, 128)}
+#    A later `git pull` in Strata may overwrite it; reapply it if step 4 complains about an unknown type.
+
+# 4. The streaming copy of the experts (48 GB, written next to the file as `.experts`).
+terminal/.venv/bin/python engine/metal/tools/stream_experts.py --gguf $L --verify
+
+# 5. The run config: Gyro-M's, with the paths changed. The template's `large` preset reads this file.
+sed 's/gyro-gyro-m/gyro-gyro-l/g; s/gyro-Gyro-M/gyro-Gyro-L/g; s/Gyro-M-TQ2_0/Gyro-L-TQ3_0/g' \
+  engine/strata-gyro-gyro-m.json > engine/strata-gyro-gyro-l.json
+```
 
 ### Tencent Hy4-Flash (Strata)
 
 Hy4-Flash (220B mixture of experts, 12B active) runs on Strata's `strata-hy4` engine in the `SQ-64` build: a 62 GB model file plus a 67.6 GB lookup table that stays on the SSD, about 122 GiB in all. It reads experts from the SSD into a cache, so it is much slower (14-18 tok/s) than Flash-Next; try it only if you have the disk. Install it into its own checkout so the Flash-Next install is untouched; the exact environment variables are in the template's `hy4_flash` entry (`STRATA_METAL_EXP_CACHE_GB` sets the cache). Thinking is off with `reasoning_effort: "none"`; the model's own levels are `high` (default) and `max`.
+
+```sh
+# About 125 GB free disk is needed (62 GB model, 67.6 GB lookup table, a vision file). The engine is a prebuilt Metal
+# component that Strata downloads (no build step was needed on this Mac), then the model files.
+git clone --depth 1 --branch v0.2.21.1 https://github.com/Niko1221/Strata ~/ai/tools/Strata-hy4
+cd ~/ai/tools/Strata-hy4
+
+# Everything Strata writes stays inside this folder (its own Python, settings and caches), so the Flash-Next install is untouched.
+# These variables must be set whenever Strata's own setup or terminal is run for this install.
+export STRATA_CONTROL_INSTALL=1 STRATA_INSTALL_DIR=$PWD PYTHONNOUSERSITE=1 \
+  XDG_CONFIG_HOME=$PWD/.xdg/config XDG_STATE_HOME=$PWD/.xdg/state XDG_CACHE_HOME=$PWD/.xdg/cache XDG_DATA_HOME=$PWD/.xdg/data \
+  PIP_CACHE_DIR=$PWD/.pipcache
+
+./setup.sh --family hy4-flash --model SQ-64 --context 32768 --vision yes --data-dir ~/ai/models/hy4 --yes --no-start --no-browser
+```
+
+`setup.sh` makes the install's Python (a standalone 3.12 if the Mac's is too old), downloads the files into `~/ai/models/hy4` and writes the run config `strata-hy4-flash-sq-64.json`. On this Mac that file sits in the root of the checkout; the template's `hy4_flash` entry points `engine_config` there, so if your copy is in `terminal/` instead, edit the path. The rest of the entry (the `python` and `server_dir` in the checkout's `terminal/` folder, the `env` block above with the cache set to 36 GB) is already in the template, with `YOU` for your home folder.
+
+Two cautions. Do not run Strata's setup again on a finished install, even with `--check`: Strata 0.2.21 treats the folder as an old layout and moves the run config and its launch script into `terminal/`, after which the template's path is wrong (this happened once and was moved back by hand). To see whether it works, start it from the Models page instead. And the install was recorded on 2026-11-25; on 2026-11-28 only the options (`hy4-flash`, `SQ-64`) and the installed copy (it started from the Models page and answered a chat request) were re-checked, not a fresh install from nothing.
 
 ## 5. Images and songs
 

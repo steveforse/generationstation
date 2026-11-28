@@ -213,7 +213,7 @@
               }
             }
           },
-          "description": "Highest quality (matched M in our tests). 50-55 tok/s. About 38 GiB of memory.",
+          "description": "Highest quality by the published measures (our small tests could not tell it from M). 50-55 tok/s. About 38 GiB of memory.",
           "quality": {
             "metric": "Intelligence Index v5 (Artificial Analysis)",
             "score": 27.5,
