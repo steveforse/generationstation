@@ -23,16 +23,6 @@ You can browse the dashboard from any machine on your network or tailnet; only t
 
 Both guides cover installing, running, adding models and stopping. Running the tests is in [docs/development.md](docs/development.md#verification-commands).
 
-## How it fits together
-
-```
-browser ──HTTP, bearer token──▶ API (FastAPI) ──▶ PostgreSQL (container)
-                                    ├─▶ model servers and workers, one process per model
-                                    └─▶ host telemetry (RAM, GPU, per-model memory)
-```
-
-A model is a plugin (`backend/generationstation/plugins/`) plus an entry in your `runtimes.json`, which is yours and not committed. Media models run in small workers (`workers/`) in their own Python environments. See [docs/plugins.md](docs/plugins.md).
-
 ## Documentation
 
 | Document | Read it for |
@@ -42,7 +32,8 @@ A model is a plugin (`backend/generationstation/plugins/`) plus an entry in your
 | [docs/plugins.md](docs/plugins.md) | Adding a model |
 | [docs/context.md](docs/context.md) | The current state, decisions and open questions |
 | [docs/model-notes.md](docs/model-notes.md) | Measurements for each model |
-| [docs/plan.md](docs/plan.md) | Architecture |
+| [docs/architecture.md](docs/architecture.md) | How the pieces fit together |
+| [docs/plan.md](docs/plan.md) | The capacity policy, contracts and milestones |
 | [docs/ui-redesign.md](docs/ui-redesign.md) | The dashboard's design |
 | [AGENTS.md](AGENTS.md) | Guidance for AI coding assistants |
 
