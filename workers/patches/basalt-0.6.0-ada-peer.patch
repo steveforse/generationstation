@@ -1,0 +1,87 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 862865f3..967ffaff 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -687,6 +687,13 @@ set_source_files_properties(src/kernels/cuda/native_mmvq.cu src/kernels/cuda/nat
+     src/models/qwen4exp/kernels/q80_proxy.cu
+     src/models/qwen4exp/kernels/q80_vhead.cu
+     PROPERTIES COMPILE_OPTIONS "--use_fast_math")
++if(PEER_ADA)
++  # ada-peer-0.6.0 (local): DeepSeek's second card runs core::PeerExperts, whose expert products are the native MMVQ
++  # kernels, so they compile for sm_89 too (appended: the line above sets this file's options).
++  set_property(SOURCE src/kernels/cuda/native_mmvq.cu APPEND PROPERTY COMPILE_OPTIONS "--generate-code=arch=compute_89,code=sm_89")
++  # and DeepSeek's prompt activation (swiglu_split_clamped), which PeerShare runs on the second card
++  set_property(SOURCE src/models/deepseek41/prefill_ffn.cu APPEND PROPERTY COMPILE_OPTIONS "--generate-code=arch=compute_89,code=sm_89")
++endif()
+ 
+ # ---- engine -----------------------------------------------------
+ # The COMPOSED layer lives here and not in `core`, because it calls kernels and `kernels`
+diff --git a/src/models/deepseek41/adapter.cpp b/src/models/deepseek41/adapter.cpp
+index 48d3fce6..1e8878d7 100644
+--- a/src/models/deepseek41/adapter.cpp
++++ b/src/models/deepseek41/adapter.cpp
+@@ -74,7 +74,8 @@ public:
+ 
+     /// Peer: the second cards hold experts, each a contiguous block of layers.
+     int max_slots() const override { return kMaxT; }   // one row each of a window
+-    program::GpuModes gpu_modes() const override { return {kMaxSecondCards + 1, 0, 0}; }
++    // ada-peer-0.6.0 (local): its peer kernels (core::PeerExperts, native MMVQ, the MMQ prompt instances) build for sm_89
++    program::GpuModes gpu_modes() const override { return {kMaxSecondCards + 1, 0, 0, true}; }
+ 
+     const char* model_name(const core::Json&) const override { return "DeepSeek-V4.1-Flash"; }
+     const char* community_kv() const override { return "fp8"; }
+diff --git a/src/models/inkling2/session.cpp b/src/models/inkling2/session.cpp
+index 71660711..6a4483ff 100644
+--- a/src/models/inkling2/session.cpp
++++ b/src/models/inkling2/session.cpp
+@@ -205,7 +205,8 @@ struct Shared {
+         x.ex_ng_ = (int32_t*) alloc(16);
+         x.ex_dst_ = (int32_t*) alloc((size_t) pairs * 4);
+         x.ex_tok_ = (int32_t*) alloc((size_t) pairs * 4);
+-        x.ex_h_ = alloc(expert_h_bytes((int) pairs, g.n_ff_exp));
++        x.ex_h_ = alloc(std::max(expert_h_bytes((int) pairs, g.n_ff_exp),
++                                 bk::native_expert_scratch_bytes(pairs, g.n_ff_exp)));
+         x.ex_tk_ = (int32_t*) alloc(expert_tickets() * 4);
+         if (ok && cudaMemset(x.ex_tk_, 0, expert_tickets() * 4) != cudaSuccess) ok = false;
+         x.ex_rows_ = f(pairs * E);
+@@ -1628,7 +1629,6 @@ private:
+         ec.x = x.xh_;
+         ec.h = x.ex_h_;
+         ec.tickets = x.ex_tk_;
+-        experts_gate_up(ec, k.stream);
+         MoeFinish mf;
+         mf.rows = x.ex_rows_;
+         mf.w = x.rw_;
+@@ -1640,13 +1640,26 @@ private:
+         mf.resid = x.resid_;
+         mf.out = out;
+         mf.tap = tap;
+-        if (on_cpu) {   // the card's rows, the RAM experts' rows beside them, then the finish
+-            experts_down_rows(ec, mf, rows, k.stream);
+-            sh_->cpu->finish(l, rows, ids, x.ex_rows_, k.ex_tally + (size_t) l * g_.n_expert, k.stream);
+-            fork_open_ = false;
++        const bool fast_experts = (w.gu_type == 40 || w.gu_type == 46) && w.d_type == w.gu_type;
++        if (fast_experts) {
++            experts_gate_up(ec, k.stream);
++            if (on_cpu) {   // the card's rows, the RAM experts' rows beside them, then the finish
++                experts_down_rows(ec, mf, rows, k.stream);
++                sh_->cpu->finish(l, rows, ids, x.ex_rows_, k.ex_tally + (size_t) l * g_.n_expert, k.stream);
++                fork_open_ = false;
++                experts_finish(ec, mf, rows, k.stream);
++            } else {
++                experts_down(ec, mf, rows, k.stream);
++            }
++        } else {   // Q8_0 / other native expert formats (e.g. DQ8 packs' layers 20-23)
++            bk::native_quantize_q8_1(nrm, x.xq_[0], (int) E, rows, k.stream);
++            bk::native_expert_grouped(ec.L, x.ex_ptr_, x.ex_start_, x.ex_ng_, x.ex_dst_, x.ex_tok_,
++                                      std::min(ec.pairs, g_.n_expert), ec.pairs, x.xq_[0], x.ex_h_, x.ex_rows_, k.stream);
++            if (on_cpu) {
++                sh_->cpu->finish(l, rows, ids, x.ex_rows_, k.ex_tally + (size_t) l * g_.n_expert, k.stream);
++                fork_open_ = false;
++            }
+             experts_finish(ec, mf, rows, k.stream);
+-        } else {
+-            experts_down(ec, mf, rows, k.stream);
+         }
+     }
+ 
