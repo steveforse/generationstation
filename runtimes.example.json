@@ -510,15 +510,20 @@
           "cards": {
             "1": {
               "engine": "strata",
-              "python": "C:\\ai\\strata\\terminal\\current\\python\\python.exe",
-              "server_dir": "C:\\ai\\strata\\terminal\\current",
+              "env": {
+                "STRATA_DATA_DIR": "C:\\ai\\strata-0223",
+                "STRATA_COMPONENTS_DIR": "C:\\ai\\strata-0223\\components",
+                "STRATA_INK_DFLASH2": "D:\\ai\\models\\inkling2-official\\ckpt\\Inkling-2-Mini-DFlash2\\model.safetensors"
+              },
+              "python": "C:\\ai\\strata-0223\\terminal\\current\\python\\python.exe",
+              "server_dir": "C:\\ai\\strata-0223\\terminal\\current",
               "component": "component:strata-inkling",
               "pack": "D:\\ai\\models\\strata\\models\\inkling-2-mini\\Inkling-2-Mini-SQ-10.strata",
               "vision_pack": "D:\\ai\\models\\strata\\models\\inkling-2-mini\\Inkling-2-Mini-Vision.strata",
               "tokenizer": "D:\\ai\\models\\strata\\packs\\inkling-2-mini-sq-10\\tokenizer",
               "arch": "inkling2_loop",
               "model_name": "inkling-2-mini",
-              "drafter": "dspark",
+              "drafter": "dflash2",
               "sampling": {
                 "temperature": 1.0,
                 "top_k": 50
@@ -536,19 +541,21 @@
                 "high",
                 "max"
               ],
-              "inkling_thinking": true,
               "thinking_default": "low"
             },
             "0": {
               "engine": "basalt",
-              "executable": "C:\\ai\\basalt-v0.5.5\\bin\\basalt.exe",
-              "working_dir": "C:\\ai\\basalt-v0.5.5",
+              "executable": "C:\\ai\\basalt-inkling-v2\\bin\\basalt.exe",
+              "working_dir": "C:\\ai\\basalt-inkling-v2",
               "path_prepend": [
                 "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin\\x64",
                 "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin"
               ],
-              "alias": "Inkling-2-Mini-Unbound-v2",
-              "model_path": "D:\\ai\\models\\basalt-inkling2-mini-unbound\\Inkling-2-Mini-Unbound-v2-NVFP4-q8.basalt",
+              "alias": "Inkling-2-Mini-Unbound-v3",
+              "model_path": "D:\\ai\\models\\basalt-inkling2-mini-unbound\\Inkling-2-Mini-Unbound-v3-NVFP4-MX8-DFlash2.basalt",
+              "fixed": {
+                "parallel": 4
+              },
               "estimate": {
                 "ram_gib": 6,
                 "gpu_min_free_gib": {

@@ -10,7 +10,7 @@ Generation Station (formerly ModelDock) is a web dashboard and host API for runn
 
 - The owner uses it at home and at work. Every model records its licence with a verdict (work use, conditions to check, or personal use only), and the Models page filters by it. A primary user who is not technical wants to make music, pictures and video.
 - Explicit start and stop for every model, a choice of graphics card where there is one, live RAM and VRAM, and a refusal to start when capacity cannot be established. The host API makes that check, never the browser, and unknown or stale capacity never allows a start.
-- The runtime is Generation Station's own, independent of ComfyUI (ComfyUI and biniou were evaluated on 2026-11-11 and rejected: too complex, and biniou lacks the target models). llama.cpp is rejected as a runtime.
+- The runtime is Generation Station's own, independent of ComfyUI (ComfyUI and biniou were evaluated on 2026-11-11 and rejected: too complex, and biniou lacks the target models). Runtime choice (2026-11-29, replacing the earlier rejection of llama.cpp): use whichever runtime gives the fastest decode (tokens per second) on the card in question, with a preference for one that ships Windows binaries or can be compiled on Windows. No runtime, llama.cpp and its forks included, is excluded on principle.
 - Work data may go to the work LiteLLM and Bedrock gateway. Nothing else is assumed to be allowed to leave the computer.
 - Model weights, generated outputs, credentials and runtime caches stay out of source control.
 
