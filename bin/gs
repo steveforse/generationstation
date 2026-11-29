@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+win_python="$root/backend/.venv/Scripts/python.exe"
+if [ -x "$win_python" ] && command -v wslpath >/dev/null 2>&1; then
+  exec "$win_python" "$(wslpath -w "$root/bin/gs.py")" "$@"
+fi
+exec python3 "$root/bin/gs.py" "$@"

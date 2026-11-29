@@ -16,6 +16,10 @@ class Settings(BaseSettings):
     api_token: SecretStr
     host_role: Literal["development", "desktop"] = "development"
     host_label: str = Field(default="Development machine", min_length=1, max_length=120)
+    api_host: str = Field(default="127.0.0.1", min_length=1)
+    api_port: int = Field(default=8000, ge=1, le=65535)
+    frontend_host: str = Field(default="localhost", min_length=1)
+    frontend_port: int = Field(default=5173, ge=1, le=65535)
     allowed_origins: list[str] = []
     sample_interval_seconds: float = Field(default=1, ge=0.2, le=10)
     stale_after_seconds: float = Field(default=5, ge=2, le=60)
