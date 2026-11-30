@@ -310,21 +310,9 @@ def _patch_curve_forwards(model):
 
 def _nvfp4_linear(packed, scales, tensor_scale, bias):
     """ComfyUI NVFP4 (high nibble first, swizzled block scales) as a torchao NVFP4Tensor."""
-    torch = _torch()
-    from torchao.prototype.mx_formats.nvfp4_tensor import (
-        NVFP4Tensor,
-        QuantizeTensorToNVFP4Kwargs,
-    )
+    from comfy_nvfp4 import nvfp4_linear
 
-    activations = QuantizeTensorToNVFP4Kwargs(use_dynamic_per_tensor_scale=True, use_triton_kernel=False,
-                                              is_swizzled_scales=True)
-    weight = NVFP4Tensor(((packed & 0x0F) << 4) | (packed >> 4), scales, 16, DTYPE, per_tensor_scale=tensor_scale,
-                         is_swizzled_scales=True, act_quant_kwargs=activations)
-    linear = torch.nn.Linear(packed.shape[1] * 2, packed.shape[0], bias=bias is not None, device="meta")
-    linear.weight = torch.nn.Parameter(weight, requires_grad=False)
-    if bias is not None:
-        linear.bias = torch.nn.Parameter(bias, requires_grad=False)
-    return linear
+    return nvfp4_linear(packed, scales, tensor_scale, bias, DTYPE)
 
 
 def load_transformer(path, pipeline_dir, grid=None, log=print):

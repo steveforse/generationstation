@@ -607,7 +607,25 @@
         "code": "mflux: MIT",
         "note": "Research and evaluation only; any commercial use needs a separate licence from Qwen. Use Qwen-Image 2512 or Z-Image Turbo for work.",
         "url": "https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE"
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1226.81,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). Qwen-Image-2.1, 17,758 votes: the full model; Turbo has no row of its own. Rated on the hosted full-precision model, not the build run here."
+        },
+        {
+          "metric": "Image arena Elo (Artificial Analysis)",
+          "score": 1049,
+          "estimated": true,
+          "source": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
+          "as_of": "2026-11-30",
+          "note": "Qwen-Image-2.1, 6,606 samples, rank 31 of all (Turbo has its own row at 1026). Blind human votes on the hosted full-precision model, not the build run here."
+        }
+      ]
     },
     "yue2": {
       "kind": "yue2",
@@ -658,7 +676,49 @@
         "source": "https://huggingface.co/m-a-p/YuE2-3B",
         "as_of": "2026-11-26",
         "note": "Scored by the YuE2 authors on their WildSongBench, so it is vendor-run. Automatic metric (a model judges the song), not listener votes. Best-of-8 sampling scores 6.96."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "SongEval average (WildSongBench)",
+          "score": 4.2625,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "AudioBox production quality (WildSongBench)",
+          "score": 8.2598,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "Lyric accuracy (100 minus phoneme error, WildSongBench)",
+          "score": 91.56,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "100 minus the phoneme error rate of the sung lyrics (8.44%). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "SongBench musicality (WildSongBench)",
+          "score": 5.9075,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "MuLan match to the description (WildSongBench)",
+          "score": 0.5068,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "How well the song matches its description (MuLan). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        }
+      ]
     },
     "qwen3_tts": {
       "kind": "qwen3_tts",
@@ -702,12 +762,54 @@
       },
       "quality": {
         "metric": "Speech arena Elo (Artificial Analysis)",
-        "score": 931,
+        "score": 932,
         "estimated": true,
         "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
-        "as_of": "2026-11-26",
+        "as_of": "2026-11-29",
         "note": "ESTIMATE: Artificial Analysis rates a model called Qwen3 TTS (3,230 votes) without saying which checkpoint; the open 1.7B weights run here have no score of their own."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Seed-TTS-eval English accuracy (100 minus WER)",
+          "score": 98.46,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-29",
+          "note": "Word error 1.54% on Seed-TTS test-en, measured by the OmniVoice authors (Qwen's own card says 1.24). From the OmniVoice paper's Table 1 (its authors ran every model the same way; it lists Qwen3-TTS as 1.1B). Vendor-run for OmniVoice."
+        },
+        {
+          "metric": "Seed-TTS-eval English speaker similarity (SIM-o)",
+          "score": 0.708,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-29",
+          "note": "Cloned-voice similarity to the reference speaker. From the OmniVoice paper's Table 1 (its authors ran every model the same way; it lists Qwen3-TTS as 1.1B). Vendor-run for OmniVoice."
+        },
+        {
+          "metric": "Seed-TTS-eval English naturalness (UTMOS)",
+          "score": 4.16,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-29",
+          "note": "Predicted naturalness (UTMOS) on Seed-TTS test-en. From the OmniVoice paper's Table 1 (its authors ran every model the same way; it lists Qwen3-TTS as 1.1B). Vendor-run for OmniVoice."
+        },
+        {
+          "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
+          "score": 99.07,
+          "estimated": false,
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+          "as_of": "2026-11-30",
+          "note": "Word error 0.934% on the English part of the multilingual set, Qwen's own run of the 1.7B Base (its MiniMax and ElevenLabs baselines match the OmniVoice paper's table, so the set and scoring look the same; the other models' figures come from other papers)."
+        },
+        {
+          "metric": "MiniMax multilingual set, English speaker similarity (SIM-o)",
+          "score": 0.775,
+          "estimated": false,
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+          "as_of": "2026-11-30",
+          "note": "Speaker similarity on the English part of the multilingual set, Qwen's own run of the 1.7B Base."
+        }
+      ]
     },
     "omnivoice": {
       "kind": "omnivoice",
@@ -747,7 +849,49 @@
         "code": "mlx-audio: MIT",
         "note": "Non-commercial use only.",
         "url": "https://huggingface.co/k2-fsa/OmniVoice"
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Seed-TTS-eval English accuracy (100 minus WER)",
+          "score": 98.4,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-29",
+          "note": "Word error 1.60% on Seed-TTS test-en. From the OmniVoice paper's Table 1 (its authors ran every model the same way; it lists Qwen3-TTS as 1.1B). Vendor-run for OmniVoice."
+        },
+        {
+          "metric": "Seed-TTS-eval English speaker similarity (SIM-o)",
+          "score": 0.741,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-29",
+          "note": "Cloned-voice similarity to the reference speaker. From the OmniVoice paper's Table 1 (its authors ran every model the same way; it lists Qwen3-TTS as 1.1B). Vendor-run for OmniVoice."
+        },
+        {
+          "metric": "Seed-TTS-eval English naturalness (UTMOS)",
+          "score": 3.91,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-29",
+          "note": "Predicted naturalness (UTMOS) on Seed-TTS test-en. From the OmniVoice paper's Table 1 (its authors ran every model the same way; it lists Qwen3-TTS as 1.1B). Vendor-run for OmniVoice."
+        },
+        {
+          "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
+          "score": 98.44,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.18010",
+          "as_of": "2026-11-29",
+          "note": "Word error 1.56%, from the Drama 3 paper's Table 6 (its authors' run), read through a summary of the paper, not its table."
+        },
+        {
+          "metric": "MiniMax multilingual set, English speaker similarity (SIM-o)",
+          "score": 0.884,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-30",
+          "note": "OmniVoice paper, Table 3, MiniMax-Multilingual-24 English row (WER 1.560, SIM-o 0.884); the authors' own run."
+        }
+      ]
     },
     "fish_drama3": {
       "kind": "fish_drama3",
@@ -790,12 +934,38 @@
       },
       "quality": {
         "metric": "Speech arena Elo (Artificial Analysis)",
-        "score": 1278,
+        "score": 1280,
         "estimated": false,
         "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
-        "as_of": "2026-11-26",
+        "as_of": "2026-11-29",
         "note": "Fish Audio Drama 3, 2,145 votes, rank 9 of 106. Rated on the hosted full-precision model, not the quantised build run here."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Seed-TTS-eval English accuracy (100 minus WER)",
+          "score": 97.8,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.18010",
+          "as_of": "2026-11-29",
+          "note": "Word error 2.20% on Seed-TTS test-en for a single take, the Drama 3 paper's Table 4 (Fish Audio's own run; 1.54% after regenerating failures, 1.83-1.86% in Section 5.4)."
+        },
+        {
+          "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
+          "score": 98.87,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.18010",
+          "as_of": "2026-11-29",
+          "note": "Word error 1.13%, from the Drama 3 paper's Table 6 (Fish Audio's own run), read through a summary of the paper, not its table."
+        },
+        {
+          "metric": "Seed-TTS-eval English speaker similarity (SIM-o)",
+          "score": 0.64,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.18010",
+          "as_of": "2026-11-30",
+          "note": "Drama 3 paper, Section 5.4: SIM 0.640 over all 1,088 Seed-TTS-eval test-en sentences (streamed and not); Fish Audio's own run."
+        }
+      ]
     },
     "fish_s2": {
       "kind": "fish_s2",
@@ -838,12 +1008,30 @@
       },
       "quality": {
         "metric": "Speech arena Elo (Artificial Analysis)",
-        "score": 1104,
+        "score": 1105,
         "estimated": false,
         "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
-        "as_of": "2026-11-26",
+        "as_of": "2026-11-29",
         "note": "Fish Audio S2 Pro, 3,154 votes, rank 48. Its newer S2.1 Pro scores 1182. Rated on the hosted full-precision model, not the quantised build run here."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Seed-TTS-eval English accuracy (100 minus WER)",
+          "score": 99.01,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2603.08823",
+          "as_of": "2026-11-30",
+          "note": "Fish Audio S2 technical report, Table 1: test-en WER 0.99 % (test-zh 0.54 %). Measured by Fish Audio on its full-precision model."
+        },
+        {
+          "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
+          "score": 98.38,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.18010",
+          "as_of": "2026-11-29",
+          "note": "Word error 1.62% for Fish Audio S2, the Drama 3 paper's Table 6 (quoting S2's own figures)."
+        }
+      ]
     },
     "breeze_tts": {
       "kind": "breeze_tts",
@@ -886,12 +1074,22 @@
       },
       "quality": {
         "metric": "Speech arena Elo (Artificial Analysis)",
-        "score": 1229,
+        "score": 1231,
         "estimated": false,
         "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
-        "as_of": "2026-11-26",
+        "as_of": "2026-11-29",
         "note": "Breeze TTS 2, 3,249 votes, rank 15. One score for English and Chinese. Rated on the hosted full-precision model, not the quantised build run here."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Voice design role fit (BreezeBlue's benchmark)",
+          "score": 78.02,
+          "estimated": false,
+          "source": "https://breezeblue.ai/breeze-tts-2",
+          "as_of": "2026-11-30",
+          "note": "BreezeBlue's own Voice Design benchmark: 1,000 English character-voice tasks, role fit 78.02 (transcript pass 98.5%). Run by the vendor; no other model here has a score on it, and Breeze has no published Seed-TTS-eval or MiniMax-set figures."
+        }
+      ]
     },
     "wan_video": {
       "kind": "wan_video",
@@ -1002,7 +1200,25 @@
         "source": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
         "as_of": "2026-11-26",
         "note": "ESTIMATE: Artificial Analysis does not rate 2512. Z-Image Turbo's 937 plus the 42 points Arena AI puts 2512 above it (1124 vs 1082). Low confidence, two arenas combined."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1124.02,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). The row \"Qwen-Image (2512)\", 95,134 votes. Rated on the hosted full-precision model, not the build run here."
+        },
+        {
+          "metric": "Long-text rendering (LLTB Mean-6, MOSS-Image paper)",
+          "score": 64.9,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.23374",
+          "as_of": "2026-11-29",
+          "note": "Measured by the MOSS-Image authors (arXiv 2610.23374), not by Qwen. From the MOSS-Image technical report (arXiv 2610.23374, 2026-10-16)."
+        }
+      ]
     },
     "z_image": {
       "kind": "qwen_image",
@@ -1052,7 +1268,17 @@
         "source": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
         "as_of": "2026-11-26",
         "note": "Z-Image Turbo, 9,034 votes. Rated on the hosted full-precision model, not the quantised build run here."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1081.64,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). Z-Image-Turbo, 24,069 votes. Rated on the hosted full-precision model, not the build run here."
+        }
+      ]
     },
     "h3_video": {
       "kind": "h3_video",
@@ -1159,7 +1385,49 @@
         "source": "https://huggingface.co/m-a-p/YuE2-3B",
         "as_of": "2026-11-26",
         "note": "Scored by the YuE2 authors on WildSongBench, not by ACE-Step's makers. Phoneme error 7.5%. The Artificial Analysis arena leader 'ACE Music v1' is not documented as this model."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "SongEval average (WildSongBench)",
+          "score": 3.8465,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "AudioBox production quality (WildSongBench)",
+          "score": 8.0518,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "Lyric accuracy (100 minus phoneme error, WildSongBench)",
+          "score": 92.54,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "100 minus the phoneme error rate of the sung lyrics (7.46%). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "SongBench musicality (WildSongBench)",
+          "score": 5.1588,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "MuLan match to the description (WildSongBench)",
+          "score": 0.4372,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "How well the song matches its description (MuLan). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        }
+      ]
     },
     "minimax_music": {
       "kind": "minimax_music",
@@ -1206,7 +1474,49 @@
         "source": "https://huggingface.co/m-a-p/YuE2-3B",
         "as_of": "2026-11-26",
         "note": "Scored by the YuE2 authors on WildSongBench, not by MiniMax. Best lyric accuracy of the three (phoneme error 6.3% against 7.5% ACE-Step and 8.4% YuE2). MiniMax rewrites the style prompt before generating."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "SongEval average (WildSongBench)",
+          "score": 4.0994,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "AudioBox production quality (WildSongBench)",
+          "score": 8.2825,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "Lyric accuracy (100 minus phoneme error, WildSongBench)",
+          "score": 93.73,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "100 minus the phoneme error rate of the sung lyrics (6.27%). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "SongBench musicality (WildSongBench)",
+          "score": 5.3482,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        },
+        {
+          "metric": "MuLan match to the description (WildSongBench)",
+          "score": 0.3928,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "How well the song matches its description (MuLan). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
+        }
+      ]
     },
     "ltx_video": {
       "kind": "ltx_video",
@@ -1496,7 +1806,16 @@
         "as_of": "2026-11-26",
         "note": "H2O-Lightning 4B on JevBench, run at full precision as here."
       },
-      "rankings": []
+      "rankings": [
+        {
+          "metric": "JevBench Intelligence (benchmarkheaven.com)",
+          "score": 60.04,
+          "estimated": false,
+          "source": "https://huggingface.co/torchcast-ai/torchcast-decision-4b",
+          "as_of": "2026-11-30",
+          "note": "H2O-Lightning 4B v1.1 (board v1.7.9, 2026-10-27), quoted with its source on the Torchcast 4B card; the board does not say which reading."
+        }
+      ]
     },
     "decide_torchcast": {
       "kind": "decide",
@@ -1546,7 +1865,16 @@
         "as_of": "2026-11-26",
         "note": "Torchcast 4B v1.3 on JevBench, run at bf16 as here."
       },
-      "rankings": []
+      "rankings": [
+        {
+          "metric": "JevBench Intelligence (benchmarkheaven.com)",
+          "score": 67.15,
+          "estimated": false,
+          "source": "https://huggingface.co/torchcast-ai/torchcast-decision-4b",
+          "as_of": "2026-11-30",
+          "note": "Torchcast Decision 4B v1.3 (board v1.7.9, 2026-10-27), as quoted with its source on the model card; the accuracy half of the Capability score."
+        }
+      ]
     },
     "decide_torchcast_31b": {
       "kind": "decide",
@@ -1597,7 +1925,16 @@
         "as_of": "2026-11-26",
         "note": "Torchcast 31B on JevBench at full precision; this is the 8-bit copy, which stayed within 0.008 of the bf16 probabilities on our checks."
       },
-      "rankings": []
+      "rankings": [
+        {
+          "metric": "JevBench Intelligence (benchmarkheaven.com)",
+          "score": 85.5,
+          "estimated": true,
+          "source": "https://huggingface.co/torchcast-ai/torchcast-decision-31b",
+          "as_of": "2026-11-30",
+          "note": "Torchcast Decision 31B v1.0 (board of 2026-11-11), as quoted on its model card (https://huggingface.co/torchcast-ai/torchcast-decision-31b); full precision, so an estimate for the build run here."
+        }
+      ]
     },
     "qwen3_asr": {
       "kind": "qwen3_asr",
@@ -1701,7 +2038,17 @@
         "source": "https://speechtotext.dev/leaderboard/",
         "as_of": "2026-11-28",
         "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Whisper large-v3-turbo; run here as an MLX build. Measured here on a 56 minute test meeting read by two computer voices: 4.0 % (see docs/transcribe-plan.md); that test flatters every model, so use it to compare them with each other."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 95.38,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). Whisper large-v3-turbo as Groq serves it (4.62%); the same weights run here in FP16."
+        }
+      ]
     },
     "parakeet_asr": {
       "kind": "parakeet_asr",
@@ -1753,7 +2100,17 @@
         "source": "https://speechtotext.dev/leaderboard/",
         "as_of": "2026-11-28",
         "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Parakeet TDT 0.6B v3. NVIDIA's own model card lists 6.32 from an earlier run (August 2025); the leaderboard has moved since. Measured here on a 56 minute test meeting read by two computer voices: 5.1 % (see docs/transcribe-plan.md); that test flatters every model, so use it to compare them with each other."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 95.45,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). Parakeet TDT 0.6B v3 as Together AI serves it (4.55%); the same weights run here."
+        }
+      ]
     }
   },
   "references": [
@@ -2262,6 +2619,14 @@
           "source": "https://speechtotext.dev/leaderboard/",
           "as_of": "2026-11-28",
           "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Not run here."
+        },
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 95.43,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). The row transcribe-03-2026 (4.57%), matched by name. Not run here."
         }
       ]
     },
@@ -2276,6 +2641,14 @@
           "source": "https://speechtotext.dev/leaderboard/",
           "as_of": "2026-11-28",
           "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Not run here."
+        },
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 95.73,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). As Replicate serves it (4.27%). Not run here."
         }
       ]
     },
@@ -2290,6 +2663,306 @@
           "source": "https://speechtotext.dev/leaderboard/",
           "as_of": "2026-11-28",
           "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Not run here."
+        },
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 95.93,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). As fal.ai serves it (4.07%; other hosts measure 4.53 and 10.06). Not run here."
+        }
+      ]
+    },
+    {
+      "name": "GPT Image 2 (hosted)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1381.78,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). The row GPT-Image-2 (Medium), 117,586 votes. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Nano Banana 2 (hosted)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1256.84,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). The row Gemini 3.1 Flash Image (nano-banana-2, Web Search), 93,411 votes. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Seedream 5.5 (hosted)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1296.4,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). 9,209 votes. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "FLUX.2 [dev] (non-commercial, not run here)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1144.8,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). 75,588 votes. Open weights under a non-commercial licence; not run here."
+        },
+        {
+          "metric": "Image arena Elo (Artificial Analysis)",
+          "score": 1000,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/image/leaderboard/text-to-image/open-weights",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis, the open-weights board, where FLUX.2 [dev] is the fixed 1000 anchor; 18,959 votes. Not run here."
+        }
+      ]
+    },
+    {
+      "name": "Suno v5 (hosted)",
+      "workload": "music",
+      "scores": [
+        {
+          "metric": "SongBench average (WildSongBench)",
+          "score": 6.8721,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "SongEval average (WildSongBench)",
+          "score": 4.3579,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "AudioBox production quality (WildSongBench)",
+          "score": 8.1698,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "Lyric accuracy (100 minus phoneme error, WildSongBench)",
+          "score": 91.9,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "100 minus the phoneme error rate of the sung lyrics (8.1%). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "SongBench musicality (WildSongBench)",
+          "score": 5.9918,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "MuLan match to the description (WildSongBench)",
+          "score": 0.5428,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "How well the song matches its description (MuLan). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Suno v6 (hosted)",
+      "workload": "music",
+      "scores": [
+        {
+          "metric": "SongBench average (WildSongBench)",
+          "score": 6.5562,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "SongEval average (WildSongBench)",
+          "score": 4.3086,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "AudioBox production quality (WildSongBench)",
+          "score": 8.1296,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "Lyric accuracy (100 minus phoneme error, WildSongBench)",
+          "score": 92.42,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "100 minus the phoneme error rate of the sung lyrics (7.58%). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "SongBench musicality (WildSongBench)",
+          "score": 5.6558,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        },
+        {
+          "metric": "MuLan match to the description (WildSongBench)",
+          "score": 0.4916,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/m-a-p/WildSongBench/blob/main/benchmark/results.md",
+          "as_of": "2026-11-29",
+          "note": "How well the song matches its description (MuLan). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Nemotron 3.5 Transcribe (Meeting notes on the desktop)",
+      "workload": "transcription",
+      "scores": [
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 96.58,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). As DeepInfra serves it (3.42% in the table; the page's FAQ says 2.81). The desktop's Meeting notes use it."
+        }
+      ]
+    },
+    {
+      "name": "GPT-4o Transcribe (hosted)",
+      "workload": "transcription",
+      "scores": [
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 96.04,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). OpenAI (3.96%). A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "ElevenLabs Scribe v3 (hosted)",
+      "workload": "transcription",
+      "scores": [
+        {
+          "metric": "Speech-to-text accuracy (Artificial Analysis, 100 minus AA-WER)",
+          "score": 98.05,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/speech-to-text",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis' word error rate (AA-WER v2.2) across its mixed test sets, as 100 minus the error (higher is better). 1.95%. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "ElevenLabs v4 (hosted)",
+      "workload": "speech",
+      "scores": [
+        {
+          "metric": "Speech arena Elo (Artificial Analysis)",
+          "score": 1340,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
+          "as_of": "2026-11-29",
+          "note": "Eleven v4, 3,213 votes (v4 Turbo 1345). A hosted model that is not run here."
+        },
+        {
+          "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
+          "score": 98.44,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.18010",
+          "as_of": "2026-11-29",
+          "note": "Word error 1.56%, from the Drama 3 paper's Table 6 (Fish Audio's run), read through a summary of the paper. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Seedream 5.0 Pro (hosted)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1247.47,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). 122,298 votes. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Nano Banana Pro (hosted)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1245.9,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). The row Gemini 3 Pro Image (nano-banana-pro, 2K). A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Qwen Image 3.0 Pro (hosted)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Image arena rating (LMArena, text to image)",
+          "score": 1253.75,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-29",
+          "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). 10,930 votes. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Ideogram 4 (hosted)",
+      "workload": "image",
+      "scores": [
+        {
+          "metric": "Long-text rendering (LLTB Mean-6, MOSS-Image paper)",
+          "score": 63.5,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.23374",
+          "as_of": "2026-11-29",
+          "note": "Refusals counted as zero (68.1 without them). From the MOSS-Image technical report (arXiv 2610.23374, 2026-10-16): the authors' own benchmark and runs, not independent, and it measures what MOSS-Image was built for (lettering and layout). A hosted model that is not run here."
         }
       ]
     }

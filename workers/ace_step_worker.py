@@ -1,4 +1,5 @@
-"""ACE-Step 1.5 song worker for Apple silicon (MIT code and weights), native MLX. Runs in the ace-step environment.
+"""ACE-Step 1.5 song worker (MIT code and weights): native MLX on Apple silicon, PyTorch with CUDA on the Windows desktop. Runs in
+the ace-step environment (on Windows, the checkout's own uv environment).
 
 A 1.7B language model plans the song (structure, tempo, key) and a turbo diffusion model with a VAE makes the audio:
 about 8 s for 30 s of music on an M5 Max, about 14 GiB resident and 21 GiB MLX peak for two minutes.
@@ -8,6 +9,7 @@ Config options (from runtimes.json, per preset):
     dit        The diffusion model folder name inside checkpoints/ (default "acestep-v15-turbo").
     lm         The language model folder name inside checkpoints/ (default "acestep-5Hz-lm-1.7B").
     steps      Diffusion steps (default 8, the turbo schedule).
+    lm_backend The planning model's engine: "mlx" (default, Apple silicon) or "pt" (PyTorch, CUDA).
 Inputs: mode (song, cover, repaint), style (the caption), lyrics (empty makes an instrumental), language, length (seconds), seed,
     tempo, key, time_signature (optional); cover and repaint take source (a song), cover also strength (percent, high stays close to
     the original), repaint also start and end (seconds; no end means to the end of the song).
@@ -18,7 +20,6 @@ import sys
 import time
 from pathlib import Path
 
-os.environ["ACESTEP_LM_BACKEND"] = "mlx"
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
@@ -28,6 +29,8 @@ from mlx_runtime import MLXThread
 
 def load(config):
     options = config["options"]
+    backend = options.get("lm_backend", "mlx")
+    os.environ["ACESTEP_LM_BACKEND"] = backend  # read when acestep is imported, below
     root = str(Path(options["repo_dir"]))
     sys.path.insert(0, root)
     thread = MLXThread()
@@ -43,7 +46,7 @@ def load(config):
             raise RuntimeError(f"ACE-Step diffusion model failed to load: {message}")
         lm = LLMHandler()
         message, ok = lm.initialize(checkpoint_dir=root + "/checkpoints", lm_model_path=options.get("lm", "acestep-5Hz-lm-1.7B"),
-                                    backend="mlx", device="auto", offload_to_cpu=False, dtype=None)
+                                    backend=backend, device="auto", offload_to_cpu=False, dtype=None)
         if not ok:
             raise RuntimeError(f"ACE-Step language model failed to load: {message}")
         return dit, lm

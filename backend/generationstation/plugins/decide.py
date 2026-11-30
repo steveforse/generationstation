@@ -35,7 +35,7 @@ def option_names(text: str | None) -> list[str]:
     return [line.split(":", 1)[0].strip() for line in split_lines(text)]
 
 
-READS_PICTURES = {"mlx_decision"}  # the worker engines whose models take pictures with the text (the Torchcast engines do not)
+READS_PICTURES = {"mlx_decision", "pplx", "h2o_wsl"}  # the worker engines whose models take pictures with the text (the Torchcast engines do not)
 
 
 class DecidePlugin(WorkerPlugin):

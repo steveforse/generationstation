@@ -35,8 +35,8 @@ PROMPT = InputSpec(
 class LtxVideoPlugin(WorkerPlugin):
     kind = "ltx_video"
     title = "LTX-2.5 video"
-    description = ("Short video clips with sound from a description or a first picture. LTX-2.5 (4-bit, distilled) "
-                   "through MLX: up to 5 seconds at 1280x704. Personal use only: its licence needs a paid licence "
+    description = ("Short video clips with sound from a description or a first picture. LTX-2.5 (4-bit, distilled), "
+                   "through MLX on a Mac and Diffusers on the Windows desktop: up to 5 seconds at 1280x704. Personal use only: its licence needs a paid licence "
                    "for work above US$10M revenue.")
     runtime_model = LtxVideoRuntime
     worker_script = "ltx_mlx_worker.py"
@@ -53,6 +53,14 @@ class LtxVideoPlugin(WorkerPlugin):
         TimingSpec(preset="mlx", gpu=0, when={"quality": "sharp", "length": "2 seconds"}, seconds=80),
         TimingSpec(preset="mlx", gpu=0, when={"quality": "sharp", "length": "4 seconds"}, seconds=149),
         TimingSpec(preset="mlx", gpu=0, when={"quality": "sharp", "length": "5 seconds"}, seconds=185),
+        # Windows (Diffusers, Lightricks' NVFP4 distilled transformer and the BF16 text encoder, parts moved to the RTX 5090 as
+        # they run), 2026-11-30, the model already loaded: quick 2 s 21 s, 4 s 32 s, 5 s 30 s; sharp 2 s 41 s, 4 s 54 s, 5 s 59 s.
+        TimingSpec(preset="diffusers", gpu=0, when={"quality": "quick", "length": "2 seconds"}, seconds=21),
+        TimingSpec(preset="diffusers", gpu=0, when={"quality": "quick", "length": "4 seconds"}, seconds=32),
+        TimingSpec(preset="diffusers", gpu=0, when={"quality": "quick", "length": "5 seconds"}, seconds=30),
+        TimingSpec(preset="diffusers", gpu=0, when={"quality": "sharp", "length": "2 seconds"}, seconds=41),
+        TimingSpec(preset="diffusers", gpu=0, when={"quality": "sharp", "length": "4 seconds"}, seconds=54),
+        TimingSpec(preset="diffusers", gpu=0, when={"quality": "sharp", "length": "5 seconds"}, seconds=59),
     )
     modes: ClassVar[dict[str, ModeSpec]] = {
         "text": ModeSpec(label="From a description", help="LTX imagines the clip and its sound from your words.",

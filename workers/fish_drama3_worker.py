@@ -32,7 +32,8 @@ Config options (from runtimes.json, per preset):
     server_dir      The engine's checkout with its .venv, as a WSL path ("~/ai/sglang-omni", "~/ai/fish-speech").
     model_path      The Drama 3 checkpoint, as a WSL path.
     server_port     The server's port (WSL forwards it to Windows' 127.0.0.1).
-    wsl_gpus        CUDA indices of the cards inside WSL ("0", or "0,1" for the full model).
+    wsl_gpus        CUDA indices of the cards inside WSL ("0", or "0,1" for the full model). Left out: the cards the app
+                    assigned to the job.
     max_frames      A take's frame limit (about 21.5 frames/s).
     serve_args      sglang: extra `sgl-omni serve` arguments (memory shares, reference sampling, MoE backend).
     device_weights  fish: the backbone's share per card ("0.81,0.19").
@@ -99,8 +100,9 @@ wait "$server"; exit $?
 PREAMBLE = r"""#!/usr/bin/env bash
 # Runs Drama 3 and stops it when the Windows worker's heartbeat goes stale.
 set -u
-PIDFILE="$HOME/.gs-drama3.pid"
-if [ -f "$PIDFILE" ]; then  # a server left from an earlier start
+# One file per server port, so starting one Fish model (Drama 3, S2 Pro) never stops another that is serving.
+PIDFILE="$HOME/.gs-fish-{port}.pid"
+if [ -f "$PIDFILE" ]; then  # a server left from an earlier start on this port
   old=$(cat "$PIDFILE"); kill -TERM -- "-$old" 2>/dev/null; sleep 5; kill -KILL -- "-$old" 2>/dev/null; rm -f "$PIDFILE"
 fi
 if [ ! -d {model} ]; then
@@ -368,7 +370,7 @@ class Server:
         gpus = str(options.get("wsl_gpus", options.get("wsl_gpu", "0")))
         cards = [g for g in gpus.split(",") if g.strip()]
         model = _quote(options["model_path"])
-        preamble = PREAMBLE.format(model=model, gpus=gpus, needs_patch=engine["needs_patch"],
+        preamble = PREAMBLE.format(model=model, gpus=gpus, port=self.port, needs_patch=engine["needs_patch"],
                                    server_dir=options.get("server_dir", options.get("sglang_dir", engine["dir"])),
                                    patch=_quote(wsl_path(PATCHES / engine["patch"])), patch_name=engine["patch"])
         devices = ",".join(f"cuda:{i}" for i in range(len(cards)))
@@ -471,7 +473,9 @@ class Server:
 
 def load(config, log=print):
     launch_dir = Path(config.get("launch_dir") or Path(config.get("config_path", ".")).parent)
-    options = config["options"]
+    options = dict(config["options"])
+    if "wsl_gpus" not in options and config.get("gpus"):  # no fixed cards: the ones the app assigned
+        options["wsl_gpus"] = ",".join(str(g) for g in config["gpus"])
     server = Server(options, launch_dir, lambda message: log(f"[worker] {message}"))
     if options.get("check_python") and options.get("check_model"):
         try:

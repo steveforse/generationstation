@@ -105,12 +105,14 @@ class QwenImagePlugin(WorkerPlugin):
 
     @staticmethod
     def _mflux(runtime) -> bool:
-        return "mflux" in (runtime.worker_script or "")
+        """The Mac's mflux worker and the Windows Diffusers worker for Z-Image and MOSS-Image take the same form: a quality per preset,
+        custom sizes, the step count and, where the model restyles one, a starting picture. Only the Windows Qwen Image worker differs."""
+        return any(name in (runtime.worker_script or "") for name in ("mflux", "diffusers_image"))
 
     def mode_inputs(self, mode, runtime=None):
         """The Apple-silicon (mflux) models make one quality per preset, so they have no Quality field; a model whose presets
         use no negative prompt has no Avoid field. Custom sizes, a starting picture and the step count are what the mflux
-        worker does; the Windows worker has only the four shapes."""
+        worker (and the Windows Diffusers worker) does; the Windows Qwen Image worker has only the four shapes."""
         inputs = super().mode_inputs(mode, runtime)
         if runtime is None:
             return inputs

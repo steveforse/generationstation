@@ -47,7 +47,7 @@ class AceStepPlugin(WorkerPlugin):
     description = ("Makes complete songs, with vocals or as instrumentals, from a style description and lyrics. "
                    "ACE-Step 1.5 (MIT) on MLX: a 30 second song takes about 10 seconds.")
     runtime_model = AceStepRuntime
-    worker_script = "ace_step_mlx_worker.py"
+    worker_script = "ace_step_worker.py"
     max_gpus = 1
     output_kind = "audio"
     # Apple silicon (MLX, turbo, 8 steps), M5 Max, 2026-11-26: 8 s for 30 s, 16-24 s for 60 s, 26-32 s for 120 s.
