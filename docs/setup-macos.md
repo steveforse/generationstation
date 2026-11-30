@@ -105,14 +105,21 @@ uv run --locked --project backend alembic -c backend/alembic.ini upgrade head
 
 `GS_HOST_ROLE=desktop` is needed on a Mac. Without it the API treats the machine as a development host and refuses every model start with `HOST_ROLE_UNSUPPORTED`. The setting only unlocks starts; capacity checks still apply.
 
-Start the API and the frontend in two terminals:
+Start the API and the frontend with the launcher, from the repository root:
+
+```sh
+bin/gs --db          # PostgreSQL, migrations, the API and Vite with hot reload (drop --db when the database is already up)
+bin/gs serve         # or: build the frontend and serve it from the API alone, on port 8000
+bin/gs status        # what is running, with any models that are up
+bin/gs stop          # stops the models, then the API and Vite (--keep-models leaves the models running)
+bin/gs restart       # stop, then start again in the same mode
+```
+
+It runs in the terminal you start it in. If your container engine is Podman, run `podman machine start` first (after a reboot, for one). If Node comes from asdf and has no default version, set one for the shell (`export ASDF_NODEJS_VERSION=24.22.3`) or Vite will not start. Addresses and ports come from `.env` (`GS_API_HOST`, `GS_API_PORT`, `GS_FRONTEND_HOST`, `GS_FRONTEND_PORT`); the flags override them. To run the two parts by hand instead:
 
 ```sh
 uv run --locked --project backend uvicorn generationstation.app:create_app --factory --host 127.0.0.1 --port 8000
-```
-
-```sh
-cd frontend && npm ci && npm run dev
+cd frontend && npm ci && npm run dev      # in a second terminal
 ```
 
 Open `http://localhost:5173`. If it asks for a host address and token, use `http://127.0.0.1:8000` and the `GS_API_TOKEN` value from `.env`. Do not put the token in a URL or share it. The API's health check is `http://127.0.0.1:8000/health`.

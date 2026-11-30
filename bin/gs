@@ -5,4 +5,9 @@ win_python="$root/backend/.venv/Scripts/python.exe"
 if [ -x "$win_python" ] && command -v wslpath >/dev/null 2>&1; then
   exec "$win_python" "$(wslpath -w "$root/bin/gs.py")" "$@"
 fi
+# macOS and Linux: the backend's own environment has the packages the launcher imports (pydantic, sqlalchemy, psutil)
+venv_python="$root/backend/.venv/bin/python"
+if [ -x "$venv_python" ]; then
+  exec "$venv_python" "$root/bin/gs.py" "$@"
+fi
 exec python3 "$root/bin/gs.py" "$@"
