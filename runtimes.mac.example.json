@@ -976,6 +976,14 @@
       },
       "rankings": [
         {
+          "metric": "Seed-TTS-eval English accuracy (100 minus WER)",
+          "score": 99.01,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2603.08823",
+          "as_of": "2026-11-30",
+          "note": "Fish Audio S2 technical report, Table 1: test-en WER 0.99 % (test-zh 0.54 %). Measured by Fish Audio on its full-precision model."
+        },
+        {
           "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
           "score": 98.38,
           "estimated": false,

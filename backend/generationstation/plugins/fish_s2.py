@@ -32,6 +32,8 @@ class FishS2Plugin(WorkerPlugin):
     # Apple silicon (MLX, 8-bit), 2026-11-26: 4 s of speech in 10 s, a cloned 2 s line in 7 s (about 0.6x real time).
     timings: ClassVar[tuple[TimingSpec, ...]] = (
         TimingSpec(preset="mlx", gpu=0, seconds=10, note="for a sentence or two"),
+        # Windows (Fish Speech in WSL, BF16, RTX 5090), 2026-11-30: 7 s of directed speech in 9 s.
+        TimingSpec(preset="fish", gpu=0, seconds=10, note="for a sentence or two"),
     )
     speech: ClassVar[SpeechInfo] = SpeechInfo(
         voices={"own": "speak", "clone": "speak"},

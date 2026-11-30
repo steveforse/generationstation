@@ -40,6 +40,9 @@ class BreezeTTSPlugin(WorkerPlugin):
     # Apple silicon (MLX, 8-bit), 2026-11-26: 2 s of speech in about 10 s on a warm start while other jobs ran.
     timings: ClassVar[tuple[TimingSpec, ...]] = (
         TimingSpec(preset="mlx", gpu=0, seconds=8, note="for a sentence or two"),
+        # Windows (BreezeBlue's server in WSL, BF16, eager), 2026-11-30: 5.3 s of speech in 9.6 s on the RTX 4080; a clone
+        # with its sample written down first, 3.8 s in 6.1 s.
+        TimingSpec(preset="eager", gpu=1, seconds=10, note="for a sentence or two"),
     )
     speech: ClassVar[SpeechInfo] = SpeechInfo(
         voices={"design": "design", "clone": "clone"},

@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""`vllm` for WSL's mirrored networking: vLLM's own command line, with its server socket listening as soon as it is bound.
+
+vLLM binds its API port before the engine loads (minutes) and only listens once the engine is up. Under WSL's mirrored
+networking a port bound but not listening for more than about a minute never receives a connection, even after it
+listens (reproduced with a plain Python socket, 2026-11-30). Listening at once avoids it: connections wait in the kernel's
+queue until vLLM accepts them. The python running this is the environment's own (this file is first on PATH; the
+environment's bin comes next, and `exec` below keeps vLLM's process name).
+"""
+import os
+import shutil
+import sys
+
+def run():
+    if os.environ.get("GS_VLLM_REAL") is None:
+        # run as the environment's python (the first `python3` after this folder on PATH)
+        here = os.path.dirname(os.path.abspath(__file__))
+        path = os.pathsep.join(p for p in os.environ.get("PATH", "").split(os.pathsep) if os.path.abspath(p) != here)
+        python = shutil.which("python3", path=path)
+        os.environ["GS_VLLM_REAL"] = "1"
+        os.execv(python, [python, os.path.abspath(__file__), *sys.argv[1:]])
+
+    import vllm.entrypoints.launchers.launcher as launcher
+
+    create = launcher.create_server_socket
+
+    def create_server_socket(*args, **kwargs):
+        sock = create(*args, **kwargs)
+        sock.listen(2048)
+        return sock
+
+    launcher.create_server_socket = create_server_socket
+    from vllm.entrypoints.cli.main import main
+
+    sys.argv[0] = "vllm"
+    sys.exit(main())
+
+
+# vLLM's engine processes are spawned and re-run this file as __mp_main__: only the command itself runs vLLM
+if __name__ == "__main__":
+    run()
