@@ -551,8 +551,14 @@ class JobTools:
                                "required": ["model_id"]}}},
         ]
 
-    def _name(self, model_id):
+    def _runtime(self, model_id):
+        """A local model, or a hosted transcription or speech one."""
         runtime = self.catalog.runtimes.get(model_id)
+        hosted = getattr(self.generation, "hosted", None)
+        return runtime if runtime is not None or hosted is None or not hosted.is_hosted(model_id) else hosted.find(model_id)
+
+    def _name(self, model_id):
+        runtime = self._runtime(model_id)
         return runtime.name if runtime else model_id
 
     def _job(self, reference):
@@ -583,7 +589,7 @@ class JobTools:
         count = max(1, min(int(args.get("count") or 8), 20))
         found = []
         for job in self.store.list_jobs(None, 1000):
-            runtime = self.catalog.runtimes.get(job["model_id"])
+            runtime = self._runtime(job["model_id"])
             if job.get("status") != "done" or (workload and (runtime is None or runtime.workload != workload)):
                 continue
             created = _created(job)

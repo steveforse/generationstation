@@ -26,3 +26,5 @@ backups/
 runtimes.json
 runtimes.json.bak*
 workers/.cache/
+.venv-wsl/
+tools/opencode-compat-shim/.run/

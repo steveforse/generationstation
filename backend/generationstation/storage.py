@@ -385,6 +385,12 @@ class Store:
                     model_id=entry["id"], state="unloaded",
                 ).on_conflict_do_nothing(index_elements=[model_runtime.c.model_id]))
 
+    def ensure_hosted_model(self, model_id, name, workload):
+        """A hosted model's row, which its jobs refer to. It gets no runtime state: nothing starts or stops here for it."""
+        with self.engine.begin() as conn:
+            conn.execute(pg_insert(models).values(id=model_id, name=name[:200], workload=workload).on_conflict_do_update(
+                index_elements=[models.c.id], set_={"name": name[:200], "workload": workload}))
+
     def latest_launches(self):
         """The launch settings of each model's most recent real load, for UI defaults."""
         with self.engine.connect() as conn:

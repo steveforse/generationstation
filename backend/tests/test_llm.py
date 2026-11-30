@@ -234,3 +234,67 @@ def test_one_model_id_can_run_on_different_engines_per_machine():
     assert {c.engine for c in desktop.presets["main"].cards.values()} == {"strata", "basalt"}
     assert {c.engine for c in mac.presets["main"].cards.values()} == {"omlx"}
     assert describe_runtime("inkling2", mac, [])["name"] == "Inkling 2 Mini"
+
+
+TABBY = {"engine": "tabbyapi", "python": "C:/ai/envs/exl3/Scripts/python.exe", "server_dir": "C:/ai/tabbyapi",
+         "model_dir": "D:/ai/models/glm-5.3-flash-exl3", "model_name": "2.05bpw",
+         "model_options": {"gpu_split": [30, 14], "cpu_moe_split_experts": 170},
+         "sampling": {"temperature": 1.0, "top_p": 0.95}, "thinking_levels": ["low", "high", "max"], "thinking_default": "high",
+         "thinking_off": False, "estimate": {"ram_gib": 62, "gpu_min_free_gib": {"0": 31, "1": 13.5}}}
+
+
+def tabby_catalog():
+    return parse_catalog({"runtimes": {"glm53_flash": {
+        "kind": "llm", "name": "GLM-5.3 Flash", "workload": "text", "port": 8163, "default_preset": "main",
+        "presets": {"main": {"name": "GLM-5.3 Flash", "gpus": [0, 1], "allowed_gpus": [0, 1], "kv_options": ["fp16", "int8"],
+                             "vision_options": ["card", "off"], "settings": {"max_context": 16384, "kv": "fp16", "vision": "off"},
+                             "estimate": {"ram_gib": 62, "gpu_min_free_gib": {"0": 31, "1": 13.5}}, "cards": {"0,1": TABBY}}}}}})
+
+
+def test_glm_runs_on_tabbyapi_with_experts_split_between_the_cards_and_ram(tmp_path):
+    runtime = tabby_catalog().runtimes["glm53_flash"]
+    preset = runtime.presets["main"]
+    values, gpus = resolve_settings(LLM, preset, {"max_context": 32800, "kv": "int8", "vision": "card"}, [0, 1])
+    spec = LLM.launch(runtime, preset, values, gpus, {"PATH": "P"}, tmp_path)
+    assert spec.argv[0] == "C:/ai/envs/exl3/Scripts/python.exe" and spec.argv[1].replace("\\", "/") == "C:/ai/tabbyapi/main.py"
+    assert spec.argv[2] == "--config" and spec.cwd == "C:/ai/tabbyapi" and spec.env["CUDA_VISIBLE_DEVICES"] == "0,1"
+    config = json.loads(spec.files["tabby-config.yml"])
+    assert config["network"] == {"host": "127.0.0.1", "port": 8163, "disable_auth": True, "api_servers": ["OAI"]}
+    model = config["model"]
+    assert (model["model_dir"], model["model_name"]) == ("D:/ai/models/glm-5.3-flash-exl3", "2.05bpw")
+    assert model["max_seq_len"] == model["cache_size"] == 32768  # a multiple of 256
+    assert model["cache_mode"] == "8,8" and model["vision"] is True and model["reasoning"] is True and model["tool_format"] == "auto"
+    assert model["gpu_split"] == [30, 14] and model["gpu_split_auto"] is False and model["cpu_moe_split_experts"] == 170
+    assert LLM.chat_thinking(preset, [0, 1]) == {"levels": ["low", "high", "max"], "default": "high", "off": False}
+    assert LLM.chat_sampling(preset, [0, 1]) == {"temperature": 1.0, "top_p": 0.95}
+
+
+def test_tabbyapi_is_ready_once_it_names_its_loaded_model(monkeypatch):
+    import io
+    import urllib.error
+
+    runtime = tabby_catalog().runtimes["glm53_flash"]
+
+    def server(loaded):
+        def urlopen(url, timeout=0):
+            if url.endswith("/health"):
+                return io.BytesIO(json.dumps({"status": "healthy", "issues": []}).encode())
+            if loaded is None:
+                raise urllib.error.HTTPError(url, 400, "no model", {}, io.BytesIO(b"{}"))
+            return io.BytesIO(json.dumps({"id": loaded, "object": "model"}).encode())
+        return urlopen
+
+    monkeypatch.setattr("generationstation.plugins.llm.urllib.request.urlopen", server(None))
+    assert LLM.probe(runtime) == "loading"
+    monkeypatch.setattr("generationstation.plugins.llm.urllib.request.urlopen", server("2.05bpw"))
+    assert LLM.probe(runtime) == "loaded"
+    monkeypatch.setattr("generationstation.plugins.llm.urllib.request.urlopen", lambda url, timeout=0: (_ for _ in ()).throw(OSError()))
+    assert LLM.probe(runtime) is None
+
+
+def test_a_tabbyapi_card_setup_must_name_its_server_and_build():
+    with pytest.raises(CatalogError, match="tabbyapi card setup needs python, server_dir, model_dir, model_name"):
+        parse_catalog({"runtimes": {"glm": {
+            "kind": "llm", "name": "GLM", "workload": "text", "port": 8163, "default_preset": "main",
+            "presets": {"main": {"name": "GLM", "gpus": [0], "settings": {}, "estimate": {"ram_gib": 1, "gpu_min_free_gib": {}},
+                                 "cards": {"0": {"engine": "tabbyapi", "estimate": {"ram_gib": 1, "gpu_min_free_gib": {}}}}}}}}})

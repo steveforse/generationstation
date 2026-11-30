@@ -34,7 +34,8 @@
               "0": 14,
               "1": 14
             }
-          }
+          },
+          "description": "YuE2 3B in BF16: about 7.4 GB on the card at the start, up to about 10 GB while a song is made."
         }
       },
       "license": {
@@ -42,6 +43,15 @@
         "weights": "CC BY-NC 4.0 (non-commercial)",
         "note": "Non-commercial use only.",
         "url": "https://huggingface.co/m-a-p/YuE2-3B"
+      },
+      "description": "Full songs with vocals from lyrics and a style description. A two-section song of 49 s took 41 s on the RTX 5090. Non-commercial licence.",
+      "quality": {
+        "metric": "SongBench average (WildSongBench)",
+        "score": 6.73,
+        "estimated": false,
+        "source": "https://huggingface.co/m-a-p/YuE2-3B",
+        "as_of": "2026-11-26",
+        "note": "Scored by the YuE2 authors on their WildSongBench, so it is vendor-run. Automatic metric (a model judges the song), not listener votes. Best-of-8 sampling scores 6.96."
       }
     },
     "qwen_image": {
@@ -82,6 +92,14 @@
               "0": 15,
               "1": 14
             }
+          },
+          "quality": {
+            "metric": "Image arena Elo (Artificial Analysis)",
+            "score": 1049,
+            "estimated": true,
+            "source": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
+            "as_of": "2026-11-26",
+            "note": "ESTIMATE: the rating of the official Qwen-Image-2.1 (6,551 votes) on the hosted full-precision model. ChatR Labs' uncensored fine-tune, run here in NVFP4, has no rating of its own."
           }
         },
         "turbo": {
@@ -110,15 +128,25 @@
               "0": 15,
               "1": 14
             }
+          },
+          "quality": {
+            "metric": "Image arena Elo (Artificial Analysis)",
+            "score": 1026,
+            "estimated": false,
+            "source": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
+            "as_of": "2026-11-26",
+            "note": "Qwen-Image-2.1-Turbo, 5,535 votes. Rated on the hosted full-precision model, not the NVFP4 build run here."
           }
         }
       },
       "license": {
         "use": "personal",
-        "weights": "Qwen Research License (non-commercial); the default preset is a community fine-tune of it",
+        "weights": "Qwen Research License (non-commercial); the Uncensored preset is a community fine-tune of it",
+        "code": "diffusers: Apache-2.0",
         "note": "Research and evaluation only; any commercial use needs a separate licence from Qwen.",
         "url": "https://huggingface.co/Qwen/Qwen-Image-2.1/blob/main/LICENSE"
-      }
+      },
+      "description": "Pictures from a written description, with legible lettering. Uncensored is ChatR Labs' fine-tune; Turbo is the official fast model."
     },
     "minimax_h3": {
       "kind": "minimax_h3",
@@ -164,10 +192,30 @@
       },
       "license": {
         "use": "personal",
-        "weights": "MiniMax H3 Community License (excludes the US, EU, UK and South Korea)",
+        "weights": "MiniMax H3 Community License (excludes the US, EU, UK and South Korea); the prompt reader is llmfan46's abliterated Qwen3-VL-32B-Instruct",
+        "code": "diffusers: Apache-2.0",
         "note": "Rights are granted only outside the US, EU, UK and South Korea, and use there is not licensed. Keep it to your own machine.",
         "url": "https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/LICENSE"
-      }
+      },
+      "description": "Short clips with sound from a description or from pictures, and pictures and picture edits, on the RTX 5090. Personal use only: the H3 licence excludes the US, EU, UK and South Korea.",
+      "quality": {
+        "metric": "Text-to-video arena Elo (Arena AI)",
+        "score": 1456,
+        "estimated": false,
+        "source": "https://benchmarklist.com/benchmarks/arena_ai_text_to_video/",
+        "as_of": "2026-11-10",
+        "note": "MiniMax H3, 29,257 votes. Read through the benchmarklist.com mirror of arena.ai (dated 2026-11-10). Rated on the hosted full-precision model, not the NVFP4 build with an uncensored prompt reader run here."
+      },
+      "rankings": [
+        {
+          "metric": "Open-weights video arena Elo (Artificial Analysis)",
+          "score": 1164,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/video/leaderboard/text-to-video/open-weights",
+          "as_of": "2026-11-26",
+          "note": "MiniMax H3 on the open-weights board. Blind human votes run by Artificial Analysis; rated on the hosted model, not the NVFP4 build with an uncensored prompt reader run here."
+        }
+      ]
     },
     "omnivoice": {
       "kind": "omnivoice",
@@ -207,9 +255,11 @@
       "license": {
         "use": "personal",
         "weights": "CC BY-NC (non-commercial); its audio tokenizer adds a 100,000-user cap",
+        "code": "omnivoice: Apache-2.0",
         "note": "Non-commercial use only.",
         "url": "https://huggingface.co/k2-fsa/OmniVoice"
-      }
+      },
+      "description": "Voice cloning from a short sample, or a voice described by its traits, in 600+ languages. Fast: 6 s of speech in under 2 s on the RTX 4080. Non-commercial licence."
     },
     "qwen3_tts": {
       "kind": "qwen3_tts",
@@ -250,13 +300,23 @@
       "license": {
         "use": "work",
         "weights": "Apache-2.0",
+        "code": "qwen-tts: Apache-2.0",
         "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+      },
+      "description": "Built-in voices, a voice described in words, or cloning from a sample, each with a direction such as \"excited, like a sports commentator\". Slower than OmniVoice: 11.6 s of speech in about 16 s on the RTX 4080.",
+      "quality": {
+        "metric": "Speech arena Elo (Artificial Analysis)",
+        "score": 931,
+        "estimated": true,
+        "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
+        "as_of": "2026-11-26",
+        "note": "ESTIMATE: Artificial Analysis rates a model called Qwen3 TTS (3,230 votes) without saying which checkpoint; the open 1.7B weights run here have no score of their own."
       }
     },
     "deepseek41": {
       "kind": "llm",
       "name": "DeepSeek V4.1 Flash",
-      "description": "A large reasoning and coding model. Uses both cards, or the RTX 5090 alone with more of it in RAM.",
+      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1017). Uses both cards, or the RTX 5090 alone with more of it in RAM: 27-34 tok/s on the 5090 alone.",
       "workload": "text",
       "port": 8160,
       "ready_timeout_seconds": 1500,
@@ -266,8 +326,7 @@
         "main": {
           "name": "DeepSeek V4.1 Flash",
           "gpus": [
-            0,
-            1
+            0
           ],
           "allowed_gpus": [
             0,
@@ -281,7 +340,7 @@
             "max_context": 262144,
             "vram_reserve_mib": 700,
             "peer_reserve_mib": 600,
-            "resident_budget_gib": 48,
+            "resident_budget_gib": 78,
             "ram_reserve_mib": 0,
             "conversation_cache_mib": 4096,
             "vision": "off"
@@ -289,8 +348,7 @@
           "estimate": {
             "ram_gib": 16,
             "gpu_min_free_gib": {
-              "0": 24,
-              "1": 10
+              "0": 24
             }
           },
           "cards": {
@@ -354,12 +412,77 @@
             }
           }
         }
-      }
+      },
+      "license": {
+        "use": "work",
+        "weights": "MIT",
+        "code": "Basalt: MIT",
+        "note": "Run here as ISTA-DASLab's 2-bit GSQ-RCO quantisation of DeepSeek's MIT weights.",
+        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      },
+      "quality": {
+        "metric": "Intelligence Index v5 (Artificial Analysis)",
+        "score": 32,
+        "estimated": true,
+        "source": "https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017",
+        "as_of": "2026-11-29",
+        "note": "ESTIMATE for the 2-bit build run here: Artificial Analysis scores the full-precision hosted model at its max effort (29 at high, 19 without reasoning), and no score has been published for this quant. ISTA-DASLab reports that its IQ2_XXS build matches the original on three reasoning tests (read second hand, not checked here), so the loss may be small, but a 2-bit build can score lower."
+      },
+      "rankings": [
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 49.8,
+          "estimated": true,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-29",
+          "note": "DeepSeek-V4.1-Flash-1017. An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 77.0,
+          "estimated": true,
+          "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "as_of": "2026-11-29",
+          "note": "Agentic coding, reported by DeepSeek on the 1017 card (Mini-SWE-V2 harness; effort not stated). The original V4.1 Flash scores 74.2 on its card and on deepswe.dev at max effort, and Mercor's independent run gives 71.7. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        },
+        {
+          "metric": "LiveBench coding (release 2026-11-06)",
+          "score": 80.4,
+          "estimated": true,
+          "source": "https://livebench.ai/data/20261106/table.csv",
+          "as_of": "2026-11-29",
+          "note": "Row deepseek-v4.1-flash-1017; the coding category of LiveBench 2.0, run by the LiveBench team (independent). Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 90.9,
+          "estimated": true,
+          "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
+          "as_of": "2026-11-29",
+          "note": "Reported by DeepSeek for the original V4.1 Flash at max reasoning effort (pass@1); the 1017 card lists none. OpenRouter measured 90.1 for 1017 through real endpoints. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 31.82,
+          "estimated": true,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19, DeepSeek V4.1 Flash 1017 (the original scores 19.70). DeepSeek reports 42.3 for 1017 with Claude Code. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 90.6,
+          "estimated": true,
+          "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
+          "as_of": "2026-11-29",
+          "note": "Reported by DeepSeek for the original V4.1 Flash at max effort with its own harness (Minimal mode; 85.8-90.6 across its harnesses, 88.0 with Claude Code); the 1017 card lists none, and BenchLM shows 74.5 from Vals. Terminal-Bench 2.1 has no official board and sources differ widely, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        }
+      ]
     },
     "flash_next": {
       "kind": "llm",
       "name": "Qwen3.8 Flash-Next",
-      "description": "A fast general model with picture reading. Uses both cards, or the RTX 5090 alone with more of it in RAM.",
+      "description": "A fast general model with picture reading. Uses both cards, or the RTX 5090 alone with more of it in RAM: 243-272 tok/s on the 5090 alone.",
       "workload": "text",
       "port": 8162,
       "ready_timeout_seconds": 1500,
@@ -369,8 +492,7 @@
         "main": {
           "name": "Qwen3.8 Flash-Next",
           "gpus": [
-            0,
-            1
+            0
           ],
           "allowed_gpus": [
             0,
@@ -399,8 +521,7 @@
           "estimate": {
             "ram_gib": 40,
             "gpu_min_free_gib": {
-              "0": 24,
-              "1": 10
+              "0": 24
             }
           },
           "cards": {
@@ -460,7 +581,56 @@
             }
           }
         }
-      }
+      },
+      "license": {
+        "use": "work",
+        "weights": "Qwen Community License 1.0",
+        "code": "Basalt: MIT",
+        "note": "Free to use, including commercially. A separate licence is needed only to run a Model-as-a-Service or AI work-assistant business; large products (100M monthly users or US$20M monthly revenue) must credit the model.",
+        "url": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/main/LICENSE"
+      },
+      "quality": {
+        "metric": "Intelligence Index v5 (Artificial Analysis)",
+        "score": 28,
+        "estimated": true,
+        "source": "https://artificialanalysis.ai/models/qwen3-8-flash-next",
+        "as_of": "2026-11-26",
+        "note": "ESTIMATE for the build run here: the full-precision hosted model's score. This is ISTA-DASLab's GSQ-RCO IQ3_S quantisation (about 3.4 bits per weight), which has no published score, so it may score somewhat lower."
+      },
+      "rankings": [
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 47.02,
+          "estimated": true,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-26",
+          "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 58.7,
+          "estimated": true,
+          "source": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next",
+          "as_of": "2026-11-26",
+          "note": "Agentic coding, reported by the vendor. Best of two harnesses (Claude Code, mini-SWE-agent) at xhigh reasoning. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 91.7,
+          "estimated": true,
+          "source": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next",
+          "as_of": "2026-11-26",
+          "note": "Reported by Qwen on its model card; no sample count or effort stated. Artificial Analysis measured 92.3. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 86.1,
+          "estimated": true,
+          "source": "https://benchlm.ai/models/qwen3-8-flash-next",
+          "as_of": "2026-11-26",
+          "note": "Artificial Analysis harness (Terminus 2, pass@1 over 3 runs), read through BenchLM and not checked on Artificial Analysis itself. Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
+        }
+      ]
     },
     "inkling2": {
       "kind": "llm",
@@ -468,7 +638,7 @@
       "assistant": true,
       "workload": "text",
       "port": 8161,
-      "description": "Thinking Machines' small, fast model. Reads pictures and is good at using the app's tools.",
+      "description": "Thinking Machines' small, fast model. Reads pictures and is good at using the app's tools. Always thinks before it answers; lower effort levels shorten that on small jobs.",
       "ready_timeout_seconds": 900,
       "stop_timeout_seconds": 30,
       "default_preset": "main",
@@ -554,7 +724,12 @@
               "alias": "Inkling-2-Mini-Unbound-v3",
               "model_path": "D:\\ai\\models\\basalt-inkling2-mini-unbound\\Inkling-2-Mini-Unbound-v3-NVFP4-MX8-DFlash2.basalt",
               "fixed": {
-                "parallel": 4
+                "parallel": 4,
+                "reasoning-budget-tokens": 6144
+              },
+              "sampling": {
+                "temperature": 0.6,
+                "top_p": 1.0
               },
               "estimate": {
                 "ram_gib": 6,
@@ -570,6 +745,189 @@
                 "max"
               ],
               "thinking_default": "high"
+            }
+          }
+        }
+      },
+      "license": {
+        "use": "work",
+        "weights": "Apache-2.0 (Thinking Machines' Inkling 2 Mini on the RTX 4080; nokeepai's Unbound v3 fine-tune of it, also Apache-2.0, on the RTX 5090)",
+        "code": "Strata: MIT (RTX 4080). Basalt: MIT (RTX 5090).",
+        "note": "The Unbound fine-tune does not refuse requests and its card warns that it follows harmful instructions.",
+        "url": "https://thinkingmachines.ai/model-card/inkling-2-mini"
+      },
+      "quality": {
+        "metric": "Intelligence Index v5 (Artificial Analysis)",
+        "score": 20,
+        "estimated": true,
+        "source": "https://artificialanalysis.ai/models/inkling-2-mini",
+        "as_of": "2026-11-26",
+        "note": "ESTIMATE for the builds run here: Artificial Analysis scores the full-precision hosted model (20; 20.1 on the vendor's card), and nothing has been published for these packs. The RTX 4080 runs Strata's SQ-10 pack; the RTX 5090 runs the Unbound v3 fine-tune with the release's NVFP4 and MXFP8 expert bits as shipped, and a fine-tune that removes refusals can score differently from the original."
+      },
+      "rankings": [
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 39.36,
+          "estimated": true,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-26",
+          "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 48.2,
+          "estimated": true,
+          "source": "https://thinkingmachines.ai/model-card/inkling-2-mini",
+          "as_of": "2026-11-26",
+          "note": "Agentic coding, reported by the vendor. mini-swe-agent v2.4.6 only, so not like-for-like with the Qwen figures. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+        },
+        {
+          "metric": "Arena text Elo (arena.ai)",
+          "score": 1343.7,
+          "estimated": true,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-26",
+          "note": "Human preference votes, rank 220 in the 2026-11-22 snapshot, read through LMArena's Hugging Face mirror. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+        },
+        {
+          "metric": "LiveBench coding (release 2026-11-06)",
+          "score": 59.0,
+          "estimated": true,
+          "source": "https://livebench.ai/data/20261106/table.csv",
+          "as_of": "2026-11-26",
+          "note": "The coding category of LiveBench 2.0, run by the LiveBench team (independent). Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 86.6,
+          "estimated": true,
+          "source": "https://thinkingmachines.ai/model-card/inkling-2-mini",
+          "as_of": "2026-11-26",
+          "note": "Reported by Thinking Machines on its model card; no effort, tools or sample count stated. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 6.57,
+          "estimated": true,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-26",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. Thinking Machines reports 5.6. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 71.6,
+          "estimated": true,
+          "source": "https://thinkingmachines.ai/model-card/inkling-2-mini",
+          "as_of": "2026-11-26",
+          "note": "Reported by Thinking Machines (agent 'pi v0.83.0'); no independent run found. Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+        }
+      ]
+    },
+    "glm53_flash": {
+      "kind": "llm",
+      "name": "GLM-5.3 Flash",
+      "description": "Z.ai's multimodal mixture-of-experts model (320B parameters, 18B active), on both cards with part of each layer's experts in RAM: 25-27 tok/s. Thinks before it answers. Needs both cards to itself.",
+      "workload": "text",
+      "port": 8163,
+      "ready_timeout_seconds": 900,
+      "stop_timeout_seconds": 30,
+      "default_preset": "main",
+      "license": {
+        "use": "work",
+        "weights": "MIT",
+        "code": "TabbyAPI: AGPL-3.0. ExLlamaV3: MIT.",
+        "note": "Run here as turboderp's 2.05-bit ExLlamaV3 build of Z.ai's MIT weights.",
+        "url": "https://huggingface.co/zai-org/GLM-5.3-Flash"
+      },
+      "rankings": [
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 63.4,
+          "estimated": true,
+          "source": "https://huggingface.co/zai-org/GLM-5.3-Flash",
+          "as_of": "2026-11-29",
+          "note": "Agentic coding (datacurve/deep-swe), reported by Z.ai on its card. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 37.37,
+          "estimated": true,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19, rank 26. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 84.3,
+          "estimated": true,
+          "source": "https://huggingface.co/zai-org/GLM-5.3-Flash",
+          "as_of": "2026-11-29",
+          "note": "Reported by Z.ai with Claude Code 2.1.207 (temperature 1.0, top_p 1). Terminal-Bench 2.1 has no official board and sources differ widely, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+        }
+      ],
+      "presets": {
+        "main": {
+          "name": "GLM-5.3 Flash (EXL3 2.05 bpw)",
+          "description": "On both cards: about 29 GB on the RTX 5090, 6-7 GB on the RTX 4080 and about 53 GB of experts locked in RAM (195 of each layer's 288 on the processor), leaving the 2 GB the host keeps free on each card. 128K context with the smallest memory precision: a 116K-token prompt is read in about 95 s and the answer still comes at about 23 tok/s. The compact (8-bit) precision fits up to 64K at full speed; above that it slows to about 18 tok/s.",
+          "gpus": [
+            0,
+            1
+          ],
+          "allowed_gpus": [
+            0,
+            1
+          ],
+          "kv_options": [
+            "q4_0",
+            "int8"
+          ],
+          "vision_options": [
+            "off"
+          ],
+          "settings": {
+            "max_context": 131072,
+            "kv": "q4_0",
+            "vision": "off"
+          },
+          "estimate": {
+            "ram_gib": 62,
+            "gpu_min_free_gib": {
+              "0": 29.3,
+              "1": 7
+            }
+          },
+          "cards": {
+            "0,1": {
+              "engine": "tabbyapi",
+              "python": "C:\\ai\\envs\\exllamav3-worker\\Scripts\\python.exe",
+              "server_dir": "C:\\ai\\tabbyapi",
+              "model_dir": "D:\\ai\\models\\glm-5.3-flash-exl3",
+              "model_name": "2.05bpw",
+              "model_options": {
+                "gpu_split": [
+                  28,
+                  9.5
+                ],
+                "cpu_moe_split_experts": 195
+              },
+              "sampling": {
+                "temperature": 1.0,
+                "top_p": 0.95
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "max"
+              ],
+              "thinking_default": "high",
+              "thinking_off": false,
+              "estimate": {
+                "ram_gib": 62,
+                "gpu_min_free_gib": {
+                  "0": 29.3,
+                  "1": 7
+                }
+              }
             }
           }
         }
@@ -651,8 +1009,18 @@
       "license": {
         "use": "personal",
         "weights": "Fish Audio Community License 1.0",
+        "code": "Fish Speech: Fish Audio Community License 1.0. SGLang-Omni: Apache-2.0.",
         "note": "Free only while the annual revenue of you and your affiliates is under US$500,000, so not for company use here; no hosted service for third parties either. Output may not train other speech models.",
         "url": "https://huggingface.co/fishaudio/drama-3"
+      },
+      "description": "Fish Audio's Drama 3: expressive speech with speaker tags and whole scenes with several voices. Runs in WSL.",
+      "quality": {
+        "metric": "Speech arena Elo (Artificial Analysis)",
+        "score": 1278,
+        "estimated": false,
+        "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
+        "as_of": "2026-11-26",
+        "note": "Fish Audio Drama 3, 2,145 votes, rank 9 of 106. Rated on the hosted full-precision model, not the builds run here (NVFP4 experts for Fast, the official FP8 checkpoint for Full)."
       }
     },
     "meeting_notes": {
@@ -742,5 +1110,543 @@
         }
       }
     }
-  }
+  },
+  "references": [
+    {
+      "name": "Claude Haiku 5.5",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "Intelligence Index v5 (Artificial Analysis)",
+          "score": 36.5,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/models/claude-haiku-5-5",
+          "as_of": "2026-11-26",
+          "note": "Artificial Analysis, at its Max effort setting. A hosted model that is not run here."
+        },
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 48.5,
+          "estimated": false,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-26",
+          "note": "The LLM Stats composite index. A hosted model that is not run here."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 59.9,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-26",
+          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
+        },
+        {
+          "metric": "Arena text Elo (arena.ai)",
+          "score": 1398,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-26",
+          "note": "Human preference votes, overall, published 2026-11-22; Arena rates it at High effort. A hosted model that is not run here."
+        },
+        {
+          "metric": "LiveBench coding (release 2026-11-06)",
+          "score": 77.6,
+          "estimated": false,
+          "source": "https://livebench.ai/data/20261106/table.csv",
+          "as_of": "2026-11-26",
+          "note": "The coding category of LiveBench 2.0; effort not stated. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 86.6,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-26",
+          "note": "Measured by OpenRouter through real provider endpoints, which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 36.36,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-26",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Claude Sonnet 5.5",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "Intelligence Index v5 (Artificial Analysis)",
+          "score": 54.7,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/models/claude-sonnet-5-5",
+          "as_of": "2026-11-26",
+          "note": "Artificial Analysis, at its Max effort setting. A hosted model that is not run here."
+        },
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 56.3,
+          "estimated": false,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-26",
+          "note": "The LLM Stats composite index. A hosted model that is not run here."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 70.5,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-26",
+          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
+        },
+        {
+          "metric": "Arena text Elo (arena.ai)",
+          "score": 1469,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-26",
+          "note": "Human preference votes, overall, published 2026-11-22; Arena rates it at xHigh effort. A hosted model that is not run here."
+        },
+        {
+          "metric": "LiveBench coding (release 2026-11-06)",
+          "score": 77.2,
+          "estimated": false,
+          "source": "https://livebench.ai/data/20261106/table.csv",
+          "as_of": "2026-11-26",
+          "note": "The coding category of LiveBench 2.0; effort not stated. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 92.8,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-26",
+          "note": "Measured by OpenRouter through real provider endpoints, which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 64.14,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-26",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 83.15,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-26",
+          "note": "Vals AI, Terminus 2. A hosted model that is not run here. Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models."
+        }
+      ]
+    },
+    {
+      "name": "Claude Opus 5.5",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "Intelligence Index v5 (Artificial Analysis)",
+          "score": 59.1,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/models/claude-opus-5-5",
+          "as_of": "2026-11-26",
+          "note": "Artificial Analysis, at its Max effort setting. A hosted model that is not run here."
+        },
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 58.0,
+          "estimated": false,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-26",
+          "note": "The LLM Stats composite index. A hosted model that is not run here."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 72.3,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-26",
+          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
+        },
+        {
+          "metric": "Arena text Elo (arena.ai)",
+          "score": 1514,
+          "estimated": false,
+          "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
+          "as_of": "2026-11-26",
+          "note": "Human preference votes, overall, published 2026-11-22; Arena rates it at High effort. A hosted model that is not run here."
+        },
+        {
+          "metric": "LiveBench coding (release 2026-11-06)",
+          "score": 87.1,
+          "estimated": false,
+          "source": "https://livebench.ai/data/20261106/table.csv",
+          "as_of": "2026-11-26",
+          "note": "The coding category of LiveBench 2.0; effort not stated. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 90.2,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-26",
+          "note": "Measured by OpenRouter through real provider endpoints, which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 65.15,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-26",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 87.64,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-26",
+          "note": "Vals AI, Terminus 2. A hosted model that is not run here. Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models."
+        }
+      ]
+    },
+    {
+      "name": "Claude Opus 5",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "Intelligence Index v5 (Artificial Analysis)",
+          "score": 44,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/models/claude-opus-5",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis (index v5.0.2), at its Max effort setting. A hosted model that is not run here."
+        },
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 52.2,
+          "estimated": false,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-29",
+          "note": "The LLM Stats composite index. A hosted model that is not run here."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 71.4,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-29",
+          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. Anthropic reports 68.8. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 88.7,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-29",
+          "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 53.53,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 84.64,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, Terminus 2 (board updated 2026-10-01 and since archived for Terminal-Bench 4.0). Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Claude Opus 4.8",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 48.7,
+          "estimated": false,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-29",
+          "note": "The LLM Stats composite index. A hosted model that is not run here."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 59.6,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-29",
+          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 89.8,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-29",
+          "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 23.23,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 71.91,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, Terminus 2 (board updated 2026-10-01 and since archived for Terminal-Bench 4.0). Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Claude Opus 4.7",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 49.3,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-29",
+          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 89.7,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-29",
+          "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 68.54,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, Terminus 2 (board updated 2026-10-01 and since archived for Terminal-Bench 4.0). Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Jev 1.14 (hosted)",
+      "workload": "decision",
+      "scores": [
+        {
+          "metric": "JevBench Capability Score (benchmarkheaven.com)",
+          "score": 75.0,
+          "estimated": false,
+          "source": "https://benchmarkheaven.com/jev-models",
+          "as_of": "2026-11-26",
+          "note": "TypeSafe's hosted model, the baseline; no open weights. Not run here."
+        },
+        {
+          "metric": "Decision Index 0.4.1 Full",
+          "score": 60.24,
+          "estimated": false,
+          "source": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+          "as_of": "2026-11-26",
+          "note": "TypeSafe's hosted model, the baseline; no open weights. Not run here."
+        },
+        {
+          "metric": "Artificial Analysis Decision v2.1",
+          "score": 66.2,
+          "estimated": false,
+          "source": "https://benchlm.ai/",
+          "as_of": "2026-11-26",
+          "note": "TypeSafe's hosted model, the baseline; no open weights. Not run here."
+        }
+      ]
+    },
+    {
+      "name": "MetaDecision-31B-Rain (licence not checked)",
+      "workload": "decision",
+      "scores": [
+        {
+          "metric": "JevBench Capability Score (benchmarkheaven.com)",
+          "score": 88.3,
+          "estimated": false,
+          "source": "https://benchmarkheaven.com/jev-models",
+          "as_of": "2026-11-26",
+          "note": "Licence not reviewed. Not run here."
+        }
+      ]
+    },
+    {
+      "name": "H2O-Lightning 31B (personal use only)",
+      "workload": "decision",
+      "scores": [
+        {
+          "metric": "JevBench Capability Score (benchmarkheaven.com)",
+          "score": 87.9,
+          "estimated": false,
+          "source": "https://benchmarkheaven.com/jev-models",
+          "as_of": "2026-11-26",
+          "note": "Personal use only. Non-commercial licence. Not run here."
+        }
+      ]
+    },
+    {
+      "name": "mammoth-1",
+      "workload": "decision",
+      "scores": [
+        {
+          "metric": "JevBench Capability Score (benchmarkheaven.com)",
+          "score": 85.2,
+          "estimated": false,
+          "source": "https://benchmarkheaven.com/jev-models",
+          "as_of": "2026-11-26",
+          "note": "MIT over Apache-2.0. Not run here."
+        },
+        {
+          "metric": "Decision Index 0.4.1 Full",
+          "score": 68.44,
+          "estimated": false,
+          "source": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+          "as_of": "2026-11-26",
+          "note": "MIT over Apache-2.0. Not run here."
+        },
+        {
+          "metric": "Artificial Analysis Decision v2.1",
+          "score": 71.4,
+          "estimated": false,
+          "source": "https://benchlm.ai/",
+          "as_of": "2026-11-26",
+          "note": "MIT over Apache-2.0. Not run here."
+        }
+      ]
+    },
+    {
+      "name": "GLiDE 1.2 (personal use only)",
+      "workload": "decision",
+      "scores": [
+        {
+          "metric": "JevBench Capability Score (benchmarkheaven.com)",
+          "score": 84.9,
+          "estimated": false,
+          "source": "https://benchmarkheaven.com/jev-models",
+          "as_of": "2026-11-26",
+          "note": "Personal use only. Written agreement needed above US$10M revenue. Not run here."
+        },
+        {
+          "metric": "Decision Index 0.4.1 Full",
+          "score": 73.37,
+          "estimated": false,
+          "source": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+          "as_of": "2026-11-26",
+          "note": "Personal use only. Written agreement needed above US$10M revenue. Not run here."
+        },
+        {
+          "metric": "Artificial Analysis Decision v2.1",
+          "score": 72.5,
+          "estimated": false,
+          "source": "https://benchlm.ai/",
+          "as_of": "2026-11-26",
+          "note": "Personal use only. Written agreement needed above US$10M revenue. Not run here."
+        }
+      ]
+    },
+    {
+      "name": "d3",
+      "workload": "decision",
+      "scores": [
+        {
+          "metric": "JevBench Capability Score (benchmarkheaven.com)",
+          "score": 82.1,
+          "estimated": false,
+          "source": "https://benchmarkheaven.com/jev-models",
+          "as_of": "2026-11-26",
+          "note": "Not run here."
+        },
+        {
+          "metric": "Decision Index 0.4.1 Full",
+          "score": 67.15,
+          "estimated": false,
+          "source": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+          "as_of": "2026-11-26",
+          "note": "Not run here."
+        }
+      ]
+    },
+    {
+      "name": "Karpo 31B",
+      "workload": "decision",
+      "scores": [
+        {
+          "metric": "JevBench Capability Score (benchmarkheaven.com)",
+          "score": 87.2,
+          "estimated": false,
+          "source": "https://benchmarkheaven.com/jev-models",
+          "as_of": "2026-11-26",
+          "note": "Apache-2.0, text only. Tried here (community 4-bit MLX port, 18.5 GB, 0.25 s) and removed: Torchcast 31B scores higher, and the 4B and pplx-decider cover the lighter and picture cases."
+        },
+        {
+          "metric": "Decision Index 0.4.1 Full",
+          "score": 73.86,
+          "estimated": false,
+          "source": "https://huggingface.co/spaces/multimodalart/jev-decision-index",
+          "as_of": "2026-11-26",
+          "note": "Apache-2.0, text only. Tried here (community 4-bit MLX port, 18.5 GB, 0.25 s) and removed: Torchcast 31B scores higher, and the 4B and pplx-decider cover the lighter and picture cases."
+        }
+      ]
+    },
+    {
+      "name": "Cohere Transcribe (gated download, not run here)",
+      "workload": "transcription",
+      "scores": [
+        {
+          "metric": "Open ASR Leaderboard accuracy (100 minus average word error, English)",
+          "score": 94.58,
+          "estimated": false,
+          "source": "https://speechtotext.dev/leaderboard/",
+          "as_of": "2026-11-28",
+          "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Not run here."
+        }
+      ]
+    },
+    {
+      "name": "Canary-Qwen 2.5B (not run here)",
+      "workload": "transcription",
+      "scores": [
+        {
+          "metric": "Open ASR Leaderboard accuracy (100 minus average word error, English)",
+          "score": 94.37,
+          "estimated": false,
+          "source": "https://speechtotext.dev/leaderboard/",
+          "as_of": "2026-11-28",
+          "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Not run here."
+        }
+      ]
+    },
+    {
+      "name": "Whisper large-v3 (not run here)",
+      "workload": "transcription",
+      "scores": [
+        {
+          "metric": "Open ASR Leaderboard accuracy (100 minus average word error, English)",
+          "score": 92.56,
+          "estimated": false,
+          "source": "https://speechtotext.dev/leaderboard/",
+          "as_of": "2026-11-28",
+          "note": "The leaderboard's average word error rate over its English short-form sets, as 100 minus the error (higher is better). Not run here."
+        }
+      ]
+    }
+  ]
 }

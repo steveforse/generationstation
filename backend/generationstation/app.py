@@ -37,7 +37,8 @@ from .host_settings import HostSettings, SettingsInvalid
 from .lifecycle import IdempotencyConflict, LifecycleError, LifecycleManager
 from .logs import LogNotFound, LogStore
 from .process_worker import ProcessSupervisor
-from .providers import EnvFileEnviron, ProviderRegistry
+from .hosted_media import HostedMedia
+from .providers import EnvFileEnviron, ProviderRegistry, launcher_action, launcher_status
 from .runtimes import load_catalog
 from .storage import Store
 from .telemetry import Monitor
@@ -337,6 +338,14 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
 
     providers = ProviderRegistry(catalog.providers, settings.runtime_dir / "providers.json", environ=EnvFileEnviron(ROOT / ".env"),
                                  saved=saved_providers, save=save_providers if hasattr(store, "set_setting") else None)
+    hosted_media = HostedMedia(providers, store, settings.runtime_dir / "hosted-outputs")
+    generation.hosted = hosted_media
+
+    def providers_reply():
+        """The hosted providers, and their ticked transcription and speech models as catalog entries for the Transcription and Speech pages."""
+        listed = providers.describe()
+        return {"providers": listed, "runtimes": [hosted_media.describe(runtime) for runtime in hosted_media.runtimes().values()]}
+
     chat = ChatManager(store, catalog, generation, uploads, host_tools=host_tools, web_tools=web_tools,
                        job_tools=JobTools(store, catalog, generation, logs), voices=voices, providers=providers)
     # Text models for worker jobs that ask for one (meeting notes); polls only plugins that declare text_model_jobs.
@@ -453,7 +462,7 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
     @api.get("/providers")
     def providers_list():
         """Hosted chat providers (optional) with every model they list and which ones the chat offers."""
-        return {"providers": providers.describe()}
+        return providers_reply()
 
     class ProviderFields(BaseModel):
         model_config = ConfigDict(extra="forbid")
@@ -461,6 +470,11 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
         name: StrictStr = Field(max_length=60)
         base_url: StrictStr | None = Field(default=None, max_length=300)
         api_key_env: StrictStr | None = Field(default=None, max_length=80)
+        launcher: dict | None = Field(default=None)
+
+    class ProviderLauncherRequest(BaseModel):
+        model_config = ConfigDict(extra="forbid")
+        launcher: dict = Field(default_factory=dict)
 
     class ProviderConfigs(BaseModel):
         providers: list[ProviderFields] = Field(max_length=10)
@@ -479,6 +493,26 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
             raise HTTPException(422, str(exc)) from exc
         return {"providers": providers.configured()}
 
+    @api.post("/providers/launcher/status")
+    def providers_launcher_status(payload: ProviderLauncherRequest):
+        """Whether a provider's local tool is running at the address given (not saved; the address is checked, not started)."""
+        running, message = launcher_status(payload.launcher)
+        return {"running": running, "message": message}
+
+    @api.post("/providers/launcher/start")
+    def providers_launcher_start(payload: ProviderLauncherRequest):
+        """Start a provider's local tool at the address given if it is not running (idempotent)."""
+        ok, message = launcher_action(payload.launcher, "start")
+        providers.forget()
+        return {"ok": ok, "message": message}
+
+    @api.post("/providers/launcher/stop")
+    def providers_launcher_stop(payload: ProviderLauncherRequest):
+        """Stop a provider's local tool at the address given, only if this app started it."""
+        ok, message = launcher_action(payload.launcher, "stop")
+        providers.forget()
+        return {"ok": ok, "message": message}
+
     @api.post("/providers/test")
     def providers_test(payload: ProviderFields):
         ok, message = providers.test(payload.model_dump(exclude_none=True))
@@ -489,7 +523,7 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
         if provider_id not in providers.configs:
             raise HTTPException(404, "Unknown provider")
         providers.models(provider_id, refresh=True)
-        return {"providers": providers.describe()}
+        return providers_reply()
 
     @api.put("/providers/{provider_id}/models")
     def providers_choose(provider_id: str, payload: ProviderModels):
@@ -499,7 +533,7 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
             providers.set_enabled(provider_id, payload.enabled)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
-        return {"providers": providers.describe()}
+        return providers_reply()
 
     @api.get("/runtimes")
     def runtimes():
@@ -527,7 +561,7 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
     def estimate_runtime(model_id: str, payload: RuntimeStartRequest):
         return lifecycle.estimate_runtime(model_id, payload.preset, payload.settings, payload.gpus, snapshot())
 
-    @api.post("/models/{model_id}/jobs", status_code=202)
+    @api.post("/models/{model_id:path}/jobs", status_code=202)
     def create_job(model_id: str, payload: JobRequest):
         return generation.create(model_id, payload.inputs)
 

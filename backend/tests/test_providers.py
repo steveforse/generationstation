@@ -62,7 +62,8 @@ def test_nothing_is_offered_until_chosen_unless_include_patterns_say_otherwise(t
     assert reg.hosted_ids() == ["litellm:claude-haiku-5-5", "litellm:claude-sonnet-5-5"]
     reg.set_enabled("litellm", ["claude-opus-4-5"])  # the person's choice replaces the defaults
     assert reg.hosted_ids() == ["litellm:claude-opus-4-5"]
-    assert ProviderRegistry(reg.configs, tmp_path / "providers.json", opener=Gateway(), environ={}).hosted_ids() == ["litellm:claude-opus-4-5"]  # and is kept
+    assert ProviderRegistry(reg.configs, tmp_path / "providers.json", opener=Gateway(), environ={"GATEWAY_TOKEN": "secret"}).hosted_ids() == ["litellm:claude-opus-4-5"]  # and is kept
+    assert ProviderRegistry(reg.configs, tmp_path / "providers.json", opener=Gateway(), environ={}).hosted_ids() == []  # but not offered while it cannot be used
     with pytest.raises(ValueError, match="does not list"):
         reg.set_enabled("litellm", ["claude-nonexistent-9"])
     with pytest.raises(ValueError, match="Choose a list"):
@@ -84,7 +85,7 @@ def test_the_description_says_what_is_listed_what_is_on_and_why_a_lookup_failed(
 def test_a_hosted_target_names_where_to_send_and_refuses_without_the_token(tmp_path):
     reg = registry(tmp_path, include=["claude-sonnet-5-5"])
     target = reg.target("litellm:claude-sonnet-5-5")
-    assert (target.url, target.model, target.headers()) == ("https://gateway.example/v1/chat/completions", "claude-sonnet-5-5", {"Authorization": "Bearer secret"})
+    assert (target.url, target.model, target.headers()) == ("https://gateway.example/v1/chat/completions", "claude-sonnet-5-5", {"Authorization": "Bearer secret", "User-Agent": "GenerationStation/1.0"})
     assert reg.target("litellm:claude-haiku-5-5") is None and reg.target("other:claude-sonnet-5-5") is None and reg.target("basalt") is None
     reg.environ.pop("GATEWAY_TOKEN")  # the token goes after the model list was fetched
     with pytest.raises(RuntimeError, match="GATEWAY_TOKEN"):
@@ -106,6 +107,7 @@ def test_a_conversation_on_a_hosted_model_goes_to_the_gateway_with_the_token_and
     assert [d for e, d in events if e == "delta"] == [{"content": "Hello from Claude."}]
     url, headers, body = gateway.chats[0]
     assert url == "https://gateway.example/v1/chat/completions" and headers["Authorization"] == "Bearer secret"
+    assert headers["User-agent"] == "GenerationStation/1.0"  # not Python's default, which Cloudflare-fronted gateways (Groq) refuse
     assert body["model"] == "claude-sonnet-5-5" and body["reasoning_effort"] == "high" and "enable_thinking" not in body
     follow(manager.start(conversation["id"], "Again", [], thinking="off"))
     _, _, body = gateway.chats[1]
@@ -222,6 +224,81 @@ def test_the_settings_endpoints_save_test_and_list_providers(tmp_path):
         assert unset.status_code == 200 and unset.json()["ok"] is False and "SURELY_UNSET_VARIABLE" in unset.json()["message"]
 
 
+def test_the_launcher_endpoints_start_check_and_stop_a_local_tool_at_the_address_given(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    import generationstation.opencode_shim as shim_module
+    from generationstation.app import create_app
+    from tests.test_app import TOKEN, FakeMonitor, FakeStore, settings
+
+    calls = []
+    monkeypatch.setattr(shim_module, "ensure_running", lambda host, port, timeout=30: (calls.append(("start", host, port)) or (True, "up")))
+    monkeypatch.setattr(shim_module, "stop", lambda host, port: (calls.append(("stop", host, port)) or (True, "stopped")))
+    monkeypatch.setattr(shim_module, "status", lambda host, port: (calls.append(("status", host, port)) or (False, "Not running")))
+    store = FakeStore()
+    app = create_app(settings=settings(runtime_dir=tmp_path / "runtime", runtimes_file=None), store=store, monitor=FakeMonitor())
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    launcher = {"kind": "opencode-shim", "host": "127.0.0.1", "port": 18790}
+    with TestClient(app) as client:
+        assert client.post("/api/providers/launcher/start", headers=headers, json={"launcher": launcher}).json() == {"ok": True, "message": "up"}
+        assert client.post("/api/providers/launcher/stop", headers=headers, json={"launcher": launcher}).json() == {"ok": True, "message": "stopped"}
+        assert client.post("/api/providers/launcher/status", headers=headers, json={"launcher": launcher}).json() == {"running": False, "message": "Not running"}
+        refused = client.post("/api/providers/launcher/start", headers=headers, json={"launcher": {"kind": "opencode-shim", "host": "192.168.1.20"}}).json()
+        assert refused["ok"] is False and "another computer" in refused["message"]
+        bad = client.post("/api/providers/launcher/start", headers=headers, json={"launcher": {"kind": "opencode-shim", "host": "http://x/"}}).json()
+        assert bad["ok"] is False
+    assert calls == [("start", "127.0.0.1", 18790), ("stop", "127.0.0.1", 18790), ("status", "127.0.0.1", 18790)]
+
+
+def test_an_opencode_provider_needs_no_token_and_its_address_comes_from_the_shims(tmp_path):
+    from generationstation.providers import Launcher
+
+    config = ProviderConfig(name="OpenCode Free", launcher={"kind": "opencode-shim", "port": 18790})
+    assert config.base_url == "http://127.0.0.1:18790" and config.api_key_env is None
+    with pytest.raises(ValueError):
+        ProviderConfig(name="Port too low", launcher={"kind": "opencode-shim", "port": 80})
+    remote = ProviderConfig(name="OpenCode elsewhere", launcher={"kind": "opencode-shim", "host": "shimbox.lan", "port": 18788})
+    assert remote.base_url == "http://shimbox.lan:18788" and not remote.launcher.local
+    with pytest.raises(ValueError):
+        Launcher(kind="opencode-shim", host="http://shimbox.lan/")
+    with pytest.raises(ValueError):
+        ProviderConfig(name="Gateway without a token variable", base_url="https://gateway.example.com")
+
+
+def test_the_chat_offers_no_models_from_a_provider_that_cannot_be_reached(tmp_path):
+    from generationstation.providers import ProviderRegistry
+
+    state = tmp_path / "providers.json"
+    state.write_text(json.dumps({"up": ["big-pickle"], "down": ["flint"]}), encoding="utf-8")
+
+    def opener(request, timeout=None):
+        if "down.lan" in request.full_url:
+            raise urllib.error.URLError("refused")
+        return io.BytesIO(json.dumps({"data": [{"id": "big-pickle"}]}).encode())
+
+    configs = {"up": ProviderConfig(name="Up", launcher={"kind": "opencode-shim", "host": "up.lan"}),
+               "down": ProviderConfig(name="Down", base_url="http://down.lan", api_key_env="DOWN_KEY")}
+    registry = ProviderRegistry(configs, state, opener=opener, environ={"DOWN_KEY": "x"})
+    assert registry.hosted_ids() == ["up:big-pickle"]
+    described = {item["id"]: item for item in registry.describe()}
+    assert described["down"]["error"] and [m["id"] for m in described["down"]["models"]] == ["flint"]  # still shown, with why, on the Models page
+
+
+def test_free_models_are_marked_from_the_id_or_a_zero_price_and_unknown_without_a_price():
+    from generationstation.providers import is_free
+
+    assert is_free({"id": "meta/llama:free"}) is True
+    assert is_free({"id": "openrouter/free", "pricing": {"prompt": "0", "completion": "0"}}) is True
+    assert is_free({"id": "anthropic/claude", "pricing": {"prompt": "0.000003", "completion": "0.000015"}}) is False
+    assert is_free({"id": "openrouter/auto", "pricing": {"prompt": "-1", "completion": "-1"}}) is False
+    assert is_free({"id": "gpt-5"}) is None
+
+
+def test_older_saved_settings_with_start_when_used_still_load(tmp_path):
+    config = ProviderConfig(name="OpenCode", launcher={"kind": "opencode-shim", "start_when_used": True})
+    assert "start_when_used" not in config.model_dump()["launcher"]
+
+
 def test_the_assistant_uses_a_running_local_model_first_then_a_hosted_one(tmp_path):
     store = Store()
     gateway = Gateway()
@@ -243,3 +320,4 @@ def test_the_assistants_model_guide_names_hosted_models_only_when_there_are_some
     assert "# Hosted chat models" in guide and "- litellm:claude-sonnet-5-5" in guide and "claude-haiku-5-5" not in guide
     plain = ChatManager(store, catalog(tmp_path), Generation(store, tmp_path / "jobs"), UploadStore(tmp_path / "runtime"))
     assert "Hosted chat models" not in plain._model_guide()
+

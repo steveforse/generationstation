@@ -51,7 +51,7 @@ export type TranscribeInfo = { guidance: string; times: 'none' | 'lines'; speake
 export type Generation = { output_kind: 'audio' | 'image' | 'video' | 'document'; inputs: InputField[]; modes?: GenerationMode[]; timings?: Timing[]; make_label?: string | null; result_noun?: string | null; speech?: SpeechInfo | null; image?: ImageInfo | null; music?: MusicInfo | null; video?: VideoInfo | null; transcribe?: TranscribeInfo | null }
 /** What a model may be used for: free for company use, free with limits to check, or personal/non-commercial/territory-limited. */
 export type RuntimeLicense = { use: 'work' | 'conditions' | 'personal'; weights: string; code?: string | null; note?: string | null; url?: string | null }
-export type Runtime = { id: string; kind: string; name: string; description?: string | null; workload: string; port: number; /** Where the model's own server listens: this computer only, or every interface. */ bind?: string; default_preset: string; presets: Record<string, RuntimePreset>; last_launch: Launch | null; max_gpus?: number | null; generation?: Generation | null; license?: RuntimeLicense | null; quality?: RuntimeQuality | null; rankings?: RuntimeQuality[]; chat?: boolean; /** The help assistant runs on this model. */ assistant?: boolean; /** Thinking levels the chat may ask for where the model last started (lowest first). */ thinking?: Thinking | null }
+export type Runtime = { id: string; kind: string; name: string; description?: string | null; workload: string; port: number; /** Where the model's own server listens: this computer only, or every interface. */ bind?: string; default_preset: string; presets: Record<string, RuntimePreset>; last_launch: Launch | null; max_gpus?: number | null; generation?: Generation | null; license?: RuntimeLicense | null; quality?: RuntimeQuality | null; rankings?: RuntimeQuality[]; chat?: boolean; /** The help assistant runs on this model. */ assistant?: boolean; /** Thinking levels the chat may ask for where the model last started (lowest first). */ thinking?: Thinking | null; /** A hosted model (kind "hosted"): the provider it runs on. */ provider?: string }
 export type Thinking = { levels: string[]; default: string | null; off: boolean }
 export type JobOutput = { name: string; mime: string; bytes: number }
 /** `details` is what the worker actually used (seed, steps, size, full prompt) and `seconds` taken; `launch` the model settings it ran with. */
@@ -99,7 +99,11 @@ export type SearchTestResult = { ok: boolean; message: string }
 export type Voice = { id: string; name: string; sample_text: string; mime: string; bytes: number }
 
 /** A hosted chat provider (an OpenAI-compatible gateway such as LiteLLM) the host is set up with, and the models it lists. */
-export type HostedModel = { id: string; name: string; enabled: boolean }
+/** `free`: true when the provider lists it at no cost, false when it lists a price, null when it lists none. `output`: what it gives back,
+ * and so where a ticked one is offered: text on the Chat, transcription and speech on those pages. */
+export type HostedModel = { id: string; name: string; enabled: boolean; free?: boolean | null; output?: 'text' | 'transcription' | 'speech' }
 export type HostedProvider = { id: string; name: string; address: string | null; token_variable: string | null; token_set: boolean; error: string | null; models: HostedModel[] }
 /** How a hosted provider is set up. `origin` says where: the Host settings page (editable) or the runtimes file. The token is only named. */
-export type ProviderSetup = { id?: string; name: string; base_url?: string; api_key_env?: string; origin?: 'settings' | 'file' }
+/** A local tool on this computer that a hosted provider uses and the host starts and stops (only the OpenCode shim so far). */
+export type ProviderLauncher = { kind: 'opencode-shim'; host?: string; port?: number }
+export type ProviderSetup = { id?: string; name: string; base_url?: string; api_key_env?: string; launcher?: ProviderLauncher; origin?: 'settings' | 'file' }

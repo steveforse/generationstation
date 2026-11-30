@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormHooks, FormStart } from '../components/Runtime'
+import { modelState, withHosted } from '../hosted'
 import type { SavedHost } from '../hosts'
 import { absorb, emptyDraft, modeFor, sourceOf, startFor, type Draft, type Kit } from '../roleDraft'
 import type { HostStore } from '../store'
@@ -26,8 +27,9 @@ export function useConsolidated(store: HostStore, host: SavedHost | undefined, m
   const lastMode = useRef('')  // the tab open at the last render, which is the old model's when the model changes
   const previous = useRef<string | undefined>(undefined)
 
-  const runtimes = (state.runtimes ?? []).filter((runtime) => memberOf(runtime))
-  const running = runtimes.filter((runtime) => state.models?.find((model) => model.id === runtime.id)?.state === 'ready')
+  // The host's own models, then its hosted ones (ready while their provider answers), so a local model is chosen first.
+  const runtimes = withHosted(state).filter((runtime) => memberOf(runtime))
+  const running = runtimes.filter((runtime) => modelState(state, runtime.id) === 'ready')
   const chosen = running.find((runtime) => runtime.id === pickedId) ?? running[0] ?? runtimes.find((runtime) => runtime.id === pickedId) ?? runtimes[0]
   const member = chosen ? memberOf(chosen) : undefined
   const chosenId = chosen?.id

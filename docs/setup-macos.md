@@ -483,7 +483,7 @@ Each model works in parts, because whole recordings go wrong: Qwen3-ASR loops on
 
 ## 7a. Hosted chat models (optional)
 
-The Chat can also use models hosted behind an OpenAI-compatible gateway, such as LiteLLM in front of Bedrock. They run on the gateway, not here, so anything you send in a chat goes there: use it only where your organisation allows that. The chat, its tools (pictures, songs, search and the rest) and the conversation history stay on the Generation Station backend; the browser never sees the gateway token.
+The Chat can also use models hosted behind an OpenAI-compatible gateway, such as OpenRouter, OpenAI, Groq, Together AI or a LiteLLM server (the Add list on the Host settings page fills in their addresses). They run on the gateway, not here, so anything you send in a chat goes there: use it only where your organisation allows that. The chat, its tools (pictures, songs, search and the rest) and the conversation history stay on the Generation Station backend; the browser never sees the gateway token.
 
 Set it up on the **Host settings** page, under Hosted chat models: a name, the gateway's address and the name of the environment variable that holds its token, then Test (it lists the gateway's chat models and says plainly what is wrong) and Save. The providers are kept in the host's database. Nothing is configured by default.
 
@@ -491,6 +491,15 @@ Set it up on the **Host settings** page, under Hosted chat models: a name, the g
 - The models come from the gateway's `/v1/models` (chat models only). Open the **Hosted** tab on the Models page and tick the ones the Chat should offer; the choice is kept in `providers.json` in the runtime folder. Nothing is offered until you tick it.
 - **Without the page:** a `providers` section in `runtimes.json` (`name`, `base_url`, `api_key_env`, plus `include` globs such as `"claude-*-5-5"` for models that are on until you choose) still works, and a provider saved on the page takes the place of a file one with the same id.
 - Hosted models are always on. Thinking is sent as a reasoning effort (low, medium, high) or left out when off. Images are assumed to be accepted. Meeting notes still uses local models. The help assistant uses a running local model first and a hosted one when none is running.
+
+### OpenCode Free (backup, via the compat shim)
+
+`tools/opencode-compat-shim/` is a vendored copy of ArcticWinterSturm's OpenCode Free-Tier Shim: an OpenAI-shaped SSE proxy that tunnels OpenCode's free-tier models through the OpenCode CLI (the free tier is locked behind the desktop-app identity; bare HTTP gets 403). It is a backup for the Chat when the local models or the hosted gateway are unavailable.
+
+- Start it with `tools/opencode-compat-shim/start.sh` (WSL/Linux) or the Windows `start_proxy.sh`/`start_proxy.ps1`; it listens on `127.0.0.1:18788` and is idempotent. It needs the OpenCode CLI (`~/.opencode/bin/opencode` on WSL, or the desktop app's `opencode-cli.exe`) and `aiohttp` in its venv (`.venv`, created by the shim's README).
+- Set it up on the Host settings page: under Hosted chat models, choose **OpenCode** under Add in the Provider list, then Save. Its address and port are editable (127.0.0.1:18788 by default) and it needs no token. The shim can be on another computer: start it there listening on the network (`start.sh <port> 0.0.0.0`), and the host uses it but does not start or stop it. Tick the models on the **Hosted** tab of the Models page. A `runtimes.json` provider with `base_url` `http://127.0.0.1:18788` still works, but it has no Start or Stop.
+- The shim's model list is verified against the installed CLI (2026-11-29): big-pickle, beam-free, flint-40b-free, hy4-flash-free, iceman-free, seaglass-alpha-free, nemotron-3.5-lightning-free. mimo-v2.6-flash-free, deepseek-v4.1-flash-free and tidepool-alpha-free hang (no output within 90-120 s) and are left out; re-verify with `opencode run --format json --auto --model opencode/<model>` after an OpenCode upgrade.
+- The shim is a separate long-running process. Start on the Host settings page runs it; it is never started by opening that page or by using a model, and while it is not running the chat does not offer its models. The host records the shim's process id in `tools/opencode-compat-shim/.run/`; Stop ends only a shim the host started, and a shim started by hand is left running. For a restart-on-failure setup, use a logon scheduled task (Windows) or a systemd user unit (WSL).
 
 ## Files in the chat
 
