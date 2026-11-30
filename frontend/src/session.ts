@@ -6,7 +6,7 @@ import type { SavedHost } from './hosts'
 import {
   ApiError, type Connection, type Job, type JobOutput, type Launch, type Model,
   type Operation, type Refusal, type Runtime, type RuntimeEstimate, type Snapshot, type UploadRecord, type Voice,
-  type ChatAttachment, type ChatMessage, type Conversation, type LogEntry, type LogText, type HostSettings, type SearchTestResult, type ReferenceModel, type HostedProvider, type ProviderSetup,
+  type ChatAttachment, type ChatMessage, type Conversation, type LogEntry, type LogText, type HostSettings, type SearchTestResult, type ReferenceModel, type HostedProvider, type ProviderSetup, type ProviderLauncher,
 } from './types'
 
 /** How many recent results to keep in view (the results sidebar lists them). */
@@ -24,6 +24,8 @@ export type SessionState = {
   jobs: Job[]
   /** Hosted chat providers the host is set up with (none unless its runtimes file has them). */
   providers: HostedProvider[]
+  /** Their ticked transcription and speech models, as runtimes of kind "hosted" for those pages: ready while the provider answers. */
+  hosted: Runtime[]
   catalogError: string
   actionError: string
   pendingModelId: string | null
@@ -43,8 +45,14 @@ const providersOf = (reply: unknown): HostedProvider[] | null => {
   return Array.isArray(list) ? list.filter((item): item is HostedProvider => !!item && typeof (item as HostedProvider).id === 'string' && Array.isArray((item as HostedProvider).models)) : null
 }
 
+/** The hosted transcription and speech models a /api/providers reply carries (none from a host that predates them). */
+const hostedOf = (reply: unknown): Runtime[] | null => {
+  const list = (reply as { runtimes?: unknown } | null)?.runtimes
+  return Array.isArray(list) ? list.filter((item): item is Runtime => !!item && typeof (item as Runtime).id === 'string' && (item as Runtime).kind === 'hosted') : null
+}
+
 const initialState = (message = 'Open Connections to connect this host.'): SessionState => ({
-  connection: 'idle', message, snapshot: null, models: null, runtimes: null, references: [], operations: [], jobs: [], providers: [],
+  connection: 'idle', message, snapshot: null, models: null, runtimes: null, references: [], operations: [], jobs: [], providers: [], hosted: [],
   catalogError: '', actionError: '', pendingModelId: null, refusals: {}, runtimeMessages: {}, jobErrors: {},
 })
 
@@ -241,6 +249,7 @@ export class HostSession {
         references: isRuntimes(runtimes) ? referencesOf(runtimes) : state.references,
         jobs: isJobs(jobs) ? jobs.jobs : state.jobs,
         providers: providersOf(providers) ?? state.providers,
+        hosted: providersOf(providers) ? hostedOf(providers) ?? [] : state.hosted,
       }))
       this.scheduleBusyPoll()
       this.scheduleJobPoll()
@@ -385,7 +394,7 @@ export class HostSession {
     const path = `/api/providers/${encodeURIComponent(providerId)}/${enabled ? 'models' : 'refresh'}`
     const reply = await this.call(path, enabled ? { method: 'PUT', body: JSON.stringify({ enabled }) } : { method: 'POST' })
     const providers = providersOf(reply)
-    if (providers) this.set({ providers })
+    if (providers) this.set({ providers, hosted: hostedOf(reply) ?? [] })
   }
 
   async settings(): Promise<HostSettings> {
@@ -419,6 +428,16 @@ export class HostSession {
   async testProvider(item: ProviderSetup): Promise<SearchTestResult> {
     const { origin: _origin, ...fields } = item
     return await this.call('/api/providers/test', { method: 'POST', body: JSON.stringify(fields) }) as SearchTestResult
+  }
+
+  /** Whether a provider's local tool is running at this address (checked, not started). */
+  async launcherStatus(launcher: ProviderLauncher): Promise<{ running: boolean; message: string }> {
+    return await this.call('/api/providers/launcher/status', { method: 'POST', body: JSON.stringify({ launcher }) }) as { running: boolean; message: string }
+  }
+
+  /** Start or stop a provider's local tool at this address. A tool the host did not start is never stopped. */
+  async launcherAction(launcher: ProviderLauncher, action: 'start' | 'stop'): Promise<SearchTestResult> {
+    return await this.call(`/api/providers/launcher/${action}`, { method: 'POST', body: JSON.stringify({ launcher }) }) as SearchTestResult
   }
 
   async logs(): Promise<LogEntry[]> {

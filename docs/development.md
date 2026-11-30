@@ -134,7 +134,19 @@ Then enter the address under the gear menu → **Host settings** → Web search,
 
 ## Run the API and frontend
 
-Use separate PowerShell terminals, from the repository root unless noted.
+`bin/gs` (from WSL or macOS; on Windows `backend\.venv\Scripts\python.exe bin\gs.py`) starts both, in the terminal it runs in:
+
+| Command | What it does |
+|---|---|
+| `bin/gs` | API and Vite with hot reload (`dev`, the default); `--db` starts PostgreSQL and applies migrations first |
+| `bin/gs serve` | builds `frontend/dist` and serves it from the API |
+| `bin/gs status` | the launcher, API, Vite and the models that are not stopped |
+| `bin/gs stop` | stops the models through the API, then the API and Vite |
+| `bin/gs restart` | `stop`, then starts again in the mode it was running in (`dev` or `serve`) |
+
+Ctrl+C or a termination signal stops everything, models included, like `stop`. `--keep-models` on `stop` or `restart` leaves the model servers running instead; the next start re-adopts the ones that are ready, so a restart for a code or settings change does not reload them. The running app records its processes in `runtime/gs-run.json`, so `stop` works from any terminal, also after the launcher alone was killed (killing the WSL `/init` process of the launcher ends the Windows launcher without its cleanup and leaves the API and Vite running). A start refuses while another copy runs or the ports are taken.
+
+To run the parts by hand instead, use separate PowerShell terminals, from the repository root unless noted.
 
 API:
 

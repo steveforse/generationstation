@@ -156,8 +156,11 @@ function HostNav({ host, current }: { host: SavedHost; current: Route }) {
   const decideLink = decisionRuntimes.length > 0 ? <NavLink route={{ page: 'decide', hostId: host.id }} current={current} icon={<WorkloadIcon workload="decision" />} label="Decision"
     title={decideOn ? 'Decision: a model is running' : 'Decision'} badge={<NavState state={decideOn ? 'ready' : decideLoading ? 'loading' : undefined} />} /> : null
   // Speech models share one Speech entry.
+  // A page shows, and is on, when a local model runs for it or a hosted one is offered (ready while its provider answers).
   const speechRuntimes = runtimes.filter((runtime) => runtime.generation && runtime.workload === 'speech')
-  const speechOn = speechRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
+  const hostedSpeech = state.hosted.some((runtime) => runtime.workload === 'speech')
+  const hostedTranscription = state.hosted.some((runtime) => runtime.workload === 'transcription')
+  const speechOn = hostedSpeech || speechRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
   const speechLoading = speechRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'loading')
   // Picture models share one Images entry (a video model with picture tabs counts too).
   const imageRuntimes = runtimes.filter((runtime) => runtime.generation?.image)
@@ -173,7 +176,7 @@ function HostNav({ host, current }: { host: SavedHost; current: Route }) {
   const videoLoading = videoRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'loading')
   // Speech-to-text models share one Transcribe entry.
   const transcribeRuntimes = runtimes.filter((runtime) => runtime.generation?.transcribe)
-  const transcribeOn = transcribeRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
+  const transcribeOn = hostedTranscription || transcribeRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
   const transcribeLoading = transcribeRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'loading')
   // Chat sits first under Text: it talks to the text model, which can use every other running model.
   const hostedChat = hostedRuntimes(state.providers)
@@ -199,9 +202,9 @@ function HostNav({ host, current }: { host: SavedHost; current: Route }) {
       title={musicOn ? 'Music: a model is running' : 'Music'} badge={<NavState state={musicOn ? 'ready' : musicLoading ? 'loading' : undefined} />} /> }] : []),
     ...(videoRuntimes.length > 0 ? [{ label: 'Video', node: <NavLink key="video" route={{ page: 'video', hostId: host.id }} current={current} icon={<WorkloadIcon workload="video" />} label="Video"
       title={videoOn ? 'Video: a model is running' : 'Video'} badge={<NavState state={videoOn ? 'ready' : videoLoading ? 'loading' : undefined} />} /> }] : []),
-    ...(transcribeRuntimes.length > 0 ? [{ label: 'Transcription', node: <NavLink key="transcribe" route={{ page: 'transcribe', hostId: host.id }} current={current} icon={<WorkloadIcon workload="transcription" />} label="Transcription"
+    ...(transcribeRuntimes.length > 0 || hostedTranscription ? [{ label: 'Transcription', node: <NavLink key="transcribe" route={{ page: 'transcribe', hostId: host.id }} current={current} icon={<WorkloadIcon workload="transcription" />} label="Transcription"
       title={transcribeOn ? 'Transcription: a model is running' : 'Transcription'} badge={<NavState state={transcribeOn ? 'ready' : transcribeLoading ? 'loading' : undefined} />} /> }] : []),
-    ...(speechRuntimes.length > 0 ? [{ label: 'Speech', node: <NavLink key="speech" route={{ page: 'speech', hostId: host.id }} current={current} icon={<WorkloadIcon workload="speech" />} label="Speech"
+    ...(speechRuntimes.length > 0 || hostedSpeech ? [{ label: 'Speech', node: <NavLink key="speech" route={{ page: 'speech', hostId: host.id }} current={current} icon={<WorkloadIcon workload="speech" />} label="Speech"
       title={speechOn ? 'Speech: a model is running' : 'Speech'} badge={<NavState state={speechOn ? 'ready' : speechLoading ? 'loading' : undefined} />} /> }] : []),
   ].sort((a, b) => a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }))
   return <div className="nav-host" aria-label={`Host ${name}`}>

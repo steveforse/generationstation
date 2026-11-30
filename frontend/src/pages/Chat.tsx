@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, ArrowUp, ArrowUpRight, Bot, Brain, Check, FileText, Image as ImageIcon, Library, Loader2, Paperclip, Pencil, Plus, Square, Trash2, X } from 'lucide-react'
-import { hostedRuntimes } from '../hosted'
+import { hostedRuntimes, withHosted } from '../hosted'
 import { ConnectionBanner, hostName, stateText } from '../components/HostBits'
 import { DraftView, KIND_WORD, mainOutput, MessageView, resultKind, thumbKind, useChatTurn, usePinnedScroll } from '../components/ChatParts'
 import { JobDetail, JobModal, jobTitle, ResultThumb, when } from '../components/Runtime'
@@ -167,7 +167,7 @@ export function ChatPage({ store, host, conversationId }: { store: HostStore; ho
   const busy = sending || !!loaded?.conversation.busy
   const title = conversationId ? loaded?.conversation.title ?? 'Conversation' : 'New conversation'
   const openedJob = openJob ? state.jobs.find((job) => job.id === openJob) : undefined
-  const openedRuntime = openedJob ? state.runtimes?.find((runtime) => runtime.id === openedJob.model_id) : undefined
+  const openedRuntime = openedJob ? withHosted(state).find((runtime) => runtime.id === openedJob.model_id) : undefined
 
   return <>
     {!connected && <div className="overview-connect"><ConnectionBanner state={state} /><a className="button button-primary" href={href({ page: 'connections' })}>Open Connections <ArrowUpRight size={16} /></a></div>}
@@ -195,7 +195,7 @@ export function ChatPage({ store, host, conversationId }: { store: HostStore; ho
         <div className="chat-thread" ref={thread} aria-live="polite" aria-busy={busy}><div className="chat-thread-body" ref={threadBody}>
           {loadError && <p className="operation-error" role="alert">{loadError}</p>}
           {!conversationId && <ChatWelcome runtimes={state.runtimes ?? []} models={state.models ?? []} />}
-          {loaded && conversationId && loaded.messages.map((message) => <MessageView key={message.id} message={message} session={session} jobs={state.jobs} runtimes={state.runtimes ?? []} onOpenJob={setOpenJob} />)}
+          {loaded && conversationId && loaded.messages.map((message) => <MessageView key={message.id} message={message} session={session} jobs={state.jobs} runtimes={withHosted(state)} onOpenJob={setOpenJob} />)}
           {draft && <DraftView draft={draft} />}
           {busy && !draft && <div className="chat-msg from-model chat-waiting"><span className="chat-avatar" aria-hidden="true"><Bot size={18} /></span><span><Loader2 size={16} className="spin" aria-hidden="true" /> {activity || (sending ? 'Reading…' : 'Answering in another window…')}</span></div>}
           {error && <p className="chat-error" role="alert">{error}</p>}
@@ -205,7 +205,7 @@ export function ChatPage({ store, host, conversationId }: { store: HostStore; ho
       </section>
     </div>
     <JobModal open={picking} onClose={() => setPicking(false)} title="Add from library">
-      {picking && <ResultPicker jobs={state.jobs} runtimes={state.runtimes ?? []} session={session} chosen={attached.filter((pick) => pick.job)}
+      {picking && <ResultPicker jobs={state.jobs} runtimes={withHosted(state)} session={session} chosen={attached.filter((pick) => pick.job)}
         onDone={(picks) => { setAttached((current) => [...current.filter((pick) => !pick.job), ...picks]); setPicking(false) }} />}
     </JobModal>
     <JobModal open={!!openedJob && !!openedRuntime?.generation} onClose={() => setOpenJob(null)} title={openedJob ? jobTitle(openedJob) : ''}>
@@ -213,7 +213,7 @@ export function ChatPage({ store, host, conversationId }: { store: HostStore; ho
         fileUrl={(job, output) => session.fileUrl(job, output)} inputUrl={(job, name) => session.inputUrl(job, name)}
         onReuse={(job) => {
           handOff(host.id, job.model_id, { mode: typeof job.inputs.mode === 'string' ? job.inputs.mode : undefined, inputs: job.inputs })
-          window.location.hash = href(modelRoute(host.id, job.model_id, state.runtimes))
+          window.location.hash = href(modelRoute(host.id, job.model_id, withHosted(state)))
         }}
         onDelete={async (job) => { const problem = await session.deleteJob(job); if (!problem) setOpenJob(null); return problem }}
         onCancel={(job) => session.cancelJob(job)} />}

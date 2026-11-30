@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowUp, ArrowUpRight, Bot, ChevronDown, Loader2, MessageCircleQuestion, RotateCcw, Square } from 'lucide-react'
 import { DraftView, MessageView, useChatTurn, usePinnedScroll } from './ChatParts'
 import type { SavedHost } from '../hosts'
-import { hostedRuntimes } from '../hosted'
+import { hostedRuntimes, withHosted } from '../hosted'
 import { href, modelRoute } from '../routes'
 import { type HostStore, useSession } from '../store'
 import type { ChatMessage, Conversation } from '../types'
@@ -123,8 +123,8 @@ export function AssistantBubble({ store, host, where }: { store: HostStore; host
         <div className="assistant-suggestions">{SUGGESTIONS.map((question) => <button key={question} type="button" className="button button-secondary button-small"
           disabled={!ready || busy} onClick={() => void ask(question)}>{question}</button>)}</div>
       </div>}
-      {loaded?.messages.map((message) => <MessageView key={message.id} message={message} session={session} jobs={state.jobs} runtimes={state.runtimes ?? []}
-        onOpenJob={(id) => { const job = state.jobs.find((item) => item.id === id); if (job) { setOpenSaved(false); window.location.hash = href(modelRoute(host.id, job.model_id, state.runtimes)) } }} />)}
+      {loaded?.messages.map((message) => <MessageView key={message.id} message={message} session={session} jobs={state.jobs} runtimes={withHosted(state)}
+        onOpenJob={(id) => { const job = state.jobs.find((item) => item.id === id); if (job) { setOpenSaved(false); window.location.hash = href(modelRoute(host.id, job.model_id, withHosted(state))) } }} />)}
       {draft && <DraftView draft={draft} />}
       {busy && !draft && <div className="chat-msg from-model chat-waiting"><span className="chat-avatar" aria-hidden="true"><Bot size={18} /></span><span><Loader2 size={16} className="spin" aria-hidden="true" /> {activity || 'Reading…'}</span></div>}
       {error && <p className="chat-error" role="alert">{error}</p>}

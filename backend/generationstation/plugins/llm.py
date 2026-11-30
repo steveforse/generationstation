@@ -3,7 +3,8 @@
 A preset lists, per card choice ("0", "1" or "0,1"), the engine that runs the model there and its files: Basalt
 (`basalt.exe serve --config FILE`), Strata (its Python server in front of its engine) or, on an Apple-silicon Mac,
 mlx-lm's server (`python -m mlx_lm server`, the model's folder in `model_path`) or oMLX (`omlx serve`, which serves the
-folders inside `model_dir`). Which cards exist depends on the machine's own runtimes.json; a model keeps one id
+folders inside `model_dir`), or TabbyAPI over ExLlamaV3 (`main.py --config FILE`, the build `model_name` inside `model_dir`;
+it can keep part of each layer's experts in RAM). Which cards exist depends on the machine's own runtimes.json; a model keeps one id
 everywhere (a Mac's `inkling2` runs through oMLX, the desktop's through Basalt or Strata). The person only picks the
 model's card and plain settings; which engine runs is decided here and never shown. Both engines answer OpenAI-style
 chat on the runtime's port, so the chat page and the readiness probe treat them alike.
@@ -23,7 +24,7 @@ from .worker import WORKERS_DIR
 class CardSetup(BaseModel):
     """How the model runs on one card choice."""
     model_config = ConfigDict(extra="forbid")
-    engine: Literal["basalt", "strata", "strata_mac", "mlx", "omlx"]
+    engine: Literal["basalt", "strata", "strata_mac", "mlx", "omlx", "tabbyapi"]
     estimate: Estimate
     env: dict[str, str] = Field(default_factory=dict)
     # Basalt
@@ -37,6 +38,9 @@ class CardSetup(BaseModel):
     # one model per folder), and where it keeps its settings, logs and cache (default: inside the launch folder).
     model_dir: str | None = None
     data_dir: str | None = None
+    # TabbyAPI: keys written to its config's `model` section as they are (gpu_split, cpu_moe_split_experts, chunk_size, ...);
+    # `server_dir` is TabbyAPI's folder, `python` the ExLlamaV3 environment's, `model_name` the build's folder in `model_dir`.
+    model_options: dict[str, str | int | float | bool | list[float]] = Field(default_factory=dict)
     # Strata on a Mac: the run config Strata's own `./setup.sh` wrote (its engine, model files and flags). Only the
     # port and the log path are replaced; `server_dir` is Strata's `terminal` folder.
     engine_config: str | None = None
@@ -65,7 +69,8 @@ class CardSetup(BaseModel):
     def complete(self):
         need = {"basalt": ("executable", "alias", "model_path"), "mlx": ("python", "model_path"),
                 "omlx": ("executable", "model_dir"), "strata_mac": ("python", "server_dir", "engine_config"),
-                "strata": ("python", "server_dir", "component", "pack", "tokenizer", "arch", "model_name")}[self.engine]
+                "strata": ("python", "server_dir", "component", "pack", "tokenizer", "arch", "model_name"),
+                "tabbyapi": ("python", "server_dir", "model_dir", "model_name")}[self.engine]
         missing = [name for name in need if not getattr(self, name)]
         if missing:
             raise ValueError(f"{self.engine} card setup needs {', '.join(missing)}.")
@@ -113,6 +118,8 @@ BASALT_KEYS = {"max_context": "max-context", "kv": "kv", "vram_reserve_mib": "vr
                "resident_experts": "resident-experts", "ram_reserve_mib": "ram-reserve-mib",
                "conversation_cache_mib": "conversation-cache-mib"}
 BASALT_VISION = {"card": "dynamic", "processor": "cpu", "off": "off"}
+# The memory precision setting as TabbyAPI's cache_mode (key bits, value bits).
+TABBY_CACHE = {"fp16": "FP16", "fp8": "8,8", "int8": "8,8", "k8v4": "8,4", "q4_0": "4,4"}
 
 
 class LLMPlugin(RuntimePlugin):
@@ -229,6 +236,14 @@ class LLMPlugin(RuntimePlugin):
                     "--parallel", "1", "--no-api-key"]
             return LaunchSpec(argv=argv, env=env, cwd=setup.server_dir,
                               files={"strata-config.json": json.dumps(config, indent=2)})
+        if setup.engine == "tabbyapi":
+            env.setdefault("HF_HUB_OFFLINE", "1")
+            env.setdefault("PYTHONUNBUFFERED", "1")
+            env["CUDA_VISIBLE_DEVICES"] = card_key(gpus)  # TabbyAPI numbers the chosen cards from 0, in this order
+            config = self.tabby_config(runtime, setup, values, Path(launch_dir))
+            path = Path(launch_dir) / "tabby-config.yml"
+            return LaunchSpec(argv=[setup.python, str(Path(setup.server_dir) / "main.py"), "--config", str(path)], env=env,
+                              cwd=setup.server_dir, files={"tabby-config.yml": json.dumps(config, indent=2)})  # JSON is YAML
         if setup.engine == "mlx":
             env.setdefault("HF_HUB_OFFLINE", "1")  # the model is a folder on this disk; never fetch anything
             env.setdefault("PYTHONUNBUFFERED", "1")
@@ -261,6 +276,24 @@ class LLMPlugin(RuntimePlugin):
         return {"version": 2, "server": {"host": runtime.host, "port": runtime.port}, "models": [entry]}
 
     @staticmethod
+    def tabby_config(runtime, setup: CardSetup, values: dict, launch_dir: Path) -> dict:
+        """TabbyAPI's config: the OpenAI API on the runtime's port with no key (it listens on this computer only), the build to
+        load at start, its thinking and tool-call parsing found from the model's template, and the settings the person chose."""
+        model = {"model_dir": setup.model_dir, "model_name": setup.model_name, "reasoning": True, "tool_format": "auto",
+                 "vision": values.get("vision") not in (None, "off")}
+        if values.get("max_context"):
+            size = int(values["max_context"]) // 256 * 256
+            model.update({"max_seq_len": size, "cache_size": size})
+        if values.get("kv") in TABBY_CACHE:
+            model["cache_mode"] = TABBY_CACHE[values["kv"]]
+        if "gpu_split" in setup.model_options:
+            model["gpu_split_auto"] = False
+        model.update(setup.model_options)
+        return {"network": {"host": runtime.host, "port": runtime.port, "disable_auth": True, "api_servers": ["OAI"]},
+                "logging": {"log_prompt": False, "log_generation_params": False, "log_requests": False},
+                "model": model}
+
+    @staticmethod
     def strata_config(runtime, setup: CardSetup, values: dict, gpus, launch_dir: Path) -> dict:
         args = ["--native", setup.pack]
         if values.get("max_context"):
@@ -290,6 +323,16 @@ class LLMPlugin(RuntimePlugin):
             health = None
         if isinstance(health, dict) and health.get("service") == "strata":
             return "loaded" if health.get("loaded") is True else "loading"
+        if any(card.engine == "tabbyapi" for preset in runtime.presets.values() for card in preset.cards.values()):
+            # TabbyAPI answers /health while it loads; /v1/model names the build once it is loaded.
+            try:
+                with urllib.request.urlopen(base + "/v1/model", timeout=3) as response:
+                    loaded = json.loads(response.read().decode("utf-8", errors="replace"))
+                return "loaded" if isinstance(loaded, dict) and loaded.get("id") else "loading"
+            except urllib.error.HTTPError:
+                return "loading"
+            except (urllib.error.URLError, OSError, ValueError):
+                return "loading" if health is not None else None
         try:
             with urllib.request.urlopen(base + "/v1/models", timeout=3) as response:
                 payload = json.loads(response.read().decode("utf-8", errors="replace"))

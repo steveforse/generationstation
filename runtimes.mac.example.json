@@ -1960,6 +1960,136 @@
       ]
     },
     {
+      "name": "Claude Opus 5",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "Intelligence Index v5 (Artificial Analysis)",
+          "score": 44,
+          "estimated": false,
+          "source": "https://artificialanalysis.ai/models/claude-opus-5",
+          "as_of": "2026-11-29",
+          "note": "Artificial Analysis (index v5.0.2), at its Max effort setting. A hosted model that is not run here."
+        },
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 52.2,
+          "estimated": false,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-29",
+          "note": "The LLM Stats composite index. A hosted model that is not run here."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 71.4,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-29",
+          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. Anthropic reports 68.8. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 88.7,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-29",
+          "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 53.53,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 84.64,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, Terminus 2 (board updated 2026-10-01 and since archived for Terminal-Bench 4.0). Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Claude Opus 4.8",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "LLM Stats score (llm-stats.com)",
+          "score": 48.7,
+          "estimated": false,
+          "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
+          "as_of": "2026-11-29",
+          "note": "The LLM Stats composite index. A hosted model that is not run here."
+        },
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 59.6,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-29",
+          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 89.8,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-29",
+          "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "score": 23.23,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 71.91,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, Terminus 2 (board updated 2026-10-01 and since archived for Terminal-Bench 4.0). Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
+      "name": "Claude Opus 4.7",
+      "workload": "text",
+      "scores": [
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 49.3,
+          "estimated": false,
+          "source": "https://www.deepswe.dev/",
+          "as_of": "2026-11-29",
+          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 89.7,
+          "estimated": false,
+          "source": "https://openrouter.ai/benchmarks/gpqa-diamond",
+          "as_of": "2026-11-29",
+          "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 68.54,
+          "estimated": false,
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-2-1",
+          "as_of": "2026-11-29",
+          "note": "Vals AI, Terminus 2 (board updated 2026-10-01 and since archived for Terminal-Bench 4.0). Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. A hosted model that is not run here."
+        }
+      ]
+    },
+    {
       "name": "Jev 1.14 (hosted)",
       "workload": "decision",
       "scores": [

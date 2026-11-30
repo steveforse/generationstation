@@ -466,9 +466,15 @@ class ChatManager:
         launch = (self.store.latest_launches().get(conversation["model_id"]) or {}).get("launch") or {}
         return (launch.get("settings") or {}).get("vision") not in (None, "off")
 
+    def _runtime_of(self, model_id):
+        """A local model, or a hosted transcription or speech one."""
+        runtime = self.catalog.runtimes.get(model_id)
+        hosted = getattr(self.generation, "hosted", None)
+        return runtime if runtime is not None or hosted is None or not hosted.is_hosted(model_id) else hosted.find(model_id)
+
     def _describe(self, job, name=None):
         """One result in words: reference, what made it, and how it was asked for."""
-        runtime = self.catalog.runtimes.get(job["model_id"])
+        runtime = self._runtime_of(job["model_id"])
         output = next((o for o in job.get("outputs") or [] if o.get("name") == name), None) if name else main_output(job)
         kind = kind_of(output["name"])[0] if output else None
         inputs = {k: v for k, v in (job.get("inputs") or {}).items() if isinstance(v, (str, int)) and v != ""}
@@ -495,9 +501,9 @@ class ChatManager:
 
     def _document_text(self, job):
         """The words of a finished meeting (notes, then transcript) or decision, for a result attached from the library."""
-        runtime = self.catalog.runtimes.get(job["model_id"])
+        runtime = self._runtime_of(job["model_id"])
         names = {"meeting_notes": ("notes.md", "transcript.md"), "decide": ("result.md",), "qwen3_asr": ("transcript.txt",), "whisper_asr": ("transcript.txt",),
-                 "parakeet_asr": ("transcript.txt",)}.get(runtime.kind if runtime else None)
+                 "parakeet_asr": ("transcript.txt",), "hosted_transcribe": ("transcript.txt",)}.get(runtime.kind if runtime else None)
         if not names:
             return None
         chunks, budget = [], MAX_DOC_CHARS
@@ -767,6 +773,10 @@ class ChatManager:
                     "parameters": {"type": "object", "properties": properties, "required": required}}})
                 handlers[name] = {"model_id": model_id, "runtime": runtime, "plugin": plugin, "mode": mode,
                                   "specs": specs}
+        hosted = getattr(self.generation, "hosted", None)
+        for model_id, runtime in (hosted.runtimes() if hosted else {}).items():  # ready while their provider answers; local ones are listed first
+            plugin = hosted.plugin(runtime)
+            (listening if plugin.transcribe else speaking).append((model_id, runtime, plugin))
         make_image = self.image_tool.schema(picturing)
         if make_image:
             tools.append(make_image)

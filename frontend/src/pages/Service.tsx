@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Activity, ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, MemoryStick } from 'lucide-react'
 import { HostedProviderSection } from '../components/HostedProvider'
+import { modelState as stateOf, withHosted } from '../hosted'
 import { ConnectLink } from '../components/Connect'
 import { StatePill } from '../components/StatePill'
 import { groupByWorkload, WorkloadIcon } from '../components/WorkloadIcon'
@@ -196,8 +197,9 @@ export function ServicePage({ store, host, modelId, group }: { store: HostStore;
   // A voice sample sent from another model's result arrives as this page's first form start.
   const [reuse, setReuse] = useState<{ n: number; start?: FormStart }>(() => ({ n: 0, start: host && !group ? takeHandOff(host.id, modelId) : undefined }))
   if (!host || !session) return <Missing title="Host not found" text="This host is no longer saved on this device." />
-  const runtime = state.runtimes?.find((item) => item.id === modelId)
-  const model = state.models?.find((item) => item.id === modelId)
+  const runtimes = withHosted(state)
+  const runtime = runtimes.find((item) => item.id === modelId)
+  const hosted = runtime?.kind === 'hosted'
   const modelsHref = href({ page: 'models', hostId: host.id })
   // A model that makes pictures and clips keeps its picture tabs and results on the Images page, and the rest here.
   const imageTabs = !group ? Object.keys(runtime?.generation?.image?.roles ?? {}).filter(Boolean) : []
@@ -205,9 +207,10 @@ export function ServicePage({ store, host, modelId, group }: { store: HostStore;
   const jobs = state.jobs.filter((job) => group ? group.ids.includes(job.model_id) && (group.keepJob?.(job) ?? true)
     : job.model_id === modelId && !imageTabs.includes(String(job.inputs.mode)))
   const selected = jobs.find((job) => job.id === selectedId)
-  const modelState = model?.state ?? 'unknown'
+  const modelState = stateOf(state, modelId) ?? 'unknown'
   const ready = modelState === 'ready'
-  const status = ready ? `${group && runtime ? `${runtime.name} is running` : 'Running'} on ${runtime ? gpuNames(runtime) : 'this host'}.`
+  const status = ready && hosted ? `${runtime.name} runs on ${runtime.provider ?? 'its provider'}, so nothing starts here: what you send goes there.`
+    : ready ? `${group && runtime ? `${runtime.name} is running` : 'Running'} on ${runtime ? gpuNames(runtime) : 'this host'}.`
     : ['loading', 'unloading'].includes(modelState) ? `${stateText[modelState]}. This can take several minutes.`
       : group ? `No ${group.noun ?? 'decision'} model is running. Start one on the Models page first.` : `${runtime?.name ?? modelId} is not running. Start it on the Models page first.`
   return <>
@@ -227,7 +230,7 @@ export function ServicePage({ store, host, modelId, group }: { store: HostStore;
     <ResultsRail jobs={jobs} generation={runtime.generation} selectedId={selected?.id} onSelect={(job) => setSelectedId(job.id)} fileUrl={(job, output) => session.fileUrl(job, output)}
       onCancel={(job) => session.cancelJob(job)} />
     <JobModal open={!!selected} onClose={() => setSelectedId(null)} title={selected ? jobTitle(selected) : ''}>
-      {selected && <JobDetail job={selected} runtime={state.runtimes?.find((item) => item.id === selected.model_id) ?? runtime} generation={(state.runtimes?.find((item) => item.id === selected.model_id) ?? runtime).generation ?? runtime.generation} fileUrl={(job, output) => session.fileUrl(job, output)}
+      {selected && <JobDetail job={selected} runtime={runtimes.find((item) => item.id === selected.model_id) ?? runtime} generation={(runtimes.find((item) => item.id === selected.model_id) ?? runtime).generation ?? runtime.generation} fileUrl={(job, output) => session.fileUrl(job, output)}
         inputUrl={(job, name) => session.inputUrl(job, name)}
         onReuse={async (job) => {
           if (group?.reuseElsewhere && job.model_id !== modelId) { group.reuseElsewhere(job); setSelectedId(null); window.scrollTo({ top: 0, behavior: 'smooth' }); return }
