@@ -4,10 +4,15 @@ The model stays resident, so a request takes the model's forward pass only (0.15
 Config options (from runtimes.json, per preset):
     engine     "mlx_decision": pplx-decider, H2O-Lightning and the other models the mlx-decision package loads; they
                also read pictures.
-               "torchcast": the vendor's torchcast_decision package on the Mac GPU (torch MPS, bf16); it keeps the
-               vendor's non-causal attention, which stock MLX and llama.cpp get wrong. Text only.
+               "torchcast": the vendor's torchcast_decision package on the Mac GPU (torch MPS, bf16) or an NVIDIA card (`device`
+               "cuda"; `graphs` true records CUDA graphs); it keeps the vendor's non-causal attention, which stock MLX and
+               llama.cpp get wrong. Text only.
                "torchcast_mlx31": Torchcast 31B on MLX, 8-bit (torchcast_mlx.py; needs weights_dir, made by
                torchcast31_convert.py). Text only.
+               "pplx": pplx-decider through Perplexity's own package (`source/src/pplx_decider` in the model folder) on an
+               NVIDIA card; reads pictures.
+    quantize   torchcast and pplx on CUDA: "mix", "w4" or "fp8" quantises the decoder onto the card as it loads (decide_quant.py),
+               for models whose BF16 weights do not fit (Torchcast 31B, pplx-decider 27B on the RTX 5090).
     reading    mlx_decision only: "two-way" (default) or "one-way" (H2O: questions share one pass over the situation).
     model_dir  The model folder.
 Inputs: state, question_type ("choose" | "yesno" | "score"), instructions, options (one per line, "name: meaning"),
@@ -37,7 +42,7 @@ def load(config):
     options = config["options"]
     engine = options["engine"]
     model_dir = Path(options["model_dir"])
-    if engine not in ("mlx_decision", "torchcast", "torchcast_mlx31"):
+    if engine not in ("mlx_decision", "torchcast", "torchcast_mlx31", "pplx"):
         raise ValueError(f"Unknown decision engine {engine!r}")
     thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="decide")
     if engine == "torchcast_mlx31":
@@ -66,11 +71,20 @@ def load(config):
         def build():
             import os
 
-            os.environ.setdefault("TC_ALLOW_SLOW", "1")  # no flash-linear-attention on a Mac: the plain torch path is used
+            os.environ.setdefault("TC_ALLOW_SLOW", "1")  # no flash-linear-attention on a Mac or on Windows: the plain torch path is used
+            import inspect
+
             sys.path.insert(0, str(model_dir))
             from torchcast_decision.model import TorchcastDecision
 
-            engine_object = TorchcastDecision(str(model_dir), device="mps", images=False, graphs=False)
+            device = options.get("device", "mps")
+            if options.get("quantize"):
+                _load_quantised(str(model_dir), options["quantize"])
+                device = "cuda"
+            # The 4B package reads pictures unless told not to; the 31B one reads text only and takes no such argument.
+            extra = {"images": False} if "images" in inspect.signature(TorchcastDecision.__init__).parameters else {}
+            # CUDA graphs answer a little faster (40-48 ms against 60 ms on the RTX 4080) but take 52 s to record and 2.4 GiB more.
+            engine_object = TorchcastDecision(str(model_dir), device=device, graphs=bool(options.get("graphs", False)), **extra)
 
             def decide(state, questions, images):
                 if images:
@@ -80,6 +94,36 @@ def load(config):
                 return answers, usage.get("input_tokens"), (time.perf_counter() - started) * 1000
             return decide
         name = options.get("model_name", "Torchcast")
+    elif engine == "pplx":
+        if not (model_dir / "source" / "src" / "pplx_decider").is_dir():
+            raise FileNotFoundError(f"No pplx_decider package in {model_dir / 'source' / 'src'}")
+
+        def build():
+            sys.path.insert(0, str(model_dir / "source" / "src"))
+            import torch
+            import pplx_decider.model as pplx
+
+            mode = options.get("quantize")
+            if mode:
+                from decide_quant import quantise_on_card
+
+                original = pplx._backbone
+
+                def backbone(checkpoint, config, dtype):
+                    model = original(checkpoint, config, torch.bfloat16)  # read into system RAM, then quantised onto the card
+                    return quantise_on_card(model, mode, body=model.language_model)
+                pplx._backbone = backbone
+            engine_object = pplx.Decider(model_dir, device=options.get("device", "cuda"), locate=False)
+
+            def decide(state, questions, images):
+                started = time.perf_counter()
+                request = {"state": state, "questions": questions}
+                if images:
+                    request["images"] = list(images)
+                response = engine_object.decide(request)
+                return response["answers"], response["usage"]["input_tokens"], (time.perf_counter() - started) * 1000
+            return decide
+        name = options.get("model_name", "pplx-decider")
     else:
         def build():
             import mlx_decision
@@ -96,6 +140,22 @@ def load(config):
         name = options.get("model_name", "Decision model")
     decide = thread.submit(build).result()
     return {"engine": engine, "name": name, "decide": lambda state, questions, images: thread.submit(decide, state, questions, images).result()}
+
+
+def _load_quantised(model_dir, mode):
+    """Make transformers read a Torchcast model into system RAM and quantise it onto the card (decide_quant.py) instead of
+    loading the BF16 model straight onto the card."""
+    import transformers
+    from decide_quant import quantise_on_card
+
+    cls = getattr(transformers, transformers.AutoConfig.from_pretrained(model_dir).architectures[0])
+    original = cls.from_pretrained.__func__
+
+    def from_pretrained(klass, path, *args, **kwargs):
+        kwargs["device_map"] = {"": "cpu"}
+        model = original(klass, path, *args, **kwargs).eval()
+        return quantise_on_card(model, mode, body=getattr(model.model, "language_model", model.model))
+    cls.from_pretrained = classmethod(from_pretrained)
 
 
 def question_for(inputs):

@@ -135,3 +135,27 @@ def test_a_file_that_is_not_sound_is_refused_in_plain_words(tmp_path):
     bad.write_text("not audio")
     with pytest.raises(ValueError, match="could not be read as audio or video"):
         worker.to_wav(str(bad), tmp_path)
+
+
+def test_the_windows_models_run_in_wsl_without_speaker_labels_or_the_macs_timings():
+    catalog = parse_catalog(json.loads((ROOT / "runtimes.example.json").read_text(encoding="utf-8")))
+    for model_id, engine in (("qwen3_asr", "qwen3_asr"), ("whisper_asr", "whisper"), ("parakeet_asr", "parakeet")):
+        runtime = catalog.runtimes[model_id]
+        assert runtime.worker_script == "transcribe_wsl_worker.py" and runtime.presets["cuda"].options["engine"] == engine
+        generation = describe_runtime(model_id, runtime, [])["generation"]
+        assert "speakers" not in [field["key"] for field in generation["inputs"]] and generation["transcribe"]["speakers"] == "none"
+        assert all(timing["preset"] == "mlx" for timing in generation["timings"])  # measured on the Mac, not shown for the Windows preset
+
+
+def test_long_recordings_are_cut_at_the_quietest_moment_into_parts_of_at_most_30_seconds():
+    np = pytest.importorskip("numpy")  # the step runs in WSL's speech environments; the backend's does not have numpy
+    import transcribe_step
+
+    rate = transcribe_step.SAMPLE_RATE
+    audio = np.full(rate * 75, 0.5, dtype="float32")
+    audio[rate * 24:rate * 24 + rate // 2] = 0.0  # a pause at 24 s
+    spans = transcribe_step.parts(audio)
+    assert 24.0 <= spans[0][1] <= 24.5  # the first cut falls in the pause
+    assert all(end - start <= 30.0 for start, end in spans) and all(end - start >= 20.0 for start, end in spans[:-1])
+    assert spans[0][0] == 0.0 and spans[-1][1] == 75.0 and all(a[1] == b[0] for a, b in zip(spans, spans[1:]))
+    assert transcribe_step.parts(np.zeros(rate * 10, dtype="float32")) == [(0.0, 10.0)]

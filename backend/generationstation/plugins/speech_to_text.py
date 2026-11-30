@@ -72,7 +72,7 @@ class Qwen3AsrPlugin(SpeechToTextPlugin):
         guidance="Takes names and terms you give it. The transcript comes in parts of up to 30 seconds, each with its time.", times="lines", speakers="turns",
         checked_minutes=56, roles=roles_of(inputs))
     # 2026-11-27, M5 Max, one clip after the other with the model loaded: 17 minutes of speech in 21 s, 56 minutes in 80 s (3.9 GiB at the peak).
-    timings: ClassVar[tuple[TimingSpec, ...]] = (TimingSpec(when={}, preset=None, gpu=0, seconds=21, note="for 17 minutes of speech"),)
+    timings: ClassVar[tuple[TimingSpec, ...]] = (TimingSpec(when={}, preset="mlx", gpu=0, seconds=21, note="for 17 minutes of speech"),)
 
 
 class WhisperRuntime(SpeechToTextRuntime):
@@ -89,7 +89,7 @@ class WhisperPlugin(SpeechToTextPlugin):
         guidance="The widest choice of languages. Words to expect steer the spelling; a quiet start can make it guess the wrong language, so name it then.",
         times="lines", speakers="turns", checked_minutes=56, roles=roles_of(inputs))
     # 2026-11-27, M5 Max: 17 minutes of speech in 8 s, 56 minutes in 31 s (3.8 GiB at the peak).
-    timings: ClassVar[tuple[TimingSpec, ...]] = (TimingSpec(when={}, preset=None, gpu=0, seconds=8, note="for 17 minutes of speech"),)
+    timings: ClassVar[tuple[TimingSpec, ...]] = (TimingSpec(when={}, preset="mlx", gpu=0, seconds=8, note="for 17 minutes of speech"),)
 
 
 class ParakeetRuntime(SpeechToTextRuntime):
@@ -107,4 +107,4 @@ class ParakeetPlugin(SpeechToTextPlugin):
         guidance="Very fast. It detects the language itself and takes no word list, so rare names may be spelled by ear.", times="lines",
         speakers="turns", checked_minutes=56, roles=roles_of(inputs))
     # 2026-11-27, M5 Max: 17 minutes of speech in 4 s, 56 minutes in 12 s (3.9 GiB at the peak).
-    timings: ClassVar[tuple[TimingSpec, ...]] = (TimingSpec(when={}, preset=None, gpu=0, seconds=4, note="for 17 minutes of speech"),)
+    timings: ClassVar[tuple[TimingSpec, ...]] = (TimingSpec(when={}, preset="mlx", gpu=0, seconds=4, note="for 17 minutes of speech"),)
