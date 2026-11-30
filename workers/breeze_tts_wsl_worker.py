@@ -31,6 +31,8 @@ from gs_worker import JobCancelled, serve
 from meeting_notes_worker import WATCHDOG, Heartbeat, wsl_path
 
 CFG_SCALE = 4  # BreezeBlue's card: 4 strengthens instruction-following (the Mac worker's value too)
+# A plain clone (no direction) has no negative prompt in Breeze's template, so the server refuses any scale but 1.
+PLAIN_CLONE_CFG = 1
 
 
 def quote(value):
@@ -65,8 +67,11 @@ class Server:
         watchdog.write_text(WATCHDOG, encoding="utf-8", newline="\n")
         self.heart = Heartbeat(self.heartbeat).__enter__()
         fast = "--fast-all" if options.get("fast") else "--no-fast-all"
+        # fast: through breeze_fast_launch.py, which unfreezes Breeze's warm-up profile so plain clones work
+        entry = (quote(wsl_path(Path(__file__).resolve().parent / "breeze_fast_launch.py")) if options.get("fast")
+                 else "-m breeze_infer.api")
         command = (f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={gpu} HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1; "
-                   f"cd {quote(options.get('server_dir', '~/ai/breeze-tts'))} && exec .venv/bin/python -m breeze_infer.api "
+                   f"cd {quote(options.get('server_dir', '~/ai/breeze-tts'))} && exec .venv/bin/python {entry} "
                    f"{quote(options['model_path'])} --host 127.0.0.1 --port {self.port} {fast}")
         argv = ["wsl.exe", "-d", options.get("distro", "Ubuntu"), "--", "bash", wsl_path(watchdog), wsl_path(self.heartbeat),
                 "bash", "-lc", command]
@@ -135,7 +140,8 @@ def generate(server, inputs, job):
     seed = seed if isinstance(seed, int) else random.randrange(1, 2**31)
     mode = inputs.get("mode") or "design"
     voice = (inputs.get("voice") or "").strip()
-    fields = {"text": inputs["prompt"], "cfg_scale": CFG_SCALE, "seed": seed, "instruction": voice or None}
+    cfg = PLAIN_CLONE_CFG if mode == "clone" and not voice else CFG_SCALE
+    fields = {"text": inputs["prompt"], "cfg_scale": cfg, "seed": seed, "instruction": voice or None}
     sample = None
     if mode == "clone":
         sample = inputs["sample"][0]["path"]

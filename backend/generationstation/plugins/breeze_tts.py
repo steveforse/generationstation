@@ -43,6 +43,9 @@ class BreezeTTSPlugin(WorkerPlugin):
         # Windows (BreezeBlue's server in WSL, BF16, eager), 2026-11-30: 5.3 s of speech in 9.6 s on the RTX 4080; a clone
         # with its sample written down first, 3.8 s in 6.1 s.
         TimingSpec(preset="eager", gpu=1, seconds=10, note="for a sentence or two"),
+        # Windows, fast (--fast-all) on the RTX 5090, 2026-11-30: 5.3 s of speech in 1.8-2.1 s, 25.8 s in 8.6 s; a clone with
+        # its sample written down first (Whisper base on the processor), 5.7 s in 4.0 s.
+        TimingSpec(preset="fast", gpu=0, seconds=2, note="for a sentence or two"),
     )
     speech: ClassVar[SpeechInfo] = SpeechInfo(
         voices={"design": "design", "clone": "clone"},

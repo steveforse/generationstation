@@ -616,6 +616,14 @@
           "source": "https://huggingface.co/datasets/lmarena-ai/leaderboard-dataset",
           "as_of": "2026-11-29",
           "note": "Blind human votes, the overall text-to-image board published 2026-11-29 (read through LMArena's Hugging Face mirror). Qwen-Image-2.1, 17,758 votes: the full model; Turbo has no row of its own. Rated on the hosted full-precision model, not the build run here."
+        },
+        {
+          "metric": "Image arena Elo (Artificial Analysis)",
+          "score": 1049,
+          "estimated": true,
+          "source": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
+          "as_of": "2026-11-30",
+          "note": "Qwen-Image-2.1, 6,606 samples, rank 31 of all (Turbo has its own row at 1026). Blind human votes on the hosted full-precision model, not the build run here."
         }
       ]
     },
@@ -784,6 +792,22 @@
           "source": "https://arxiv.org/abs/2604.00688",
           "as_of": "2026-11-29",
           "note": "Predicted naturalness (UTMOS) on Seed-TTS test-en. From the OmniVoice paper's Table 1 (its authors ran every model the same way; it lists Qwen3-TTS as 1.1B). Vendor-run for OmniVoice."
+        },
+        {
+          "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
+          "score": 99.07,
+          "estimated": false,
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+          "as_of": "2026-11-30",
+          "note": "Word error 0.934% on the English part of the multilingual set, Qwen's own run of the 1.7B Base (its MiniMax and ElevenLabs baselines match the OmniVoice paper's table, so the set and scoring look the same; the other models' figures come from other papers)."
+        },
+        {
+          "metric": "MiniMax multilingual set, English speaker similarity (SIM-o)",
+          "score": 0.775,
+          "estimated": false,
+          "source": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+          "as_of": "2026-11-30",
+          "note": "Speaker similarity on the English part of the multilingual set, Qwen's own run of the 1.7B Base."
         }
       ]
     },
@@ -858,6 +882,14 @@
           "source": "https://arxiv.org/abs/2610.18010",
           "as_of": "2026-11-29",
           "note": "Word error 1.56%, from the Drama 3 paper's Table 6 (its authors' run), read through a summary of the paper, not its table."
+        },
+        {
+          "metric": "MiniMax multilingual set, English speaker similarity (SIM-o)",
+          "score": 0.884,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2604.00688",
+          "as_of": "2026-11-30",
+          "note": "OmniVoice paper, Table 3, MiniMax-Multilingual-24 English row (WER 1.560, SIM-o 0.884); the authors' own run."
         }
       ]
     },
@@ -915,7 +947,7 @@
           "estimated": false,
           "source": "https://arxiv.org/abs/2610.18010",
           "as_of": "2026-11-29",
-          "note": "Word error 2.20% on Seed-TTS test-en for a single take, from the Drama 3 paper (Fish Audio's own run; 1.54% after regenerating failures). Read through a summary of the paper's Table 4."
+          "note": "Word error 2.20% on Seed-TTS test-en for a single take, the Drama 3 paper's Table 4 (Fish Audio's own run; 1.54% after regenerating failures, 1.83-1.86% in Section 5.4)."
         },
         {
           "metric": "MiniMax multilingual set, English accuracy (100 minus WER)",
@@ -924,6 +956,14 @@
           "source": "https://arxiv.org/abs/2610.18010",
           "as_of": "2026-11-29",
           "note": "Word error 1.13%, from the Drama 3 paper's Table 6 (Fish Audio's own run), read through a summary of the paper, not its table."
+        },
+        {
+          "metric": "Seed-TTS-eval English speaker similarity (SIM-o)",
+          "score": 0.64,
+          "estimated": false,
+          "source": "https://arxiv.org/abs/2610.18010",
+          "as_of": "2026-11-30",
+          "note": "Drama 3 paper, Section 5.4: SIM 0.640 over all 1,088 Seed-TTS-eval test-en sentences (streamed and not); Fish Audio's own run."
         }
       ]
     },
@@ -989,7 +1029,7 @@
           "estimated": false,
           "source": "https://arxiv.org/abs/2610.18010",
           "as_of": "2026-11-29",
-          "note": "Word error 1.62% for Fish Audio S2, from the Drama 3 paper's Table 6 (Fish Audio's own run), read through a summary of the paper, not its table."
+          "note": "Word error 1.62% for Fish Audio S2, the Drama 3 paper's Table 6 (quoting S2's own figures)."
         }
       ]
     },
@@ -1039,7 +1079,17 @@
         "source": "https://artificialanalysis.ai/text-to-speech/leaderboard/provider-voice",
         "as_of": "2026-11-29",
         "note": "Breeze TTS 2, 3,249 votes, rank 15. One score for English and Chinese. Rated on the hosted full-precision model, not the quantised build run here."
-      }
+      },
+      "rankings": [
+        {
+          "metric": "Voice design role fit (BreezeBlue's benchmark)",
+          "score": 78.02,
+          "estimated": false,
+          "source": "https://breezeblue.ai/breeze-tts-2",
+          "as_of": "2026-11-30",
+          "note": "BreezeBlue's own Voice Design benchmark: 1,000 English character-voice tasks, role fit 78.02 (transcript pass 98.5%). Run by the vendor; no other model here has a score on it, and Breeze has no published Seed-TTS-eval or MiniMax-set figures."
+        }
+      ]
     },
     "wan_video": {
       "kind": "wan_video",
@@ -1756,7 +1806,16 @@
         "as_of": "2026-11-26",
         "note": "H2O-Lightning 4B on JevBench, run at full precision as here."
       },
-      "rankings": []
+      "rankings": [
+        {
+          "metric": "JevBench Intelligence (benchmarkheaven.com)",
+          "score": 60.04,
+          "estimated": false,
+          "source": "https://huggingface.co/torchcast-ai/torchcast-decision-4b",
+          "as_of": "2026-11-30",
+          "note": "H2O-Lightning 4B v1.1 (board v1.7.9, 2026-10-27), quoted with its source on the Torchcast 4B card; the board does not say which reading."
+        }
+      ]
     },
     "decide_torchcast": {
       "kind": "decide",
@@ -1806,7 +1865,16 @@
         "as_of": "2026-11-26",
         "note": "Torchcast 4B v1.3 on JevBench, run at bf16 as here."
       },
-      "rankings": []
+      "rankings": [
+        {
+          "metric": "JevBench Intelligence (benchmarkheaven.com)",
+          "score": 67.15,
+          "estimated": false,
+          "source": "https://huggingface.co/torchcast-ai/torchcast-decision-4b",
+          "as_of": "2026-11-30",
+          "note": "Torchcast Decision 4B v1.3 (board v1.7.9, 2026-10-27), as quoted with its source on the model card; the accuracy half of the Capability score."
+        }
+      ]
     },
     "decide_torchcast_31b": {
       "kind": "decide",
@@ -1857,7 +1925,16 @@
         "as_of": "2026-11-26",
         "note": "Torchcast 31B on JevBench at full precision; this is the 8-bit copy, which stayed within 0.008 of the bf16 probabilities on our checks."
       },
-      "rankings": []
+      "rankings": [
+        {
+          "metric": "JevBench Intelligence (benchmarkheaven.com)",
+          "score": 85.5,
+          "estimated": true,
+          "source": "https://huggingface.co/torchcast-ai/torchcast-decision-31b",
+          "as_of": "2026-11-30",
+          "note": "Torchcast Decision 31B v1.0 (board of 2026-11-11), as quoted on its model card (https://huggingface.co/torchcast-ai/torchcast-decision-31b); full precision, so an estimate for the build run here."
+        }
+      ]
     },
     "qwen3_asr": {
       "kind": "qwen3_asr",
