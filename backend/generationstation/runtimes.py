@@ -225,6 +225,14 @@ def _valid_crop(value: str) -> bool:
     return 0 <= x and 0 <= y and 0.05 <= w and 0.05 <= h and x + w <= 1.0001 and y + h <= 1.0001
 
 
+def _accepted(record: dict, accept: tuple[str, ...]) -> bool:
+    """Whether an upload is one of the kinds a files field takes. "spreadsheet" is a .csv or .tsv file, which the
+    uploads store keeps as a document."""
+    if record["kind"] in accept:
+        return True
+    return "spreadsheet" in accept and record["kind"] == "document" and str(record.get("name", "")).lower().endswith((".csv", ".tsv"))
+
+
 def validate_inputs(plugin: RuntimePlugin, inputs: dict, uploads=None, runtime=None) -> dict:
     """Check generation-form values against the plugin's input specs. Unknown fields are refused.
 
@@ -265,7 +273,7 @@ def validate_inputs(plugin: RuntimePlugin, inputs: dict, uploads=None, runtime=N
             if any(record is None for record in records):
                 errors.append(f"{spec.label}: a file is missing or has expired. Add it again.")
                 continue
-            if any(record["kind"] not in spec.accept for record in records):
+            if any(not _accepted(record, spec.accept) for record in records):
                 errors.append(f"{spec.label} takes only {' or '.join(spec.accept)} files.")
                 continue
             files[key] = [record["kind"] for record in records]
@@ -273,7 +281,7 @@ def validate_inputs(plugin: RuntimePlugin, inputs: dict, uploads=None, runtime=N
             if not isinstance(value, str) or not _valid_crop(value):
                 errors.append(f"{spec.label} must be four fractions: x,y,width,height.")
                 continue
-        elif spec.kind in {"text", "textarea"}:
+        elif spec.kind in {"text", "textarea", "column"}:
             if not isinstance(value, str):
                 errors.append(f"{spec.label} must be text.")
                 continue

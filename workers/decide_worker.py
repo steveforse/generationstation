@@ -20,7 +20,11 @@ Config options (from runtimes.json, per preset):
 Inputs: state, question_type ("choose" | "yesno" | "score"), instructions, options (one per line, "name: meaning"),
 levels (one per line, lowest first), pictures (uploaded images, for engines that read them).
 Writes decision.json (the answer in TypeSafe's System One shape) and result.md (what the page shows).
+Mode "batch" (inputs: table, column, and the same question fields) asks the question about each row of an uploaded .csv or
+.tsv and writes result.md, results.csv (the rows with the answers added) and decision.json (settings and counts); see run_batch.
 """
+import csv
+import io
 import json
 import sys
 import time
@@ -28,10 +32,13 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from decide_render import render
-from gs_worker import serve
+from decide_render import bar, close_call, pct, render
+from gs_worker import JobCancelled, serve
 
 MAX_OPTIONS = 255
+MAX_STATE = 20000  # characters of one situation
+MAX_ROWS = 2000  # situations in one spreadsheet
+FAILURES_IN_A_ROW = 3  # engine errors on consecutive rows that stop the batch
 
 
 def lines(text):
@@ -202,7 +209,169 @@ def normal(question, answer):
             "probabilities": probabilities, "confidence": answer.get("confidence")}
 
 
+def read_table(path, original):
+    """A spreadsheet as (header, rows): UTF-8 (a byte-order mark is fine), comma, semicolon or tab separated (a .tsv is
+    tab separated; any other file is sniffed). Blank lines are dropped and short rows are padded to the header."""
+    with open(path, encoding="utf-8-sig", newline="") as handle:
+        text = handle.read()
+    if str(original).lower().endswith(".tsv"):
+        delimiter = "\t"
+    else:
+        try:
+            delimiter = csv.Sniffer().sniff(text[:8192], delimiters=",;\t").delimiter
+        except csv.Error:
+            delimiter = ","
+    rows = [row for row in csv.reader(io.StringIO(text, newline=""), delimiter=delimiter) if any(cell.strip() for cell in row)]
+    if not rows:
+        raise ValueError("The spreadsheet is empty. It needs a header row and one row for each situation.")
+    header = [name.strip() for name in rows[0]]
+    body = [(row + [""] * len(header))[:len(header)] for row in rows[1:]]
+    return header, body
+
+
+def answer_columns(question, names):
+    """The columns that follow the original ones: what each answer type adds to a row."""
+    kind = question["type"]
+    if kind == "noul":
+        return ["p_yes"]
+    columns = [f"p_{name}" for name in names]
+    return columns + ["expected_level"] if kind == "score" else columns
+
+
+def decision_of(question, names, answer):
+    """(decision, probability of it, the p_ columns' values) for one normal() answer."""
+    kind = question["type"]
+    if kind == "noul":
+        yes = answer["noul"]
+        return ("yes" if yes >= 0.5 else "no"), max(yes, 1 - yes), [yes]
+    probabilities = answer["probabilities"]
+    if kind == "score":
+        level = answer["score"]
+        chosen = names[level] if level < len(names) else f"Level {level}"
+        return chosen, probabilities.get(str(level), 0.0), [probabilities.get(str(index), 0.0) for index in range(len(names))] + [answer["expected_level"]]
+    chosen = answer["choice"]
+    return chosen, probabilities.get(chosen, 0.0), [probabilities.get(name, 0.0) for name in names]
+
+
+def plural(count, word):
+    return word if count == 1 else word + "s"
+
+
+def cell(value):
+    """A table cell in the Markdown summary: one line, no pipes."""
+    return " ".join(str(value).split()).replace("|", "/")
+
+
+def run_batch(model, inputs, job):
+    """The same question for every row of a spreadsheet. Writes result.md, results.csv and decision.json; a job
+    cancelled part-way still writes the rows it finished, and ends as done with "stopped at row N of M" in its summary."""
+    question, names = question_for(inputs)
+    table = inputs["table"][0]
+    header, rows = read_table(table["path"], table.get("original") or table.get("name") or "")
+    column = (inputs.get("column") or "").strip()
+    if column not in header:
+        raise ValueError(f"The spreadsheet has no column {column!r}. Its columns are: {', '.join(name or '(blank)' for name in header)}.")
+    if not rows:
+        raise ValueError("The spreadsheet has a header but no rows. It needs one row for each situation.")
+    if len(rows) > MAX_ROWS:
+        raise ValueError(f"The spreadsheet has {len(rows):,} rows; the most one run takes is {MAX_ROWS:,}. Split it into smaller files.")
+    index = header.index(column)
+    total = len(rows)
+    taken = set(header)
+    extra = []
+    for name in ["row_status", "decision", "probability", "close_call"] + answer_columns(question, names):
+        while name in taken:
+            name += "_2"
+        taken.add(name)
+        extra.append(name)
+    results, counts, answered, skipped, close_calls, failures, first_error = [], {}, 0, 0, 0, 0, ""
+    started = time.perf_counter()
+    stopped = None
+    for number, row in enumerate(rows, 1):
+        try:
+            job.report(f"Row {number} of {total}")
+        except JobCancelled:
+            stopped = number - 1
+            break
+        situation = row[index].strip()
+        blank = [""] * (len(extra) - 4)
+        if not situation:
+            results.append(row + ["empty", "", "", ""] + blank)
+            skipped += 1
+            continue
+        if len(situation) > MAX_STATE:
+            results.append(row + ["too long", "", "", ""] + blank)
+            skipped += 1
+            continue
+        try:
+            answers, _tokens, _ms = model["decide"](situation, {"q": question}, [])
+            answer = normal(question, answers["q"])
+            decision, probability, values = decision_of(question, names, answer)
+        except Exception as exc:  # one row's failure is recorded, not fatal, unless it keeps happening
+            failures += 1
+            first_error = first_error or f"{type(exc).__name__}: {exc}"
+            if failures >= FAILURES_IN_A_ROW:
+                raise RuntimeError(f"{failures} rows in a row failed (row {number} of {total}). First error: {first_error}"[:1500]) from exc
+            results.append(row + [f"error: {type(exc).__name__}: {exc}"[:200], "", "", ""] + blank)
+            skipped += 1
+            continue
+        failures = 0
+        close = bool(close_call(question, answer))
+        close_calls += close
+        answered += 1
+        counts[decision] = counts.get(decision, 0) + 1
+        results.append(row + ["ok", decision, f"{probability:.4f}", "yes" if close else "no"] + [f"{value:.4f}" for value in values])
+    seconds = time.perf_counter() - started
+    done = len(results)
+    job.detail(engine=model["engine"], model=model["name"], rows=total, rows_done=done, answered=answered, skipped=skipped,
+               close_calls=close_calls, stopped_at=stopped, question=question)
+    page = ["**" + (question.get("instructions") or "Question") + "**", ""]
+    page.append(f"{answered:,} of {total:,} rows answered by {model['name']} in {seconds:.0f} s"
+                + (f" ({seconds / answered:.2f} s a row)." if answered else "."))
+    if stopped is not None:
+        page += ["", f"_Stopped at row {stopped:,} of {total:,}. The rows after it were not read._"]
+    if counts:
+        page += ["", "| Answer | Rows | Share | |", "| --- | ---: | ---: | --- |"]
+        for name, count in sorted(counts.items(), key=lambda item: item[1], reverse=True):
+            page.append(f"| {cell(name)} | {count:,} | {pct(count / answered)} | `{bar(count / answered)}` |")
+    notes = [f"{close_calls:,} close {plural(close_calls, 'call')} (the top two answers within 10 points)"] if close_calls else []
+    empty = sum(1 for result in results if result[len(header)] == "empty")
+    if empty:
+        notes.append(f"{empty:,} {plural(empty, 'row')} with no text in {cell(column)}")
+    long = sum(1 for result in results if result[len(header)] == "too long")
+    if long:
+        notes.append(f"{long:,} {plural(long, 'row')} over {MAX_STATE:,} characters")
+    errors = skipped - empty - long
+    if errors:
+        notes.append(f"{errors:,} {plural(errors, 'row')} the model could not answer (see row_status)")
+    if notes:
+        page += ["", "Also: " + "; ".join(notes) + "."]
+    shown = results[:25]
+    if shown:
+        page += ["", f"First {len(shown)} rows:" if done > len(shown) else "Rows:", "", "| Row | Situation | Answer | Probability |", "| ---: | --- | --- | ---: |"]
+        for number, result in enumerate(shown, 1):
+            text = cell(result[index])
+            text = text if len(text) <= 90 else text[:87] + "..."
+            status = result[len(header)]
+            page.append(f"| {number} | {text} | {cell(result[len(header) + 1]) if status == 'ok' else '_' + cell(status) + '_'} | "
+                        f"{pct(float(result[len(header) + 2])) if status == 'ok' else ''} |")
+    page += ["", f"Download results.csv for all {done:,} rows: your columns, then {', '.join(extra[:4])} and the probability of each answer."]
+    job.output("result.md", "text/markdown").write_text("\n".join(page) + "\n", encoding="utf-8")
+    with job.output("results.csv", "text/csv").open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, lineterminator="\r\n")
+        writer.writerow(header + extra)
+        writer.writerows(results)
+    summary = {"mode": "batch", "question": question, "file": table.get("original") or table.get("name"), "column": column, "rows": total,
+               "rows_done": done, "answered": answered, "skipped": skipped, "close_calls": close_calls, "counts": counts,
+               "stopped_at": stopped, "seconds": round(seconds, 1), "model": model["name"]}
+    job.output("decision.json", "application/json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
+    job.progress = f"Stopped at row {stopped} of {total}" if stopped is not None else "Done"
+
+
 def generate(model, inputs, job):
+    if inputs.get("mode") == "batch":
+        run_batch(model, inputs, job)
+        return
     question, _ = question_for(inputs)
     state = inputs["state"].strip()
     job.report("Reading the situation")

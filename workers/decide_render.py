@@ -25,38 +25,50 @@ def _table(rows):
     return lines
 
 
+def close_call(question: dict, answer: dict) -> str:
+    """A sentence when the top two answers are within CLOSE of each other (a coin flip, for yes or no); else an empty string."""
+    kind = answer.get("type") or question.get("type")
+    probabilities = answer.get("probabilities") or {}
+    if kind == "noul":
+        return "Close call: this is nearly a coin flip." if abs(float(answer.get("noul", 0.0)) - 0.5) < CLOSE / 2 else ""
+    if kind == "choice":
+        top = sorted(probabilities.items(), key=lambda item: item[1], reverse=True)
+    elif kind == "score":
+        labels = question.get("criteria") or []
+        top = sorted(((labels[int(level)] if int(level) < len(labels) else f"Level {level}", p) for level, p in probabilities.items()),
+                     key=lambda row: row[1], reverse=True)
+    else:
+        return ""
+    if len(top) > 1 and top[0][1] - top[1][1] < CLOSE:
+        return f"Close call: {top[0][0]} and {top[1][0]} are within {int(CLOSE * 100)} points of each other."
+    return ""
+
+
 def render(question: dict, answer: dict, *, model: str = "", seconds: float | None = None) -> str:
     """Markdown for one question and its answer. `question` is {"type", "instructions", "criteria"} as sent."""
     kind = answer.get("type") or question.get("type")
     lines = [f"**{question.get('instructions') or 'Question'}**", ""]
     confidence = answer.get("confidence")
-    close = ""
     if kind == "choice":
         probabilities = answer.get("probabilities") or {}
         rows = sorted(probabilities.items(), key=lambda item: item[1], reverse=True)
         lines += [f"Answer: **{answer.get('choice')}**", ""] + _table(rows)
-        if len(rows) > 1 and rows[0][1] - rows[1][1] < CLOSE:
-            close = f"Close call: {rows[0][0]} and {rows[1][0]} are within {int(CLOSE * 100)} points of each other."
     elif kind == "noul":
         yes = float(answer.get("noul", 0.0))
         lines += [f"Answer: **{'Yes' if yes >= 0.5 else 'No'}**", ""] + _table([("Yes", yes), ("No", 1 - yes)])
-        if abs(yes - 0.5) < CLOSE / 2:
-            close = "Close call: this is nearly a coin flip."
     elif kind == "score":
         labels = question.get("criteria") or []
         probabilities = answer.get("probabilities") or {}
         rows = [((labels[int(level)] if int(level) < len(labels) else f"Level {level}"), p) for level, p in sorted(probabilities.items(), key=lambda item: int(item[0]))]
-        top = sorted(rows, key=lambda row: row[1], reverse=True)
         level = answer.get("score")
         name = labels[level] if isinstance(level, int) and level < len(labels) else level
         expected = answer.get("expected_level")
         lines += [f"Answer: **{name}**" + (f" (expected level {expected:.2f})" if isinstance(expected, (int, float)) else ""), ""] + _table(rows)
-        if len(top) > 1 and top[0][1] - top[1][1] < CLOSE:
-            close = f"Close call: {top[0][0]} and {top[1][0]} are within {int(CLOSE * 100)} points of each other."
     else:
         lines.append(f"Answer: {answer}")
     if isinstance(confidence, (int, float)):
         lines += ["", f"Confidence: **{pct(float(confidence))}**"]
+    close = close_call(question, answer)
     if close:
         lines += ["", f"_{close}_"]
     foot = " · ".join(part for part in (model, f"{seconds:.1f} s" if seconds is not None else "") if part)

@@ -11,6 +11,7 @@ import { StatePill } from './StatePill'
 import { Markdown } from './Markdown'
 import { MeetingHistory, NotesEditor, type NotesEditRequest } from './MeetingNotes'
 import { spokenLine } from '../voiceSample'
+import { guessColumn, headerOf } from '../spreadsheet'
 
 /**
  * How a dropdown option reads: the plugin's own name for it, else the value with a capital first letter.
@@ -219,11 +220,26 @@ function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initia
     if (width > 0) setValues((current) => ({ ...current, [widthField.ratio_partner!]: String(Math.round(width / ratioNow)) }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ratioNow, locked])
+  // A spreadsheet's column field is a menu of the file's header, read in the browser from the start of the chosen file.
+  const columnField = fields.find((field) => field.kind === 'column' && field.source)
+  const sheet = columnField ? files[columnField.source ?? '']?.[0] : undefined
+  const [headers, setHeaders] = useState<string[]>([])
+  useEffect(() => {
+    if (!columnField || !sheet?.url) { setHeaders([]); return }
+    let stale = false
+    fetch(sheet.url).then((response) => response.blob()).then((blob) => blob.slice(0, 65536).text()).then((text) => {
+      if (stale) return
+      const names = headerOf(text, sheet.name)
+      setHeaders(names)
+      if (names.length) setValues((current) => names.includes(current[columnField.key] ?? '') ? current : { ...current, [columnField.key]: guessColumn(names) })
+    }).catch(() => { if (!stale) setHeaders([]) })
+    return () => { stale = true }
+  }, [sheet?.key, sheet?.url]) // eslint-disable-line react-hooks/exhaustive-deps
   const problem = (field: InputField) => {
     if (field.kind === 'files') return (files[field.key] ?? []).some((item) => item.status === 'error') ? 'Remove the files that could not be added.' : ''
     const raw = values[field.key] ?? ''
     if (!raw.trim()) return field.required ? 'Required.' : ''
-    if ((field.kind === 'text' || field.kind === 'textarea') && field.max_length && raw.length > field.max_length) return `At most ${field.max_length} characters.`
+    if ((field.kind === 'text' || field.kind === 'textarea' || field.kind === 'column') && field.max_length && raw.length > field.max_length) return `At most ${field.max_length} characters.`
     if (field.kind === 'int' || field.kind === 'seed') {
       const number = Number(raw)
       if (!Number.isInteger(number)) return 'Enter a whole number.'
@@ -289,8 +305,9 @@ function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initia
       {field.kind === 'files' ? <><FilePicker id={id} field={field} record={runtime.workload === 'speech' && (field.accept ?? []).join() === 'audio'} items={files[field.key] ?? []} upload={upload}
           onChange={(update) => setFiles((current) => ({ ...current, [field.key]: update(current[field.key] ?? []) }))} />{framing(field)}</>
         : field.kind === 'textarea' ? <textarea id={id} className="text-input generate-textarea" rows={10} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? undefined} value={value} onChange={(event) => set(event.target.value)} />
+        : field.kind === 'column' && headers.length ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{headers.map((name) => <option key={name} value={name}>{name}</option>)}</select>
         : field.kind === 'choice' ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{field.options.map((option) => <option key={option} value={option}>{optionLabel(option, field.option_labels)}</option>)}</select>
-          : <input id={id} className="text-input" type={field.kind === 'text' ? 'text' : 'number'} step={field.kind === 'text' ? undefined : 1} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? (field.kind === 'seed' ? 'Random' : undefined)} value={value} onChange={(event) => set(event.target.value)} />}
+          : <input id={id} className="text-input" type={field.kind === 'text' || field.kind === 'column' ? 'text' : 'number'} step={field.kind === 'text' || field.kind === 'column' ? undefined : 1} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? (field.kind === 'seed' ? 'Random' : undefined)} value={value} onChange={(event) => set(event.target.value)} />}
       {listening && field.key === wordsKey && <p className="field-help" role="status"><Loader2 size={14} className="spin" aria-hidden="true" /> Writing down what the sample says…</p>}
       {field.guide && field.guide.length > 0 && <details className="field-guide disclosure"><summary><ChevronDown size={16} aria-hidden="true" className="disclosure-chevron" />Writing guide</summary><ul>
         {field.guide.map((tip) => { const [head, ...rest] = tip.split(': '); return <li key={tip}>{rest.length ? <><strong>{head}:</strong> {rest.join(': ')}</> : tip}</li> })}
@@ -327,7 +344,9 @@ export function jobTitle(job: Job) {
   const text = typeof job.inputs.prompt === 'string' ? job.inputs.prompt : typeof job.inputs.style === 'string' ? job.inputs.style : typeof job.inputs.instructions === 'string' ? job.inputs.instructions : ''
   // A meeting has no prompt: it is named after the recording it was made from.
   const recording = Array.isArray(job.inputs.recording) ? job.inputs.recording[0]?.original : undefined
-  return text.trim() || recording?.trim() || 'Untitled'
+  // A decision over a spreadsheet says which file it read.
+  const sheet = Array.isArray(job.inputs.table) ? job.inputs.table[0]?.original : undefined
+  return (text.trim() && sheet ? `${text.trim()} (${sheet})` : text.trim()) || recording?.trim() || 'Untitled'
 }
 
 /** Seconds the worker took, or the wall-clock time from request to finish for results made before it reported that. */
@@ -480,7 +499,7 @@ function InputThumb({ job, file, inputUrl }: { job: Job; file: JobFile; inputUrl
   }, [job.id, file.name])
   return <a className="input-thumb" href={url || undefined} download={file.original} title={file.original}>
     {file.kind === 'image' && url ? <img src={url} alt={file.original} /> : file.kind === 'video' && url ? <VideoThumb src={url} label={file.original} />
-      : <span className="file-icon">{file.kind === 'audio' ? <Music size={22} /> : file.kind === 'transcript' ? <FileText size={22} /> : <Film size={22} />}</span>}
+      : <span className="file-icon">{file.kind === 'audio' ? <Music size={22} /> : ['transcript', 'document'].includes(file.kind) ? <FileText size={22} /> : <Film size={22} />}</span>}
     <small>{file.original}</small>
   </a>
 }

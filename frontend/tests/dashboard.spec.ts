@@ -298,13 +298,20 @@ function decideRuntimeFixture(pictures = true) {
   const field = (key: string, label: string, kind: string, extra: Record<string, unknown> = {}) => ({
     key, label, kind, required: false, default: null, minimum: null, maximum: null, max_length: null, options: [], placeholder: null, help: `${label} help`, advanced: false, ...extra,
   })
+  const question = [field('question_type', 'Question', 'choice', { options: ['choose', 'yesno', 'score'], default: 'choose', option_labels: { choose: 'Choose between options', yesno: 'Yes or no', score: 'Place on a scale' } }),
+    field('instructions', 'Ask', 'text', { required: true, max_length: 400 }),
+    field('options', 'Options', 'textarea', { required: true, show_when: { question_type: 'choose' } })]
   const inputs = [field('state', 'Situation', 'textarea', { required: true, max_length: 20000 }),
-    ...(pictures ? [field('pictures', 'Pictures', 'files', { accept: ['image'], max_count: 4 })] : []),
-    field('question_type', 'Question', 'choice', { options: ['choose', 'yesno', 'score'], default: 'choose', option_labels: { choose: 'Choose between options', yesno: 'Yes or no', score: 'Place on a scale' } })]
+    ...(pictures ? [field('pictures', 'Pictures', 'files', { accept: ['image'], max_count: 4 })] : []), ...question]
+  const modes = [
+    { key: 'one', label: 'One situation', help: 'Type or paste one situation.', inputs, output_kind: 'document' },
+    { key: 'batch', label: 'A spreadsheet', help: 'The same question for every row.', output_kind: 'document', inputs: [
+      field('table', 'Spreadsheet', 'files', { required: true, accept: ['spreadsheet'], max_count: 1 }),
+      field('column', 'Situation column', 'column', { required: true, max_length: 200, source: 'table' }), ...question] }]
   return {
     id: 'decide_karpo', kind: 'decide', plugin: 'Decide', name: 'Karpo 31B', description: 'Answers a question with a probability for each answer.', workload: 'decision', port: 8400, default_preset: 'mxfp4', last_launch: null, max_gpus: 1,
     presets: { mxfp4: { name: 'Karpo 31B', gpus: [1], allowed_gpus: [{ index: 0, name: 'Fixture GPU' }, { index: 1, name: 'Second GPU' }], estimate: { ram_gib: 22, gpu_min_free_gib: { 0: 1, 1: 1 } }, settings: [] } },
-    generation: { output_kind: 'document', inputs, modes: [], make_label: 'Decide', result_noun: 'decision', timings: [] },
+    generation: { output_kind: 'document', inputs, modes, make_label: 'Decide', result_noun: 'decision', timings: [] },
   }
 }
 
@@ -1865,6 +1872,34 @@ test('every decision model is used from one Decision page, with a dropdown over 
   await expect(decision.getByText('Answer: billing')).toBeVisible()
   await expect(decision.getByRole('cell', { name: '94.1%' })).toBeVisible()
   await expect(decision.getByText('Confidence: 88.2%')).toBeVisible()
+})
+
+test('a spreadsheet of situations is read in the browser for its columns and sent as a batch', async ({ page }) => {
+  const api = await connectFixtures(page, 'Fixture desktop', false, { decide: true })
+  await go(page, '#/hosts/local/decide')
+  const tabs = page.getByRole('tablist', { name: 'How to make it' })
+  await expect(tabs.getByRole('tab')).toHaveText(['One situation', 'A spreadsheet'])
+  await tabs.getByRole('tab', { name: 'A spreadsheet' }).click()
+  const panel = page.getByRole('tabpanel', { name: 'A spreadsheet' })
+  await expect(panel.getByRole('textbox', { name: 'Situation column' })).toBeVisible()  // a text box until a file is chosen
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), panel.getByRole('button', { name: 'Add spreadsheet: Spreadsheet' }).click()])
+  await chooser.setFiles({ name: 'tickets.csv', mimeType: 'text/csv', buffer: Buffer.from('\ufeffid,"Ticket, text",message\n1,"Hello, there",x\n') })
+  const column = panel.getByRole('combobox', { name: 'Situation column' })
+  await expect(column.locator('option')).toHaveText(['id', 'Ticket, text', 'message'])
+  await expect(column).toHaveValue('message')  // a column named like the situation is chosen
+  await column.selectOption('Ticket, text')
+  await panel.getByLabel(/^Ask/).fill('Which team?')
+  await panel.getByLabel(/^Options/).fill('billing\nshipping')
+  await expect(panel.getByRole('button', { name: 'Decide' })).toBeEnabled()
+  await panel.getByRole('button', { name: 'Decide' }).click()
+  await expect.poll(() => api.jobBody).not.toBeNull()
+  expect(api.jobBody).toEqual({ inputs: { mode: 'batch', table: ['a'.repeat(31) + '1'], column: 'Ticket, text', question_type: 'choose', instructions: 'Which team?', options: 'billing\nshipping' } })
+  expect(api.uploads.map(({ name }) => name)).toEqual(['tickets.csv'])
+  // A file that is not a spreadsheet is refused before it is sent.
+  await panel.getByRole('button', { name: 'Remove tickets.csv' }).click()
+  const [wrong] = await Promise.all([page.waitForEvent('filechooser'), panel.getByRole('button', { name: 'Add spreadsheet: Spreadsheet' }).click()])
+  await wrong.setFiles({ name: 'tickets.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })
+  await expect(panel.getByText('Not a spreadsheet this accepts.')).toBeVisible()
 })
 
 test('the multi-model tools sit directly in the sidenav, alphabetical, and workflows follow below a rule', async ({ page }) => {

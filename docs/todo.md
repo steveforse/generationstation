@@ -29,7 +29,7 @@ What is still open, as of 2026-11-28. Finished work is in the git history and th
 - **Music:** HeartMuLa 3B as a fourth model (Apache-2.0, Llama tokenizer caveat, PyTorch only); a listening check per model.
 - **Speech:** a listening check per model on the Mac.
 - **Images:** Qwen Image 2.1 full and Qwen-Image 2512 have not been looked at by eye; instruction editing (Qwen-Image-Edit-2511, Apache-2.0, about 34 GB) was skipped.
-- **Decision:** a calibration note on the result page, pplx v1.3, an ordering test.
+- **Decision:** a calibrate tab next to the one-situation and spreadsheet tabs (pick a column of expected answers, compare them with the model's, show the share right and the rows it got wrong, so a question and its options can be tuned before a big run); a calibration note on the result page, pplx v1.3, an ordering test. Batch runs through `POST /v1/systemone` and a per-row options column are not built.
 - **Connect a tool** (Chat and Decision): the chat half is tested against the fixture API only, so the served-model name needs a real chat model to confirm. Claude Code and Codex CLI are not offered (other API styles).
 - **Meeting notes:** naming speakers in a form the person confirms before the notes; one file per participant.
 - **VBench:** run our own subset on the video models (about 100 prompts, 1 to 3 hours each; own numbers, not comparable to published ones). Needs an idle machine.

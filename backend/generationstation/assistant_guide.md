@@ -61,6 +61,10 @@ were set up; those run on the gateway, not here, and so what is typed in a chat 
   the **Question** type (choose one, yes or no, or a scale), write the question under **Ask**, list the options
   one per line (or the scale levels), and press **Decide**. The result shows how likely each option is. It answers in
   a fraction of a second; it is for judgments, not for writing.
+  The second tab, **A spreadsheet**, asks the same question about every row of a .csv or .tsv file (up to 2,000
+  rows): add the file, pick the column that holds the text, write the question, press Decide. The result is a
+  `results.csv` with the answer and the probability of each option added to every row, plus a summary. Try the
+  question on a few rows in the first tab before running a whole file. Cancelling keeps the rows already done.
 - **Meeting notes** (under the line in the menu, and the **Workflows** tab of **Models**) turns a meeting into notes.
   Add a recording (audio or video, a Zoom MP4 works well) or a transcript file (.vtt, .srt, .txt, .md). Optionally
   say who was there and add names and terms to expect. Choose **Make** notes or just a transcript, then press **Make notes**. It

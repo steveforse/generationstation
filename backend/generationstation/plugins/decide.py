@@ -9,12 +9,13 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from .base import InputSpec, TimingSpec
+from .base import InputSpec, ModeSpec, TimingSpec
 from .worker import WorkerPlugin, WorkerPreset, WorkerRuntime
 
 MAX_STATE = 20000  # characters
 MAX_OPTIONS = 255  # the readout of these models has 255 slots
 MAX_LEVELS = 10
+MAX_ROWS = 2000  # situations in one spreadsheet
 
 
 class DecidePreset(WorkerPreset):
@@ -38,6 +39,36 @@ def option_names(text: str | None) -> list[str]:
 READS_PICTURES = {"mlx_decision", "pplx", "h2o_wsl"}  # the worker engines whose models take pictures with the text (the Torchcast engines do not)
 
 
+STATE = InputSpec(
+    label="Situation", kind="textarea", required=True, max_length=MAX_STATE,
+    placeholder="Hi, I was charged twice for my March order and I would like one of the charges refunded.",
+    help="What the model should read: a message, a ticket, a document excerpt. Longer text takes longer "
+         "(about a second for 1,000 words).")
+PICTURES = InputSpec(
+    label="Pictures", kind="files", accept=("image",), max_count=4,
+    help="Optional: a receipt, a screenshot, a photo, read along with the text.")
+# The question, shared by both tabs: what is asked, and the options or levels it is answered with.
+QUESTION = {
+    "question_type": InputSpec(
+        label="Question", kind="choice", required=True, options=("choose", "yesno", "score"), default="choose",
+        option_labels={"choose": "Choose between options", "yesno": "Yes or no", "score": "Place on a scale"},
+        help="Choose gives a probability for each option, yes or no gives how likely yes is, a scale gives a "
+             "probability for each level and the expected level."),
+    "instructions": InputSpec(
+        label="Ask", kind="text", required=True, max_length=400, placeholder="Which team should handle this?",
+        help="The question, in a few words."),
+    "options": InputSpec(
+        label="Options", kind="textarea", required=True, max_length=6000, show_when={"question_type": "choose"},
+        placeholder="billing: charges and refunds\nshipping: deliveries\ntech support: login and bugs",
+        help=f"One option per line, 2 to {MAX_OPTIONS}. After a colon you can say what the option means; the model "
+             "reads it. Names must differ."),
+    "levels": InputSpec(
+        label="Scale levels", kind="textarea", required=True, max_length=2000, show_when={"question_type": "score"},
+        placeholder="calm\nannoyed\nangry\nfurious",
+        help=f"One level per line, lowest first, 2 to {MAX_LEVELS}."),
+}
+
+
 class DecidePlugin(WorkerPlugin):
     kind = "decide"
     title = "Decide"
@@ -49,32 +80,23 @@ class DecidePlugin(WorkerPlugin):
     output_kind = "document"
     make_label = "Decide"
     result_noun = "decision"
-    inputs: ClassVar[dict[str, InputSpec]] = {
-        "state": InputSpec(
-            label="Situation", kind="textarea", required=True, max_length=MAX_STATE,
-            placeholder="Hi, I was charged twice for my March order and I would like one of the charges refunded.",
-            help="What the model should read: a message, a ticket, a document excerpt. Longer text takes longer "
-                 "(about a second for 1,000 words)."),
-        "pictures": InputSpec(
-            label="Pictures", kind="files", accept=("image",), max_count=4,
-            help="Optional: a receipt, a screenshot, a photo, read along with the text."),
-        "question_type": InputSpec(
-            label="Question", kind="choice", required=True, options=("choose", "yesno", "score"), default="choose",
-            option_labels={"choose": "Choose between options", "yesno": "Yes or no", "score": "Place on a scale"},
-            help="Choose gives a probability for each option, yes or no gives how likely yes is, a scale gives a "
-                 "probability for each level and the expected level."),
-        "instructions": InputSpec(
-            label="Ask", kind="text", required=True, max_length=400, placeholder="Which team should handle this?",
-            help="The question, in a few words."),
-        "options": InputSpec(
-            label="Options", kind="textarea", required=True, max_length=6000, show_when={"question_type": "choose"},
-            placeholder="billing: charges and refunds\nshipping: deliveries\ntech support: login and bugs",
-            help=f"One option per line, 2 to {MAX_OPTIONS}. After a colon you can say what the option means; the model "
-                 "reads it. Names must differ."),
-        "levels": InputSpec(
-            label="Scale levels", kind="textarea", required=True, max_length=2000, show_when={"question_type": "score"},
-            placeholder="calm\nannoyed\nangry\nfurious",
-            help=f"One level per line, lowest first, 2 to {MAX_LEVELS}."),
+    modes: ClassVar[dict[str, ModeSpec]] = {
+        "one": ModeSpec(
+            label="One situation", help="Type or paste one situation and ask a question about it.",
+            inputs={"state": STATE, "pictures": PICTURES, **QUESTION}),
+        "batch": ModeSpec(
+            label="A spreadsheet", chat=False,
+            help=f"Ask the same question about every row of a spreadsheet (up to {MAX_ROWS:,} rows) and get it back with the "
+                 "answer and the probabilities added to each row.",
+            inputs={
+                "table": InputSpec(
+                    label="Spreadsheet", kind="files", accept=("spreadsheet",), max_count=1, required=True,
+                    help="A .csv or .tsv file with a header row and one situation per row."),
+                "column": InputSpec(
+                    label="Situation column", kind="column", source="table", required=True, max_length=200,
+                    placeholder="situation",
+                    help="The column that holds the text to read. The other columns come back unchanged."),
+                **QUESTION}),
     }
     # Measured on an M5 Max (2026-11-27), one question, a situation of a few hundred words, model already running:
     # Torchcast 4B and H2O-Lightning 4B (bf16) about 0.2 s, Torchcast 31B (mlx8) about 0.5 s, pplx-decider 27B (q8) about 0.5 s.

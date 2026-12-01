@@ -17,7 +17,7 @@ KINDS = {
     "video": {".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm", ".m4v": "video/mp4"},
     "audio": {".wav": "audio/wav", ".mp3": "audio/mpeg", ".flac": "audio/flac", ".m4a": "audio/mp4", ".ogg": "audio/ogg"},
     # Files for the chat to read: a PDF (its text is extracted), and text or code (.txt and .md count as transcripts below).
-    "document": {".pdf": "application/pdf", ".csv": "text/csv", ".json": "application/json", ".log": "text/plain",
+    "document": {".pdf": "application/pdf", ".csv": "text/csv", ".tsv": "text/tab-separated-values", ".json": "application/json", ".log": "text/plain",
                  ".yaml": "text/yaml", ".yml": "text/yaml", ".toml": "text/plain", ".xml": "application/xml",
                  ".html": "text/html", ".htm": "text/html", ".css": "text/css", ".sql": "text/plain", ".sh": "text/plain",
                  ".py": "text/x-python", ".js": "text/javascript", ".ts": "text/plain", ".tsx": "text/plain",

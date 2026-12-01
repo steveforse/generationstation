@@ -748,7 +748,7 @@ class ChatManager:
             if plugin.music:  # every song model is reached through the one make_song tool
                 composing.append((model_id, runtime, plugin))
                 continue
-            modes = [(key, mode.label, mode.help, mode.inputs) for key, mode in plugin.modes.items()] or \
+            modes = [(key, mode.label, mode.help, mode.inputs) for key, mode in plugin.modes.items() if mode.chat] or \
                 [(None, None, None, plugin.inputs)]
             if plugin.video:  # every clip tab is reached through the one make_video tool
                 filming.append((model_id, runtime, plugin))
