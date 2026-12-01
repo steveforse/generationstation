@@ -103,19 +103,64 @@ class TextModelBroker:
                 self.handling.discard(job_id)
 
     def _provide(self, owner, job_id, request):
+        """The model a job gets. "auto": a running text model; else the owner's default; else the next of its fallbacks that the
+        host will start; else a hosted model of a provider the person allowed to receive meetings. A model named is that model or an error."""
         states = self.store.runtime_states()
         chat_models = [m for m, r in self.catalog.runtimes.items() if self.catalog.plugin(m).chats]
+        providers = getattr(self.chat, "providers", None)
         wanted = request.get("model") or "auto"
-        if wanted == "auto":
-            running = [m for m in chat_models if (states.get(m) or {}).get("state") == "ready"]
-            wanted = running[0] if running else getattr(owner, "default_text_model", None) or (chat_models or [None])[0]
-        if wanted not in chat_models:
-            return {"error": f"There is no text model {wanted!r}."}
+        if ":" in wanted:
+            return self._hosted(providers, wanted)
+        if wanted != "auto":
+            if wanted not in chat_models:
+                return {"error": f"There is no text model {wanted!r}."}
+            return self._local(owner, job_id, wanted, request.get("gpu"))
+        running = [m for m in chat_models if (states.get(m) or {}).get("state") == "ready"]
+        if running:
+            return self._local(owner, job_id, running[0], request.get("gpu"))
+        order = [getattr(owner, "default_text_model", None), *(getattr(owner, "text_model_fallbacks", None) or [])]
+        order = [m for m in dict.fromkeys(order) if m in chat_models] or chat_models[:1]
+        refusals = []
+        for model_id in order:
+            result = self._local(owner, job_id, model_id, request.get("gpu"))
+            if "error" not in result:
+                return result
+            name = self.catalog.runtimes[model_id].name
+            refusals.append(f"{name}: {result['error'].removeprefix(name + ' ')}")
+            self.log(f"[text models] job {job_id[:8]}: {refusals[-1]}")
+        offered = providers.meeting_ids() if providers else []
+        if offered:
+            result = self._hosted(providers, offered[0])
+            if "error" not in result:
+                return result
+            refusals.append(f"{offered[0]}: {result['error']}")
+        elif providers and providers.hosted_ids():
+            refusals.append("No hosted provider is allowed to receive meetings (allow one under Hosted chat models in Host settings).")
+        return {"error": "No text model could be started for the notes. " + " ".join(refusals)}
+
+    def _hosted(self, providers, key):
+        """A hosted model as the worker takes it, if its provider is allowed to receive meeting content."""
+        target = providers.target(key) if providers else None
+        if target is None:
+            return {"error": f"The hosted model {key!r} is not offered (is its provider set up, answering and ticked?)."}
+        if not providers.meetings_allowed(key):
+            return {"error": f"{target.provider_name} is not allowed to receive meetings. Allow it under Hosted chat models in Host settings."}
+        try:
+            headers = target.headers()
+        except RuntimeError as exc:
+            return {"error": str(exc)}
+        return {"base_url": target.url.removesuffix("/chat/completions").removesuffix("/v1"), "url": target.url, "headers": headers, "hosted": True,
+                "model": target.model, "model_id": key, "name": f"{target.model} ({target.provider_name})", "thinking_floor": None,
+                "sampling": {}, "can_correct": True}
+
+    def _local(self, owner, job_id, wanted, gpu):
+        """A local text model, started if it is not running: its address and sampling, or {"error": why it did not start}."""
         runtime = self.catalog.runtimes[wanted]
+        states = self.store.runtime_states()
         if (states.get(wanted) or {}).get("state") != "ready":
-            result = self._start(wanted, request.get("gpu"))
+            result = self._start(wanted, gpu)
             if (self.store.runtime_states().get(wanted) or {}).get("state") != "ready":
-                return {"error": result.get("text") or f"{runtime.name} did not start."}
+                return {"error": _why(result.get("text") or f"{runtime.name} did not start.")}
             with self.lock:
                 self.started.setdefault(wanted, set()).add(job_id)
         elif wanted in self.started:
@@ -144,6 +189,11 @@ class TextModelBroker:
                     return result
                 self.log(f"[text models] {result.get('note')}; trying its usual cards")
         return self.host_tools.start({"model_id": model_id})
+
+
+def _why(text):
+    """A start refusal as one plain sentence: without "Not started:" and without the advice meant for the chat model."""
+    return text.removeprefix("Not started:").split(" Tell the user")[0].strip()
 
 
 def _post(port, job_id, value, attempts=3):

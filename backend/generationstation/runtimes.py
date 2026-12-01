@@ -290,7 +290,7 @@ def validate_inputs(plugin: RuntimePlugin, inputs: dict, uploads=None, runtime=N
                 errors.append(f"{spec.label} is too long (at most {spec.max_length} characters).")
                 continue
         elif spec.kind == "choice":
-            if value not in spec.options:
+            if value not in spec.options and not (spec.extra_options and isinstance(value, str) and ":" in value and len(value) <= 160):
                 errors.append(f"{spec.label} must be one of {', '.join(spec.options)}.")
                 continue
         else:  # int, seed

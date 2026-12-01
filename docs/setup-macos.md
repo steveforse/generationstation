@@ -151,7 +151,7 @@ curl -LO https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongi
 
 `rapidocr-onnxruntime` and `pillow` are only for reading speaker names off a Zoom video. Without them everything else works and speakers are numbered.
 
-Then, on the dashboard, start **Meeting notes** from the Models page and open it from the sidebar. Add a recording (audio or video) or a transcript (`.vtt`, `.srt`, `.txt`, `.md`), choose a text model under More options, and press **Make notes**. The first run shows what it did in each step; speech takes about four minutes per hour of recording, and correcting and summarising takes several more depending on the text model.
+Then, on the dashboard, start **Meeting notes** from the Models page and open it from the sidebar. Add a recording (audio or video) or a transcript (`.vtt`, `.srt`, `.txt`, `.md`), choose a text model under More options, and press **Make notes**. With the text model on Automatic, a running model is used, else the first that fits beside what is running (Flash-Next, then Qwen3.8 27B, Hy4-Flash and Inkling 2 Mini, as the catalog lists them), else a hosted model of a provider you ticked "Allow meeting notes to use this provider" for in Host settings. If none can run, the transcript is still made, the result says why the notes are missing, and **Make the notes** on it starts them from the saved transcript with a model you pick. The first run shows what it did in each step; speech takes about four minutes per hour of recording, and correcting and summarising takes several more depending on the text model.
 
 Things worth knowing:
 

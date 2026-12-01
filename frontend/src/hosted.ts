@@ -20,3 +20,8 @@ export const withHosted = (state: Pick<SessionState, 'runtimes' | 'hosted'>): Ru
 /** A model's state for those pages: a hosted one is ready while it is offered (its provider answers), since nothing starts here. */
 export const modelState = (state: Pick<SessionState, 'models' | 'hosted'>, id: string | undefined) =>
   state.hosted.some((runtime) => runtime.id === id) ? 'ready' : state.models?.find((model) => model.id === id)?.state
+
+/** The hosted chat models meeting notes may use, for a text model menu: those of providers the person allowed to receive meetings. */
+export const hostedMeetingChoices = (providers: HostedProvider[] | undefined) => (providers ?? []).filter((provider) => provider.meetings && !provider.error)
+  .flatMap((provider) => provider.models.filter((model) => model.enabled && (model.output ?? 'text') === 'text')
+    .map((model) => ({ value: `${provider.id}:${model.id}`, label: `${model.name} (hosted by ${provider.name})` })))

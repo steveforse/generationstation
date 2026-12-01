@@ -1219,3 +1219,6 @@ button.chat-chip:hover:not(:disabled) { border-color: var(--accent) }
 .hosted-output + .hosted-output { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--border) }
 .hosted-output-heading { margin: 0; font-size: var(--fs-body); font-weight: 600; display: flex; gap: var(--sp-2); align-items: baseline }
 .hosted-output-note { margin: 2px 0 var(--sp-2); color: var(--text-3); font-size: var(--fs-meta) }
+.make-notes-reason { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; color: var(--text-2) }
+.make-notes-reason svg { flex: none; margin-top: 2px }
+.hosted-meetings { display: flex; gap: var(--sp-2); align-items: center }

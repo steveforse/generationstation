@@ -60,6 +60,9 @@ class ProviderConfig(BaseModel):
     api_key_env: str | None = Field(default=None, pattern=r"^[A-Za-z_][A-Za-z0-9_]*$")
     # Glob patterns of model ids that are on until the person chooses otherwise (for example "claude-*-5-5").
     include: list[str] = Field(default_factory=list)
+    # Whether meeting notes may send a meeting's transcript to this provider (as the fallback when no local model fits, or when it is
+    # chosen). Off until the person allows it, since a transcript is what was said in a real meeting.
+    meetings: bool = False
 
     @model_validator(mode="after")
     def complete(self):
@@ -354,7 +357,7 @@ class ProviderRegistry:
             on = set(self.enabled(provider_id, fetch=True))
             base, key_env = self._resolve(provider_id)
             out.append({"id": provider_id, "name": config.name, "address": base, "token_variable": key_env,
-                        "token_set": bool(self.environ.get(key_env or "")), "error": error,
+                        "token_set": bool(self.environ.get(key_env or "")), "error": error, "meetings": config.meetings,
                         "launcher": config.launcher.model_dump() if config.launcher else None,
                         "models": [{"id": item["id"], "name": item["name"], "free": item.get("free"), "output": item.get("output", "text"), "enabled": item["id"] in on} for item in models]
                         + [{"id": item, "name": item, "free": None, "output": "text", "enabled": True} for item in sorted(on - {m["id"] for m in models})]})
@@ -364,6 +367,15 @@ class ProviderRegistry:
         """"<provider>:<model>" for every model the chat offers: the chosen ones of each provider whose last lookup worked. A provider that
         cannot be reached offers nothing until it answers again (a failed lookup is retried after 30 seconds, a good one kept for five minutes)."""
         return [f"{provider_id}:{model}" for provider_id, model in self._offered() if self.output(provider_id, model) == "text"]
+
+    def meeting_ids(self):
+        """The hosted chat models meeting notes may use: those the chat offers, of providers the person allowed to receive meetings."""
+        return [key for key in self.hosted_ids() if self.configs[key.partition(":")[0]].meetings]
+
+    def meetings_allowed(self, key):
+        """Whether the provider of a hosted model id (or a provider id) may receive meeting content."""
+        config = self.configs.get((key or "").partition(":")[0])
+        return bool(config and config.meetings)
 
     def _offered(self):
         """(provider, model) for every ticked model of each provider whose last lookup worked."""

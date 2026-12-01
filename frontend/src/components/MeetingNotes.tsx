@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, Plus, Trash2 } from 'lucide-react'
+import { AlertCircle, ChevronDown, Loader2, Plus, Sparkles, Trash2 } from 'lucide-react'
+import type { Job } from '../types'
 
 export type ActionItem = { task: string; owner?: string | null; due?: string | null; time?: string | null }
 export type DecisionItem = { decision: string; by?: string | null; time?: string | null }
@@ -119,4 +120,31 @@ export function MeetingHistory({ url, version }: { url: string; version: number 
       {entry.more ? <small>{entry.more} more changes not listed.</small> : null}
     </li>)}</ol>
   </details>
+}
+
+
+/** A finished meeting with a transcript and no notes: why there are none, and a way to write them now with a model chosen here.
+ * It reads the saved transcript again, so nothing is transcribed twice, and starts a new result. */
+export function MakeNotes({ job, models, make }: { job: Job; models: { value: string; label: string }[]; make: (job: Job, textModel: string) => Promise<string> }) {
+  const [model, setModel] = useState('auto')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const reason = typeof job.details?.notes_error === 'string' ? job.details.notes_error : ''
+  const go = async () => {
+    setBusy(true); setError('')
+    setError(await make(job, model))
+    setBusy(false)
+  }
+  return <section className="job-section make-notes" aria-label="Notes not made">
+    <h4>{reason ? 'The notes were not made' : 'No notes yet'}</h4>
+    {reason && <p className="make-notes-reason"><AlertCircle size={16} aria-hidden="true" /> {reason}</p>}
+    <div className="field"><label htmlFor={`notes-model-${job.id}`}>Text model for the notes</label>
+      <select id={`notes-model-${job.id}`} className="text-input" value={model} disabled={busy} onChange={(event) => setModel(event.target.value)}>
+        {models.map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}
+      </select>
+      <small>Reads the saved transcript again, so nothing is transcribed twice. The notes arrive as a new result.</small></div>
+    {error && <small className="operation-error" role="alert">{error}</small>}
+    <div><button type="button" className="button button-primary" disabled={busy} onClick={() => void go()}>
+      {busy ? <Loader2 size={16} className="spin" /> : <Sparkles size={16} />}{busy ? 'Starting…' : 'Make the notes'}</button></div>
+  </section>
 }

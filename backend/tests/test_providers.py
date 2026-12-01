@@ -321,3 +321,19 @@ def test_the_assistants_model_guide_names_hosted_models_only_when_there_are_some
     plain = ChatManager(store, catalog(tmp_path), Generation(store, tmp_path / "jobs"), UploadStore(tmp_path / "runtime"))
     assert "Hosted chat models" not in plain._model_guide()
 
+
+
+def test_meeting_notes_may_use_only_the_hosted_models_of_a_provider_allowed_to_receive_meetings(tmp_path):
+    off = registry(tmp_path, include=["claude-haiku-*"])
+    assert off.hosted_ids() == ["litellm:claude-haiku-5-5"]
+    assert off.meeting_ids() == [] and off.meetings_allowed("litellm:claude-haiku-5-5") is False
+    on = registry(tmp_path, include=["claude-haiku-*"], meetings=True)
+    assert on.meeting_ids() == ["litellm:claude-haiku-5-5"] and on.meetings_allowed("litellm") is True
+    assert on.describe()[0]["meetings"] is True and off.describe()[0]["meetings"] is False
+
+
+def test_the_meetings_permission_is_saved_with_the_provider_and_off_by_default(tmp_path):
+    saved = {}
+    reg = ProviderRegistry({}, tmp_path / "p.json", opener=Gateway(), environ={"T": "x"}, saved=lambda: saved, save=lambda value: saved.update(value) or None)
+    reg.set_configs([{"name": "Work", "base_url": "https://w.example", "api_key_env": "T"}, {"name": "Other", "base_url": "https://o.example", "api_key_env": "T", "meetings": True}])
+    assert [(item["id"], item["meetings"]) for item in reg.configured()] == [("work", False), ("other", True)]

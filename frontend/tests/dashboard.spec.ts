@@ -286,7 +286,9 @@ function meetingRuntimeFixture() {
     key, label, kind, required: false, default: null, minimum: null, maximum: null, max_length: null, options: [], placeholder: null, help: `${label} help`, advanced: false, ...extra,
   })
   const inputs = [field('recording', 'Recording', 'files', { required: true, accept: ['audio', 'video', 'transcript'], max_count: 1 }),
-    field('notes', 'Make', 'choice', { options: ['notes', 'transcript'], default: 'notes', option_labels: { notes: 'Transcript and notes', transcript: 'Transcript only' } })]
+    field('notes', 'Make', 'choice', { options: ['notes', 'transcript'], default: 'notes', option_labels: { notes: 'Transcript and notes', transcript: 'Transcript only' } }),
+    field('text_model', 'Text model for the notes', 'choice', { advanced: true, options: ['auto', 'flash_next', 'inkling2'], default: 'auto', extra_options: 'hosted_meetings',
+      option_labels: { auto: 'A running model, else the first that fits', flash_next: 'Qwen3.8 Flash-Next', inkling2: 'Inkling 2 Mini' } })]
   return {
     id: 'meeting_notes', kind: 'meeting_notes', plugin: 'Meeting notes', name: 'Meeting notes', description: 'Turns a meeting recording into notes.', workload: 'workflow', port: 8230, default_preset: 'qwen', last_launch: null, max_gpus: 1,
     presets: { qwen: { name: 'Fast', gpus: [1], allowed_gpus: [{ index: 0, name: 'Fixture GPU' }, { index: 1, name: 'Second GPU' }], estimate: { ram_gib: 4, gpu_min_free_gib: { 0: 1, 1: 1 } }, settings: [] } },
@@ -1389,6 +1391,62 @@ test('a meeting\'s notes show on the page, the transcript folds out, and every f
   // Delete sits in the header, beside the status.
   const head = page.locator('.job-head')
   await expect(head.getByRole('button', { name: 'Delete' })).toBeVisible()
+})
+
+test('a meeting with a transcript and no notes says why and offers to write them with a model chosen then, hosted ones included', async ({ page }) => {
+  const api = await connectFixtures(page, 'Fixture desktop', false, { meeting: true })
+  const provider = (meetings: boolean) => ({ providers: [{ id: 'litellm', name: 'LiteLLM', address: 'https://gateway.example', token_variable: 'T', token_set: true, error: null, meetings,
+    models: [{ id: 'claude-haiku-5-5', name: 'claude-haiku-5-5', enabled: true }] }] })
+  await page.route('**/api/providers', (route) => route.fulfill({ json: provider(true) }))
+  api.jobs.unshift({ id: 'job-00000078', model_id: 'meeting_notes', status: 'done', progress: 'Waiting for a text model', error_message: null,
+    inputs: { mode: 'notes', recording: [{ name: '01-long.webm', kind: 'video', mime: 'video/webm', original: 'long.webm' }], notes: 'notes', text_model: 'auto', correct: 'yes', people: 'Anna' },
+    outputs: ['transcript.md', 'transcript.vtt', 'meeting.json'].map((name) => ({ name, mime: 'text/plain', bytes: 40 })),
+    created_at: '2026-11-24T10:00:00Z', finished_at: '2026-11-24T10:05:00Z', launch: { preset: 'qwen', settings: {}, gpus: [1] },
+    details: { seconds: 287, notes_error: 'No text model could be started for the notes. Qwen3.8 Flash-Next: RAM: needs 38.0 GiB, 20.1 GiB free.' } })
+  await page.route('**/api/jobs/job-00000078/files/transcript.vtt', (route) => route.fulfill({ status: 200, contentType: 'text/vtt', body: 'WEBVTT\n\n1\n00:00:00.000 --> 00:00:02.000\nSpeaker 1: Hello.\n' }))
+  await page.route('**/api/jobs/job-00000078/files/transcript.md', (route) => route.fulfill({ status: 200, contentType: 'text/markdown', body: '# Transcript\n\n**[00:00] Speaker 1:** Hello.\n' }))
+  await page.route('**/api/jobs/job-00000078/files/meeting.json', (route) => route.fulfill({ json: { revision: 1, speakers: {}, segments: [], history: [] } }))
+  await page.reload()
+  await go(page, '#/hosts/local/services/meeting_notes')
+  await expect.poll(() => pushFrame(page, fixtureHost())).toBe(true)
+  await page.getByRole('button', { name: /long\.webm|job-00000078/ }).first().click()
+  const gap = page.getByRole('region', { name: 'Notes not made' })
+  await expect(gap.getByText('The notes were not made')).toBeVisible()
+  await expect(gap.getByText('needs 38.0 GiB, 20.1 GiB free')).toBeVisible()
+  const menu = gap.getByRole('combobox', { name: 'Text model for the notes' })
+  await expect(menu.locator('option')).toHaveText(['A running model, else the first that fits', 'Qwen3.8 Flash-Next', 'Inkling 2 Mini', 'claude-haiku-5-5 (hosted by LiteLLM)'])
+  await menu.selectOption('litellm:claude-haiku-5-5')
+  await gap.getByRole('button', { name: 'Make the notes' }).click()
+  await expect.poll(() => api.jobBody).not.toBeNull()
+  expect(api.jobBody).toEqual({ inputs: { mode: 'notes', recording: ['a'.repeat(31) + '1'], notes: 'notes', text_model: 'litellm:claude-haiku-5-5', correct: 'yes', people: 'Anna' } })
+  expect(api.uploads.map(({ name, type }) => ({ name, type }))).toEqual([{ name: 'long.vtt', type: 'text/vtt' }])
+  await expect(page.getByRole('dialog')).toHaveCount(0)  // the new result is on the page, not this one
+})
+
+test('a provider is allowed to receive meetings from its settings form, off until then', async ({ page }) => {
+  await connectFixtures(page, 'Fixture desktop', false, {})
+  let saved: { providers: { meetings?: boolean }[] } | null = null
+  await page.route('**/api/settings', (route) => route.fulfill({ json: { searxng_url: '', searxng_source: 'none' } }))
+  await page.route('**/api/providers/config', async (route) => {
+    if (route.request().method() === 'PUT') {
+      saved = route.request().postDataJSON()
+      await route.fulfill({ json: { providers: saved!.providers.map((item) => ({ ...item, id: 'work', origin: 'settings' })) } })
+      return
+    }
+    await route.fulfill({ json: { providers: [] } })
+  })
+  await go(page, '#/hosts/local/settings')
+  const form = page.getByRole('form', { name: 'Hosted chat models' })
+  await form.getByRole('combobox').selectOption('new-gateway')
+  await form.getByLabel('Name').fill('Work gateway')
+  await form.getByLabel('Gateway address').fill('https://litellm.example.com')
+  await form.getByLabel('Token variable').fill('LITELLM_API_KEY')
+  const allow = form.getByRole('checkbox', { name: /Allow meeting notes to use this provider/ })
+  await expect(allow).not.toBeChecked()
+  await allow.check()
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect.poll(() => saved).not.toBeNull()
+  expect(saved!.providers[0].meetings).toBe(true)
 })
 
 test('a recording that opens on black gets a thumbnail from a later frame', async ({ page }) => {

@@ -471,6 +471,7 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
         base_url: StrictStr | None = Field(default=None, max_length=300)
         api_key_env: StrictStr | None = Field(default=None, max_length=80)
         launcher: dict | None = Field(default=None)
+        meetings: StrictBool | None = Field(default=None)
 
     class ProviderLauncherRequest(BaseModel):
         model_config = ConfigDict(extra="forbid")

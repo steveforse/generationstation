@@ -1,14 +1,14 @@
 import { useState, type ReactNode } from 'react'
 import { Activity, ArrowDown, ArrowUp, ArrowUpRight, ChevronDown, MemoryStick } from 'lucide-react'
 import { HostedProviderSection } from '../components/HostedProvider'
-import { modelState as stateOf, withHosted } from '../hosted'
+import { hostedMeetingChoices, modelState as stateOf, withHosted } from '../hosted'
 import { ConnectLink } from '../components/Connect'
 import { StatePill } from '../components/StatePill'
 import { groupByWorkload, WorkloadIcon } from '../components/WorkloadIcon'
 import { chosenChart, QualityChart, qualityCharts, scoresOn } from '../components/QualityChart'
 import { ConnectionBanner, hostName, stateText } from '../components/HostBits'
 import { estimateFit, GpuCard, isUnified, modelColor, modelUsage, type Preview, ramSegments, ResourceCard } from '../components/Resources'
-import { fieldsFor, type FormHooks, type FormStart, GenerateForm, JobDetail, JobModal, jobTitle, ResultsRail, RuntimeCard } from '../components/Runtime'
+import { fieldsFor, type FormHooks, type FormStart, GenerateForm, JobDetail, JobModal, jobTitle, optionLabel, ResultsRail, RuntimeCard } from '../components/Runtime'
 import type { FileItem } from '../components/FilePicker'
 import type { SavedHost } from '../hosts'
 import { lastFrame } from '../videoFrame'
@@ -201,6 +201,28 @@ export function ServicePage({ store, host, modelId, group }: { store: HostStore;
   const runtime = runtimes.find((item) => item.id === modelId)
   const hosted = runtime?.kind === 'hosted'
   const modelsHref = href({ page: 'models', hostId: host.id })
+  // Meeting notes: hosted models its text model menu adds, and the way to write the notes of a result that has none.
+  const hostedChoices = hostedMeetingChoices(state.providers)
+  const notesField = runtime?.kind === 'meeting_notes' && runtime.generation ? fieldsFor(runtime.generation, 'notes').find((field) => field.key === 'text_model') : undefined
+  const makeNotes = notesField && runtime ? {
+    models: [...notesField.options.map((value) => ({ value, label: optionLabel(value, notesField.option_labels) })), ...hostedChoices],
+    make: async (job: Job, textModel: string) => {
+      try {
+        const transcript = job.outputs.find((output) => output.name === 'transcript.vtt')
+        if (!transcript) return 'This result has no timed transcript to read again.'
+        const url = await session.fileUrl(job, transcript)
+        const blob = await (await fetch(url)).blob()
+        URL.revokeObjectURL(url)
+        const first = Array.isArray(job.inputs.recording) ? (job.inputs.recording[0] as JobFile | undefined)?.original : undefined
+        const upload = await session.uploadFile(new File([blob], `${(first ?? 'meeting').replace(/\.[^.]+$/, '')}.vtt`, { type: 'text/vtt' }))
+        const inputs: Record<string, string | string[]> = { mode: 'notes', recording: [upload.id], notes: 'notes', text_model: textModel, correct: String(job.inputs.correct ?? 'yes') }
+        for (const key of ['people', 'terms']) if (typeof job.inputs[key] === 'string' && job.inputs[key]) inputs[key] = job.inputs[key] as string
+        if (!await session.runJob(runtime, inputs)) return session.state.jobErrors[runtime.id] || 'The notes could not be started.'
+        setSelectedId(null); window.scrollTo({ top: 0, behavior: 'smooth' })
+        return ''
+      } catch (reason) { return reason instanceof Error ? reason.message : 'The notes could not be started.' }
+    },
+  } : undefined
   // A model that makes pictures and clips keeps its picture tabs and results on the Images page, and the rest here.
   const imageTabs = !group ? Object.keys(runtime?.generation?.image?.roles ?? {}).filter(Boolean) : []
   const ownHooks: FormHooks | undefined = imageTabs.length ? { showModes: (key) => !imageTabs.includes(key) } : undefined
@@ -221,7 +243,7 @@ export function ServicePage({ store, host, modelId, group }: { store: HostStore;
       <div className="service-status" aria-live="polite"><StatePill state={modelState}>{stateText[modelState] ?? 'Unknown'}</StatePill><span>{status}</span><a className="text-button" href={modelsHref}>{ready ? 'Model settings' : 'Go to Models'} <ArrowUpRight size={16} /></a></div>
       {group && ready && <div className="decide-bar">{group.connect && <ConnectLink kind="decide" runtime={runtime} host={host} session={session} />}{group.picker}</div>}
       {ready && group?.above}
-      {ready && <GenerateForm key={`${group?.form?.key ?? ''}:${reuse.n}`} runtime={runtime} generation={runtime.generation} initial={reuse.n ? reuse.start : reuse.start ?? group?.form?.start} hooks={group?.form?.hooks ?? ownHooks} error={state.jobErrors[runtime.id]}
+      {ready && <GenerateForm key={`${group?.form?.key ?? ''}:${reuse.n}`} runtime={runtime} generation={runtime.generation} initial={reuse.n ? reuse.start : reuse.start ?? group?.form?.start} hooks={group?.form?.hooks ?? ownHooks} error={state.jobErrors[runtime.id]} hostedChoices={hostedChoices}
         upload={(file) => session.uploadFile(file)}
         ahead={jobs.filter((job) => job.status === 'queued' || job.status === 'running').length}
         onGenerate={(r, inputs) => session.runJob(r, inputs)} />}
@@ -254,6 +276,7 @@ export function ServicePage({ store, host, modelId, group }: { store: HostStore;
         onCancel={(job) => session.cancelJob(job)}
         onEditTranscript={(job, edit) => session.editTranscript(job, edit)}
         onEditNotes={(job, edit) => session.editNotes(job, edit)}
+        onMakeNotes={makeNotes}
         onUseFrame={group?.useFrame ? async (job, url) => {
           try {
             const frame = await lastFrame(await (await fetch(url)).blob())

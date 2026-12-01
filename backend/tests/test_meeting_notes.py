@@ -513,3 +513,32 @@ def test_bad_notes_edits_are_refused_without_changing_anything(tmp_path):
         edit_notes(transcript_only, summary=["x"])
     assert caught.value.status == 404
 
+
+
+def test_the_text_model_choice_also_takes_a_hosted_model_id():
+    from generationstation.plugins.meeting_notes import MeetingNotesPlugin
+    from generationstation.runtimes import SettingsError, validate_inputs
+    plugin = MeetingNotesPlugin()
+    uploads = lambda upload_id: {"kind": "transcript", "name": "call.vtt"}
+    base = {"mode": "notes", "recording": ["a"], "notes": "notes"}
+    assert validate_inputs(plugin, {**base, "text_model": "litellm:claude-haiku-5-5"}, uploads)["text_model"] == "litellm:claude-haiku-5-5"
+    for bad in ("nonsense", "x" * 161 + ":y"):
+        with pytest.raises(SettingsError, match="Text model for the notes must be one of"):
+            validate_inputs(plugin, {**base, "text_model": bad}, uploads)
+
+
+def test_a_hosted_model_is_called_at_its_own_address_with_its_token_and_without_the_local_only_fields(monkeypatch):
+    import io
+    seen = {}
+
+    def fake(request, timeout=None):
+        seen.update(url=request.full_url, headers=dict(request.header_items()), body=json.loads(request.data))
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": "{}"}}]}).encode())
+    monkeypatch.setattr(worker.urllib.request, "urlopen", fake)
+    hosted = {"url": "https://gateway.example/v1/chat/completions", "base_url": "https://gateway.example", "headers": {"Authorization": "Bearer secret"},
+              "hosted": True, "model": "haiku", "thinking_floor": None, "sampling": {}}
+    worker.chat(hosted, "hello", 100, thinking=False)
+    assert seen["url"] == "https://gateway.example/v1/chat/completions" and seen["headers"]["Authorization"] == "Bearer secret"
+    assert "enable_thinking" not in seen["body"] and "reasoning_effort" not in seen["body"] and seen["body"]["model"] == "haiku"
+    worker.chat({"base_url": "http://127.0.0.1:8162", "model": "m", "sampling": {}}, "hello", 100, thinking=False)
+    assert seen["url"] == "http://127.0.0.1:8162/v1/chat/completions" and seen["body"]["enable_thinking"] is False

@@ -9,7 +9,7 @@ import { WorkloadIcon } from './WorkloadIcon'
 import { RefusalDetails } from './Refusal'
 import { StatePill } from './StatePill'
 import { Markdown } from './Markdown'
-import { MeetingHistory, NotesEditor, type NotesEditRequest } from './MeetingNotes'
+import { MakeNotes, MeetingHistory, NotesEditor, type NotesEditRequest } from './MeetingNotes'
 import { spokenLine } from '../voiceSample'
 import { guessColumn, headerOf } from '../spreadsheet'
 
@@ -110,6 +110,7 @@ export function fieldsFor(generation: Generation, mode?: unknown) {
   return modes.length ? (modes.find((item) => item.key === mode) ?? modes[0]).inputs : generation.inputs
 }
 
+export type Choice = { value: string; label: string }
 export type FormStart = { mode?: string; inputs?: Job['inputs']; files?: Record<string, FileItem[]> }
 /** A change a page makes to one field of the form: insert at the cursor, or replace the whole value. `n` makes each one new. */
 export type FieldCommand = { n: number; mode: string; field: string; apply: (current: string, start: number | null, end: number | null) => string }
@@ -124,9 +125,11 @@ export type FormHooks = {
 }
 
 /** The generation form; with several modes, one tab per mode, each keeping its own entries. */
-export function GenerateForm({ runtime, generation, onGenerate, error, initial, ahead = 0, upload, hooks }: {
+export function GenerateForm({ runtime, generation, onGenerate, error, initial, ahead = 0, upload, hooks, hostedChoices }: {
   runtime: Runtime; generation: Generation; error?: string; onGenerate: GenerateHandlers['onGenerate']
   initial?: FormStart; ahead?: number; upload: (file: File) => Promise<UploadRecord>; hooks?: FormHooks
+  /** Hosted models a choice with `extra_options` adds to its menu (meeting notes' text model). */
+  hostedChoices?: Choice[]
 }) {
   const modes = (generation.modes ?? []).filter((item) => hooks?.showModes?.(item.key) ?? true)
   const [mode, setMode] = useState(() => modes.find((item) => item.key === initial?.mode)?.key ?? modes[0]?.key ?? '')
@@ -136,7 +139,7 @@ export function GenerateForm({ runtime, generation, onGenerate, error, initial, 
   // The hosting page hears only changes of tab, not the tab the form opened on (and not the effect run twice in development).
   const reported = useRef(currentKey)
   useEffect(() => { if (currentKey !== reported.current) { reported.current = currentKey; hooks?.onMode?.(currentKey) } }, [currentKey]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!modes.length) return <ModeForm runtime={runtime} generation={generation} fields={generation.inputs} onGenerate={onGenerate} error={error} initial={initial} ahead={ahead} upload={upload} label={label} hooks={hooks} active />
+  if (!modes.length) return <ModeForm hostedChoices={hostedChoices} runtime={runtime} generation={generation} fields={generation.inputs} onGenerate={onGenerate} error={error} initial={initial} ahead={ahead} upload={upload} label={label} hooks={hooks} active />
   return <div className="generate-modes">
     {modes.length > 1 && <div className="mode-tabs" role="tablist" aria-label="How to make it">
       {modes.map((item) => <button key={item.key} type="button" role="tab" id={`${runtime.id}-tab-${item.key}`} aria-selected={item.key === current.key}
@@ -144,20 +147,21 @@ export function GenerateForm({ runtime, generation, onGenerate, error, initial, 
     </div>}
     {modes.map((item) => <div key={item.key} role="tabpanel" id={`${runtime.id}-panel-${item.key}`} aria-labelledby={modes.length > 1 ? `${runtime.id}-tab-${item.key}` : undefined} hidden={item.key !== current.key}>
       <p className="mode-help">{item.help}</p>
-      <ModeForm runtime={runtime} generation={generation} fields={item.inputs} mode={item.key} onGenerate={onGenerate} error={item.key === current.key ? error : undefined}
+      <ModeForm hostedChoices={hostedChoices} runtime={runtime} generation={generation} fields={item.inputs} mode={item.key} onGenerate={onGenerate} error={item.key === current.key ? error : undefined}
         initial={hooks?.starts?.[item.key] ?? (initial?.mode === item.key || (!initial?.mode && item.key === modes[0].key) ? initial : undefined)} ahead={ahead} upload={upload}
         label={labelOf(generation, item.output_kind ?? generation.output_kind)} hooks={hooks} active={item.key === current.key} />
     </div>)}
   </div>
 }
 
-function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initial, ahead, upload, label, hooks, active }: {
+function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initial, ahead, upload, label, hooks, active, hostedChoices }: {
+  hostedChoices?: Choice[]
   runtime: Runtime; generation: Generation; fields: InputField[]; mode?: string; onGenerate: GenerateHandlers['onGenerate']; error?: string
   initial?: FormStart; ahead: number; upload: (file: File) => Promise<UploadRecord>; label: string; hooks?: FormHooks; active?: boolean
 }) {
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.filter((field) => field.kind !== 'files').map((field) => {
     let start = initial?.inputs?.[field.key] ?? field.default
-    if (field.kind === 'choice' && !field.options.includes(String(start))) start = field.default  // an option since renamed
+    if (field.kind === 'choice' && !field.options.includes(String(start)) && !(field.extra_options && String(start).includes(':'))) start = field.default  // an option since renamed
     return [field.key, start == null || Array.isArray(start) ? '' : String(start)]
   })))
   const [files, setFiles] = useState<Record<string, FileItem[]>>(() => initial?.files ?? {})
@@ -306,7 +310,8 @@ function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initia
           onChange={(update) => setFiles((current) => ({ ...current, [field.key]: update(current[field.key] ?? []) }))} />{framing(field)}</>
         : field.kind === 'textarea' ? <textarea id={id} className="text-input generate-textarea" rows={10} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? undefined} value={value} onChange={(event) => set(event.target.value)} />
         : field.kind === 'column' && headers.length ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{headers.map((name) => <option key={name} value={name}>{name}</option>)}</select>
-        : field.kind === 'choice' ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{field.options.map((option) => <option key={option} value={option}>{optionLabel(option, field.option_labels)}</option>)}</select>
+        : field.kind === 'choice' ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{field.options.map((option) => <option key={option} value={option}>{optionLabel(option, field.option_labels)}</option>)}
+          {field.extra_options && (hostedChoices ?? []).map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select>
           : <input id={id} className="text-input" type={field.kind === 'text' || field.kind === 'column' ? 'text' : 'number'} step={field.kind === 'text' || field.kind === 'column' ? undefined : 1} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? (field.kind === 'seed' ? 'Random' : undefined)} value={value} onChange={(event) => set(event.target.value)} />}
       {listening && field.key === wordsKey && <p className="field-help" role="status"><Loader2 size={14} className="spin" aria-hidden="true" /> Writing down what the sample says…</p>}
       {field.guide && field.guide.length > 0 && <details className="field-guide disclosure"><summary><ChevronDown size={16} aria-hidden="true" className="disclosure-chevron" />Writing guide</summary><ul>
@@ -633,13 +638,15 @@ function SaveVoiceForm({ initialText, onSave, onCancel }: { initialText: string;
   </form>
 }
 
-export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse, onDelete, onCancel, onEditTranscript, onEditNotes, onSaveVoice, onUseSong, onUseFrame, onUseClip }: {
+export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse, onDelete, onCancel, onEditTranscript, onEditNotes, onMakeNotes, onSaveVoice, onUseSong, onUseFrame, onUseClip }: {
   job: Job; runtime: Runtime; generation: Generation; fileUrl: GenerateHandlers['fileUrl']; inputUrl: GenerateHandlers['inputUrl']
   onReuse: (job: Job) => void | Promise<void>; onDelete: (job: Job) => Promise<string>; onCancel: (job: Job) => Promise<string>
   /** Save corrections to a transcript; returns an error message or ''. Only meeting results offer it. */
   onEditTranscript?: (job: Job, edit: TranscriptEditRequest) => Promise<string>
   /** Save a person's version of the notes (summary, action items, decisions); returns an error message or ''. */
   onEditNotes?: (job: Job, edit: NotesEditRequest) => Promise<string>
+  /** Write the notes of a finished meeting that has a transcript and no notes, with the text model chosen; returns an error message or ''. Only the Meeting notes page offers it. */
+  onMakeNotes?: { models: Choice[]; make: (job: Job, textModel: string) => Promise<string> }
   /** Keep a finished clip's or recording's sound in the voice library under a name, with the words it says; returns an error message or ''. */
   onSaveVoice?: (job: Job, url: string, name: string, text: string) => Promise<string>
   /** Put a finished song on the form as the song to start from; returns an error message or ''. Only the Music page offers it. */
@@ -741,6 +748,8 @@ export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse
     {docs['transcript.md'] && (editing && urls['meeting.json'] && onEditTranscript
       ? <TranscriptEditor url={urls['meeting.json']} onSave={(edit) => onEditTranscript(job, edit)} onClose={(saved) => { setEditing(false); if (saved) setRevision((count) => count + 1) }} />
       : <details className="job-section job-document disclosure" open={!urls['meeting.json'] || undefined}><summary><ChevronDown size={16} aria-hidden="true" className="disclosure-chevron" />Transcript</summary><Markdown text={docs['transcript.md'].replace(/^# .*\n+/, '')} /></details>)}
+    {onMakeNotes && job.status === 'done' && !job.outputs.some((output) => output.name === 'notes.md') && job.outputs.some((output) => output.name === 'transcript.vtt') &&
+      <MakeNotes job={job} models={onMakeNotes.models} make={onMakeNotes.make} />}
     {urls['meeting.json'] && (onEditNotes || onEditTranscript) && job.status === 'done' && <MeetingHistory url={urls['meeting.json']} version={revision} />}
     <div className="job-actions">
       <button type="button" className="button button-secondary" onClick={() => void onReuse(job)}><RotateCcw size={16} />Use these settings</button>

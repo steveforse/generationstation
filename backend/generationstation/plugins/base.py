@@ -62,6 +62,9 @@ class InputSpec(BaseModel):
     maximum: int | None = None
     max_length: int | None = None
     options: tuple[str, ...] = ()
+    # A choice that also takes the hosted chat models the host offers (ids "<provider>:<model>"); the browser adds them to the menu.
+    # The broker that uses the value checks that the model exists and its provider may be used.
+    extra_options: Literal["hosted_meetings"] | None = None
     option_labels: dict[str, str] = Field(default_factory=dict)
     placeholder: str | None = None
     help: str

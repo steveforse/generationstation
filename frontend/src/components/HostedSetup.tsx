@@ -171,6 +171,8 @@ export function HostedSetup({ session, connected }: { session: HostSession; conn
             onBlur={() => void checkStatus(item.launcher)} /></div>
         {status && note({ ok: status.running, message: status.message })}
       </>}
+      <div className="field"><label className="hosted-meetings"><input type="checkbox" checked={!!item.meetings} onChange={(event) => change({ meetings: event.target.checked })} /> Allow meeting notes to use this provider</label>
+        <small>Meeting notes send a meeting's whole transcript to the model that writes the notes. When no local model fits, an allowed provider's model writes them instead. Off keeps every meeting on this computer.</small></div>
       <div className="settings-actions">
         {item.launcher && local && <>
           <button type="button" className="button button-secondary" disabled={status?.running === true} onClick={() => void act('start')}>{busy === 'start' ? spinner : <Play size={16} aria-hidden="true" />}Start</button>

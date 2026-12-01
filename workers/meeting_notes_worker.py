@@ -365,11 +365,13 @@ def chat(model, prompt, max_tokens, thinking=True):
     body["temperature"] = 0.2
     if not thinking and model.get("thinking_floor"):  # always thinks: ask for the least it will do
         body["reasoning_effort"] = model["thinking_floor"]
-    elif not thinking:
+    elif not thinking and not model.get("hosted"):  # a gateway refuses the local servers' enable_thinking
         body["enable_thinking"] = False
         body["reasoning_effort"] = "none"
-    request = urllib.request.Request(model["base_url"].rstrip("/") + "/v1/chat/completions",
-                                     data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+    if model.get("hosted"):
+        body.pop("reasoning_effort", None)
+    request = urllib.request.Request(model.get("url") or model["base_url"].rstrip("/") + "/v1/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json", **(model.get("headers") or {})})
     with urllib.request.urlopen(request, timeout=1800) as response:
         data = json.loads(response.read())
     return data["choices"][0]["message"].get("content") or ""

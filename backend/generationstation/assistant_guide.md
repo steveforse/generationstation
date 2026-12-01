@@ -71,6 +71,10 @@ were set up; those run on the gateway, not here, and so what is typed in a chat 
   makes a transcript with who said what (names are read off the video when it is a Zoom recording), a summary, action
   items and decisions, all downloadable. After it finishes, the transcript, summary, action items and decisions can be
   edited, and a change history shows what was changed. It uses a text model and starts one if needed.
+  If no local text model fits in memory, the notes may be written by a hosted model, but only one whose provider has
+  **Allow meeting notes to use this provider** ticked in **Host settings** (off by default: the whole transcript goes
+  to that provider). If the notes could not be made, the result says why and has a **Make the notes** button with a
+  text model menu, which reuses the saved transcript instead of transcribing again.
 
 # When something goes wrong
 

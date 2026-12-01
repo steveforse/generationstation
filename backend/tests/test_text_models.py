@@ -129,7 +129,7 @@ def test_a_model_that_does_not_fit_the_jobs_card_tries_its_usual_cards(posted):
 def test_a_refused_start_answers_the_job_with_the_reason(posted):
     broker, catalog, store, tools = broker_for({"meeting": "ready"}, {"model": "flash_next", "gpu": 0}, refuse={"flash_next"})
     settle(broker)
-    assert posted[0][2] == {"error": "Not started: it would not fit."}
+    assert posted[0][2] == {"error": "it would not fit."}
     assert broker.started == {}
 
 
@@ -142,3 +142,78 @@ def test_an_unknown_model_is_refused_and_a_model_already_running_is_never_stoppe
     catalog.plugins["meeting"].records["job-1"] = {"status": "done", "details": {}}
     settle(broker)
     assert tools.calls == []  # it was running before the job asked; the broker leaves it alone
+
+
+class Providers:
+    """The hosted-model side of the chat: which models are offered and whether their provider may receive meetings."""
+    def __init__(self, allowed=("gateway",), offered=("gateway:haiku", "other:gpt")):
+        self.allowed, self.offered = set(allowed), list(offered)
+
+    def hosted_ids(self):
+        return self.offered
+
+    def meeting_ids(self):
+        return [key for key in self.offered if key.partition(":")[0] in self.allowed]
+
+    def meetings_allowed(self, key):
+        return key.partition(":")[0] in self.allowed
+
+    def target(self, key):
+        if key not in self.offered:
+            return None
+        provider, _, model = key.partition(":")
+        return SimpleNamespace(provider_name=provider.title(), model=model, url=f"https://{provider}.example/v1/chat/completions",
+                               headers=lambda: {"Authorization": "Bearer secret"})
+
+
+def with_fallbacks(catalog, providers=None, fallbacks=("inkling2",)):
+    catalog.runtimes["meeting"].text_model_fallbacks = list(fallbacks)
+    return SimpleNamespace(providers=providers, _served_model=lambda runtime: "served")
+
+
+def test_auto_tries_the_next_local_model_when_the_default_does_not_fit(posted):
+    broker, catalog, _store, tools = broker_for({"meeting": "ready"}, {"model": "auto", "gpu": 0}, refuse={"flash_next"})
+    broker.chat = with_fallbacks(catalog)
+    settle(broker)
+    assert list(dict.fromkeys(c[1]["model_id"] for c in tools.calls)) == ["flash_next", "inkling2"]
+    assert posted[0][2]["model_id"] == "inkling2" and posted[0][2]["base_url"] == "http://127.0.0.1:8161"
+    assert "inkling2" in broker.started and "flash_next" not in broker.started
+
+
+def test_auto_falls_back_to_a_hosted_model_only_of_a_provider_allowed_to_receive_meetings(posted):
+    broker, catalog, _store, _tools = broker_for({"meeting": "ready"}, {"model": "auto", "gpu": 0}, refuse={"flash_next", "inkling2"})
+    broker.chat = with_fallbacks(catalog, Providers())
+    settle(broker)
+    value = posted[0][2]
+    assert value["model_id"] == "gateway:haiku" and value["hosted"] is True and value["model"] == "haiku"
+    assert value["url"] == "https://gateway.example/v1/chat/completions" and value["headers"] == {"Authorization": "Bearer secret"}
+    assert broker.started == {}  # nothing local was started, so nothing is stopped later
+
+
+def test_with_no_allowed_provider_the_error_says_why_for_every_model(posted):
+    broker, catalog, _store, _tools = broker_for({"meeting": "ready"}, {"model": "auto", "gpu": 0}, refuse={"flash_next", "inkling2"})
+    broker.chat = with_fallbacks(catalog, Providers(allowed=()))
+    settle(broker)
+    error = posted[0][2]["error"]
+    assert "No text model could be started for the notes." in error
+    assert "Qwen3.8 Flash-Next: it would not fit." in error and "Inkling 2 Mini: it would not fit." in error
+    assert "No hosted provider is allowed to receive meetings" in error
+
+
+def test_a_hosted_model_that_is_named_is_used_only_if_its_provider_is_allowed(posted):
+    broker, catalog, _store, tools = broker_for({"meeting": "ready"}, {"model": "other:gpt", "gpu": 0})
+    broker.chat = with_fallbacks(catalog, Providers())
+    settle(broker)
+    assert "Other is not allowed to receive meetings" in posted[0][2]["error"] and tools.calls == []
+    broker, catalog, _store, tools = broker_for({"meeting": "ready"}, {"model": "gateway:haiku", "gpu": 0})
+    posted.clear()
+    broker.chat = with_fallbacks(catalog, Providers())
+    settle(broker)
+    assert posted[0][2]["model_id"] == "gateway:haiku" and tools.calls == []
+
+
+def test_a_model_named_never_falls_back(posted):
+    broker, catalog, _store, tools = broker_for({"meeting": "ready"}, {"model": "flash_next", "gpu": 0}, refuse={"flash_next"})
+    broker.chat = with_fallbacks(catalog, Providers())
+    settle(broker)
+    assert posted[0][2] == {"error": "it would not fit."} and {c[1]["model_id"] for c in tools.calls} == {"flash_next"}

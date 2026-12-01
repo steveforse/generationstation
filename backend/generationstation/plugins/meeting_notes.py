@@ -19,7 +19,7 @@ from .base import InputSpec, ModeSpec, TimingSpec
 from .worker import WORKERS_DIR, WorkerPlugin, WorkerPreset, WorkerRuntime
 
 TEXT_MODELS = {
-    "auto": "A running text model, else the default",
+    "auto": "A running model, else the first that fits",
     "flash_next": "Qwen3.8 Flash-Next",
     "deepseek41": "DeepSeek V4.1 Flash",
     "hy4_flash": "Tencent Hy4-Flash",
@@ -132,6 +132,8 @@ class MeetingNotesRuntime(WorkerRuntime):
     # useful time. Inkling always thinks, whatever reasoning_effort says, but at its lowest level (minimal) the
     # thinking is brief; the broker passes that level to the worker as `thinking_floor`.
     default_text_model: str = "flash_next"
+    # Tried in this order when "auto" finds no model running and the default would not start (the host refuses a model that does not fit).
+    text_model_fallbacks: list[str] = Field(default_factory=lambda: ["deepseek41", "qwen38_27b", "hy4_flash", "inkling2"])
     no_correction_models: list[str] = Field(default_factory=list)
 
 
@@ -178,9 +180,10 @@ class MeetingNotesPlugin(WorkerPlugin):
                     help="Optional: product names, jargon and spellings that come up, to get them right."),
                 "text_model": InputSpec(
                     label="Text model for the notes", kind="choice", options=tuple(TEXT_MODELS), default="auto",
-                    option_labels=TEXT_MODELS, advanced=True,
-                    help="Which model writes the notes. It is started for this job if it is not running, and stopped "
-                         "again afterwards; it must fit beside whatever else is running."),
+                    option_labels=TEXT_MODELS, advanced=True, extra_options="hosted_meetings",
+                    help="Which model writes the notes. Automatic uses a running model, else starts the first local one that fits "
+                         "beside whatever else is running (and stops it afterwards), else a hosted model you allowed to receive "
+                         "meetings. A model you choose is used or the notes say why not."),
                 "video_names": InputSpec(
                     label="Read speaker names from the video", kind="choice", options=("yes", "no"), default="yes", advanced=True,
                     help="For a video of a Zoom or Meet call: reads the name shown under the active speaker and uses it as "
