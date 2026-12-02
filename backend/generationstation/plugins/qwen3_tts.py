@@ -3,7 +3,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from .base import InputSpec, ModeSpec, TimingSpec
+from .base import READABLE_AUDIO, InputSpec, ModeSpec, TimingSpec
 from .speech import Direction, SpeechInfo
 from .worker import WorkerPlugin, WorkerPreset, WorkerRuntime
 
@@ -129,7 +129,7 @@ class Qwen3TTSPlugin(WorkerPlugin):
                   "Only clone voices you have permission to use."),
             inputs={
                 "sample": InputSpec(
-                    label="Voice sample", kind="files", accept=("audio",), max_count=1,
+                    label="Voice sample", kind="files", accept=("audio",), formats=READABLE_AUDIO, max_count=1,
                     help="3-20 seconds of one person speaking, without music or noise."),
                 "sample_text": InputSpec(
                     label="What the sample says", kind="text", max_length=1000,

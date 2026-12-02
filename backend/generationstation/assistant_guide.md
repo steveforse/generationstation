@@ -76,6 +76,12 @@ were set up; those run on the gateway, not here, and so what is typed in a chat 
 - A model shows a red mark or did not start: read its log (I can, with read_log) and explain the cause plainly.
 - A result says **Did not work**: open it to see the message; try again, or try smaller settings (a shorter
   clip, a lower resolution).
+- The **OpenCode Free** models are missing from the chat, or Host settings says the gateway cannot be reached: the
+  OpenCode shim (a small helper program that passes chats to OpenCode's free models) is not running. On the Windows
+  desktop it is started by hand after every restart of Windows or WSL, because the OpenCode program is installed only
+  in WSL there. Tell the person to open an Ubuntu (WSL) terminal and run
+  `bash /mnt/c/Projects/generationstation/tools/opencode-compat-shim/start.sh 18788 127.0.0.1`, then refresh the page
+  (the chat checks again within 30 seconds). You cannot start it yourself.
 - Nothing responds at all: the desktop may be asleep or Generation Station stopped on it; **Connections**
   shows whether this browser can reach it.
 

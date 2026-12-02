@@ -22,7 +22,10 @@
           ],
           "options": {
             "model_dir": "D:\\ai\\models\\yue2\\YuE2-3B",
-            "vae_dir": "D:\\ai\\models\\yue2\\YuE2-Vae"
+            "vae_dir": "D:\\ai\\models\\yue2\\YuE2-Vae",
+            "sheetsage_python": "C:\\ai\\envs\\sheetsage2-worker\\Scripts\\python.exe",
+            "sheetsage_dir": "D:\\ai\\models\\yue2\\SheetSage2",
+            "music_tools_dir": "C:\\ai\\tools\\yue2-music-tools"
           },
           "settings": {
             "memory_budget_gib": 24,
@@ -460,7 +463,7 @@
     "deepseek41": {
       "kind": "llm",
       "name": "DeepSeek V4.1 Flash",
-      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1017). Uses both cards, or the RTX 5090 alone with more of it in RAM: 27-34 tok/s on the 5090 alone.",
+      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1017). Runs on the RTX 5090 alone with most of it in RAM (about 35 tok/s in chat, 100 for structured output), or on both cards. Not offered on the RTX 4080 alone: its engine needs the 5090, and llama.cpp there gave about 11 tok/s while taking all the RAM.",
       "workload": "text",
       "port": 8160,
       "ready_timeout_seconds": 1500,
@@ -554,6 +557,10 @@
               ],
               "thinking_default": "high"
             }
+          },
+          "card_notes": {
+            "0": "On the RTX 5090 alone, with 78 GiB of RAM for the overflow: about 35 tok/s in chat, 100 for structured output, 38 for prose. More RAM is faster (90 GiB: 41, 107, 45).",
+            "0,1": "On both cards: about 40 tok/s in chat, 67 for structured output, 39 for prose (with 80 GiB of RAM; 48 GiB gave 22, 30, 21). Slower than the 5090 alone for structured output, and it takes the 4080 too."
           }
         }
       },
@@ -626,7 +633,7 @@
     "flash_next": {
       "kind": "llm",
       "name": "Qwen3.8 Flash-Next",
-      "description": "A fast general model with picture reading. Uses both cards, or the RTX 5090 alone with more of it in RAM: 243-272 tok/s on the 5090 alone.",
+      "description": "A fast general model with picture reading. Runs on the RTX 5090 alone (about 280-300 tok/s in chat, 600 for structured output), on both cards (slower), or on the RTX 4080 alone (63-78 tok/s, most of it in RAM).",
       "workload": "text",
       "port": 8162,
       "ready_timeout_seconds": 1500,
@@ -722,7 +729,32 @@
                 "xhigh"
               ],
               "thinking_default": "xhigh"
+            },
+            "1": {
+              "engine": "strata",
+              "env": {
+                "STRATA_DATA_DIR": "C:\\ai\\strata-0223",
+                "STRATA_COMPONENTS_DIR": "C:\\ai\\strata-0223\\components"
+              },
+              "python": "C:\\ai\\strata-0223\\terminal\\current\\python\\python.exe",
+              "server_dir": "C:\\ai\\strata-0223\\terminal\\current",
+              "engine_config": "C:\\ai\\strata-0223\\flash-next-4080.json",
+              "sampling": {
+                "temperature": 1.0,
+                "top_p": 0.95
+              },
+              "estimate": {
+                "ram_gib": 78,
+                "gpu_min_free_gib": {
+                  "1": 10
+                }
+              }
             }
+          },
+          "card_notes": {
+            "0": "On the RTX 5090 alone: about 286 tok/s in chat, 601 for structured output, 279 for prose.",
+            "0,1": "On both cards: 140-182 tok/s, slower than the 5090 alone.",
+            "1": "On the RTX 4080 alone (Strata, its own settings: 128K context, DFlash2 drafting): 63-78 tok/s, with about 75 GiB of the model locked in RAM. Leaves the RTX 5090 free."
           }
         }
       },
@@ -970,7 +1002,7 @@
     "glm53_flash": {
       "kind": "llm",
       "name": "GLM-5.3 Flash",
-      "description": "Z.ai's multimodal mixture-of-experts model (320B parameters, 18B active), on both cards with part of each layer's experts in RAM: 25-27 tok/s. Thinks before it answers. Needs both cards to itself.",
+      "description": "Z.ai's multimodal mixture-of-experts model (320B parameters, 18B active), with most of each layer's experts in RAM: 28-34 tok/s on the RTX 5090 alone, 25-27 on both cards, 14-16 on the RTX 4080 alone. Thinks before it answers.",
       "workload": "text",
       "port": 8163,
       "ready_timeout_seconds": 900,
@@ -1020,10 +1052,9 @@
       "presets": {
         "main": {
           "name": "GLM-5.3 Flash (EXL3 2.05 bpw)",
-          "description": "On both cards: about 29 GB on the RTX 5090, 6-7 GB on the RTX 4080 and about 53 GB of experts locked in RAM (195 of each layer's 288 on the processor), leaving the 2 GB the host keeps free on each card. 128K context with the smallest memory precision: a 116K-token prompt is read in about 95 s and the answer still comes at about 23 tok/s. The compact (8-bit) precision fits up to 64K at full speed; above that it slows to about 18 tok/s.",
+          "description": "On the RTX 5090 alone by default: about 27 GB on the card and 58 GiB of experts in RAM (214 of each layer's 288 on the processor), 128K context with the smallest memory precision. Measured on both cards: a 116K-token prompt read in about 95 s, the answer then at about 23 tok/s; the compact (8-bit) precision fits up to 64K at full speed and slows to about 18 tok/s above that.",
           "gpus": [
-            0,
-            1
+            0
           ],
           "allowed_gpus": [
             0,
@@ -1044,8 +1075,7 @@
           "estimate": {
             "ram_gib": 62,
             "gpu_min_free_gib": {
-              "0": 29.3,
-              "1": 7
+              "0": 29.3
             }
           },
           "cards": {
@@ -1080,7 +1110,72 @@
                   "1": 7
                 }
               }
+            },
+            "1": {
+              "engine": "tabbyapi",
+              "python": "C:\\ai\\envs\\exllamav3-worker\\Scripts\\python.exe",
+              "server_dir": "C:\\ai\\tabbyapi",
+              "model_dir": "D:\\ai\\models\\glm-5.3-flash-exl3",
+              "model_name": "2.05bpw",
+              "model_options": {
+                "gpu_split": [
+                  11.5
+                ],
+                "cpu_moe_split_experts": 276
+              },
+              "sampling": {
+                "temperature": 1.0,
+                "top_p": 0.95
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "max"
+              ],
+              "thinking_default": "high",
+              "thinking_off": false,
+              "estimate": {
+                "ram_gib": 78,
+                "gpu_min_free_gib": {
+                  "1": 11.5
+                }
+              }
+            },
+            "0": {
+              "engine": "tabbyapi",
+              "python": "C:\\ai\\envs\\exllamav3-worker\\Scripts\\python.exe",
+              "server_dir": "C:\\ai\\tabbyapi",
+              "model_dir": "D:\\ai\\models\\glm-5.3-flash-exl3",
+              "model_name": "2.05bpw",
+              "model_options": {
+                "gpu_split": [
+                  29
+                ],
+                "cpu_moe_split_experts": 214
+              },
+              "sampling": {
+                "temperature": 1.0,
+                "top_p": 0.95
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "max"
+              ],
+              "thinking_default": "high",
+              "thinking_off": false,
+              "estimate": {
+                "ram_gib": 62,
+                "gpu_min_free_gib": {
+                  "0": 29.3
+                }
+              }
             }
+          },
+          "card_notes": {
+            "0": "On the RTX 5090 alone: 28-34 tok/s, the fastest, with 74 of each layer's 288 experts on the card (27 GB) and the rest in RAM (about 58 GiB).",
+            "0,1": "On both cards: 25-27 tok/s, slower than the 5090 alone, with about 53 GB of experts in RAM (195 of each layer's 288).",
+            "1": "On the RTX 4080 alone: 14-16 tok/s, with 276 of each layer's 288 experts in RAM (about 71 GiB) and 11 GiB on the card. Leaves the RTX 5090 free."
           }
         }
       }

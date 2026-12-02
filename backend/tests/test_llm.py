@@ -228,6 +228,30 @@ def test_a_mac_runs_flash_next_from_the_config_strata_wrote(tmp_path):
             "cards": {"0": {**setup, "engine_config": None}}}}}}})
 
 
+def test_windows_runs_flash_next_on_the_4080_from_the_config_strata_wrote(tmp_path):
+    config = tmp_path / "flash-next-4080.json"
+    config.write_text(json.dumps({"exe": "component:strata-engine", "args": ["--pack", "P", "--mtp", "M"], "port": 8195,
+                                  "log": "C:/old.log", "gpu": 1}), encoding="utf-8")
+    setup = {"engine": "strata", "python": "C:/s/python.exe", "server_dir": "C:/s/terminal",
+             "engine_config": str(config), "estimate": {"ram_gib": 80, "gpu_min_free_gib": {"1": 11}}}
+    runtime = parse_catalog({"runtimes": {"flash_next": {
+        "kind": "llm", "name": "Flash-Next", "workload": "text", "port": 8165, "default_preset": "main",
+        "presets": {"main": {"name": "Flash-Next", "gpus": [1], "allowed_gpus": [0, 1], "settings": {},
+                             "estimate": {"ram_gib": 80, "gpu_min_free_gib": {"1": 11}}, "cards": {"1": setup}}}}}}).runtimes["flash_next"]
+    preset = runtime.presets["main"]
+    values, gpus = resolve_settings(LLM, preset, {}, [1])
+    spec = LLM.launch(runtime, preset, values, gpus, {}, tmp_path / "launch")
+    assert spec.argv[1].replace("\\", "/") == "C:/s/terminal/serve/server.py"
+    assert spec.argv[spec.argv.index("--gpu") + 1] == "1" and spec.argv[spec.argv.index("--port") + 1] == "8165"
+    written = json.loads(spec.files["strata-config.json"])
+    assert written["args"] == ["--pack", "P", "--mtp", "M"] and written["gpu"] == 1 and written["port"] == 8165
+    # without a run config, a Strata card still needs its own pack, tokenizer and the rest
+    with pytest.raises(CatalogError, match="strata card setup needs component"):
+        parse_catalog({"runtimes": {"x": {"kind": "llm", "name": "x", "workload": "text", "port": 1, "default_preset": "main",
+            "presets": {"main": {"name": "x", "gpus": [1], "allowed_gpus": [1], "settings": {}, "estimate": {"ram_gib": 1, "gpu_min_free_gib": {}},
+            "cards": {"1": {**setup, "engine_config": None}}}}}}})
+
+
 def test_one_model_id_can_run_on_different_engines_per_machine():
     """The desktop's inkling2 is Basalt and Strata, the Mac's is oMLX: same id, same plugin, separate catalogs."""
     desktop, mac = catalog().runtimes["inkling2"], omlx_catalog().runtimes["inkling2"]

@@ -77,6 +77,21 @@ C:\ai\envs\yue2-worker\Scripts\hf.exe download m-a-p/YuE2-Vae --local-dir D:\ai\
 
 Check with `C:\ai\envs\yue2-worker\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available())"`; it must print a `+cu128` version and `True`. The `yue2` entry in `runtimes.example.json` points at these folders and writes songs to `D:\ai\outputs\yue2`.
 
+**Starting from a song** (a new version, YuE2's cover) needs SheetSage2, which reads the melody of a recording as ABC notation. It pins its own torch 2.8 and transformers 4.45, so it has its own environment; `workers/sheetsage2_transcribe.py` runs there once per song, started by the YuE2 worker, and exits before YuE2 sings. Set up on the desktop on 2026-11-30 (CC BY-NC 4.0, like YuE2):
+
+```powershell
+C:\ai\envs\yue2-worker\Scripts\hf.exe download m-a-p/SheetSage2 --revision b83c3d79a6d98bcffaf8f9ed112c90aa887887bc --local-dir D:\ai\models\yue2\SheetSage2
+C:\ai\envs\yue2-worker\Scripts\hf.exe download m-a-p/MERT-v2-FullSong --revision 7001f7657276238629e61c7746ce70735e0604c0 --local-dir D:\ai\models\yue2\MERT-v2-FullSong
+uv venv C:\ai\envs\sheetsage2-worker --python 3.11
+# cu128 rather than the model card's cu126: the RTX 50-series needs it.
+uv pip install --python C:\ai\envs\sheetsage2-worker\Scripts\python.exe torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+uv pip install --python C:\ai\envs\sheetsage2-worker\Scripts\python.exe -r D:\ai\models\yue2\SheetSage2\requirements.txt soundfile --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cu128
+```
+
+The MERT2 folder must sit beside the SheetSage2 folder: SheetSage2 loads it from there and checks its files' hashes against the revision it was trained on (d8ba1c74; the 7001f765 download passes). The audio is read with soundfile, so FFmpeg is not needed. The `yue2` preset's `sheetsage_python` and `sheetsage_dir` options point at the environment and the download; without them the form has no "Start from a song". On the RTX 5090, reading a 21 s song took 24 s including loading, peaking at 3.3 GiB, which fits inside YuE2's 14 GiB estimate next to its 7.4 GB of weights because it finishes before singing starts. Without `music_tools_dir` the field still appears but needs lyrics.
+
+**The instrumental version** (a song to start from and no lyrics) moves the read melody to YuE2's instrument voice and asks for "Instrumental, ..., no vocals, no singing", as on the Mac. It uses the same helpers the Mac uses, from the fork `fitchmultz/mlx-Yue` at commit `6b998ce` (Apache-2.0): `abc_tools.py`, `common.py`, `compile_score.py`, `instrumentalize.py` and `instrumental.py` from `src/lyra/music_tools/`, unchanged, in `C:\ai\tools\yue2-music-tools\lyra\music_tools\` (with empty `__init__.py` files in `lyra` and `music_tools`, and the fork's `LICENSE`). The `music_tools_dir` option points at `C:\ai\tools\yue2-music-tools`; the worker imports `convert_score` and `lyric_tags` from there. Reviewed 2026-11-30: the two functions and what they import are standard-library Python; the files' only program call (ffmpeg) and their mlx and numpy imports are in command-line functions the worker does not call.
+
 ## MiniMax H3 (videos)
 
 MiniMax H3 runs in `C:\ai\envs\minimax-h3-worker`: the Qwen Image worker environment's exact package versions (torch 2.14.1+cu130, diffusers 0.43.0, torchao 0.18.0, transformers 5.22.2, peft, triton-windows) plus `av` and `psutil`. It needs an RTX 50-series card. Files, as set up on the desktop on 2026-11-15/16 (use repeated `--include` flags; a single `--exclude` followed by several patterns downloads the whole 500 GB repository):

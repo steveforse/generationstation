@@ -268,6 +268,9 @@ def validate_inputs(plugin: RuntimePlugin, inputs: dict, uploads=None, runtime=N
             if any(record["kind"] not in spec.accept for record in records):
                 errors.append(f"{spec.label} takes only {' or '.join(spec.accept)} files.")
                 continue
+            if spec.formats and any(Path(record["name"]).suffix.lower() not in spec.formats for record in records):
+                errors.append(f"{spec.label} takes only {', '.join(spec.formats)} files.")
+                continue
             files[key] = [record["kind"] for record in records]
         elif spec.kind == "crop":
             if not isinstance(value, str) or not _valid_crop(value):

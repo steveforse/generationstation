@@ -44,11 +44,16 @@ class SettingSpec(BaseModel):
     advanced: bool = False
 
 
+# Audio a model's own reader opens without ffmpeg (libsndfile): no .m4a, whose AAC sound needs ffmpeg, which the
+# Windows desktop's model environments do not have (2026-11-30: soundfile, librosa and torchaudio all refused it).
+READABLE_AUDIO = (".wav", ".mp3", ".flac", ".ogg")
+
+
 class InputSpec(BaseModel):
     """One field of a generation form (what the person types to make a song, image, ...).
 
     A "files" field takes uploads: `accept` names the kinds ("image", "video", "audio", "transcript") and
-    `max_count` how many. Its value is a list of upload IDs; the worker receives the files' paths.
+    `max_count` how many; `formats`, when set, limits them to those file endings (".wav", ...). Its value is a list of upload IDs; the worker receives the files' paths.
     A "crop" field is the framing of the picture in the files field `target`, chosen on a preview when the
     shape (`shape_field`, whose options carry their proportions such as "16:9") differs from the picture's:
     "x,y,w,h" as fractions of the picture.
@@ -67,6 +72,7 @@ class InputSpec(BaseModel):
     help: str
     advanced: bool = False
     accept: tuple[Literal["image", "video", "audio", "transcript"], ...] = ()
+    formats: tuple[str, ...] = ()
     max_count: int | None = Field(default=None, ge=1, le=12)
     target: str | None = None
     shape_field: str | None = None

@@ -3,7 +3,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from .base import InputSpec, ModeSpec, TimingSpec
+from .base import READABLE_AUDIO, InputSpec, ModeSpec, TimingSpec
 from .speech import Cues, Direction, SpeechInfo
 from .worker import WorkerPlugin, WorkerPreset, WorkerRuntime
 
@@ -80,7 +80,7 @@ class BreezeTTSPlugin(WorkerPlugin):
             inputs={
                 "prompt": TEXT,
                 "sample": InputSpec(
-                    label="Voice sample", kind="files", accept=("audio",), required=True, max_count=1,
+                    label="Voice sample", kind="files", accept=("audio",), formats=READABLE_AUDIO, required=True, max_count=1,
                     help="5-15 seconds of one person speaking clearly, without music."),
                 "sample_text": InputSpec(
                     label="What the sample says", kind="text", max_length=1000,

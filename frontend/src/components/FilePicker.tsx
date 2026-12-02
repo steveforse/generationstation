@@ -34,6 +34,8 @@ export function FilePicker({ id, field, items, onChange, upload, record = false 
   const max = field.max_count ?? 1
   const room = max - items.length
   const kinds = field.accept ?? []
+  // A field may take only some endings of its kinds (no .m4a where the model cannot read it).
+  const formats = field.formats?.length ? field.formats : null
   const noun = kinds.length === 1 ? NOUN[kinds[0]] : 'file'
   const add = (files: File[]) => {
     for (const file of files.slice(0, Math.max(room, 0))) {
@@ -42,6 +44,11 @@ export function FilePicker({ id, field, items, onChange, upload, record = false 
       const item: FileItem = { key, name: file.name, kind, url: URL.createObjectURL(file), status: 'uploading' }
       if (!kinds.includes(kind as never)) {
         onChange((current) => [...current, { ...item, status: 'error', error: `Not a ${kinds.map((k) => NOUN[k]).join(' or ')} this accepts.` }])
+        continue
+      }
+      const ending = '.' + (file.name.toLowerCase().split('.').pop() ?? '')
+      if (formats && !formats.includes(ending)) {
+        onChange((current) => [...current, { ...item, status: 'error', error: `This model takes only ${formats.join(', ')} files.` }])
         continue
       }
       onChange((current) => [...current, item])
@@ -72,7 +79,7 @@ export function FilePicker({ id, field, items, onChange, upload, record = false 
       <Plus size={22} /><span>Add {noun}</span><small>{max > 1 ? `${items.length} of ${max}` : 'or drop it here'}</small>
     </button>}
     {room > 0 && record && <MicRecorder label={field.label} onRecorded={(file) => add([file])} />}
-    <input ref={input} type="file" hidden accept={kinds.map((kind) => ACCEPT[kind]).join(',')} multiple={room > 1}
+    <input ref={input} type="file" hidden accept={formats ? formats.join(',') : kinds.map((kind) => ACCEPT[kind]).join(',')} multiple={room > 1}
       onChange={(event) => { add([...(event.target.files ?? [])]); event.target.value = '' }} />
   </div>
 }

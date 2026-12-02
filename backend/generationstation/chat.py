@@ -934,6 +934,8 @@ class ChatManager:
         kind = kind_of(output["name"])[0] if output else None
         if kind not in spec.accept:
             raise ValueError(f"{spec.label} takes {' or '.join(spec.accept)}, and {ref} is a {WORDS.get(kind, 'file')}.")
+        if spec.formats and Path(output["name"]).suffix.lower() not in spec.formats:
+            raise ValueError(f"{spec.label} takes only {', '.join(spec.formats)} files, and {ref} is {Path(output['name']).suffix}.")
         path, _ = self.generation.output_path(job["id"], output["name"])
 
         def chunks():

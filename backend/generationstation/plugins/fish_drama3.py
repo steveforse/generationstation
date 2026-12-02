@@ -9,7 +9,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from .base import InputSpec, ModeSpec, TimingSpec
+from .base import READABLE_AUDIO, InputSpec, ModeSpec, TimingSpec
 from .speech import Cues, Direction, SpeechInfo
 from .worker import WorkerPlugin, WorkerPreset, WorkerRuntime
 
@@ -95,7 +95,7 @@ class FishDrama3Plugin(WorkerPlugin):
                  "leave it out for a voice the model chooses. Only clone voices you have permission to use.",
             inputs={
                 "sample": InputSpec(
-                    label="Voice sample", kind="files", accept=("audio",), max_count=1,
+                    label="Voice sample", kind="files", accept=("audio",), formats=READABLE_AUDIO, max_count=1,
                     help="Optional: 5-15 seconds of one person speaking clearly, without music. Without one, the "
                          "model picks a voice, a different one each time."),
                 "sample_text": InputSpec(
@@ -111,7 +111,7 @@ class FishDrama3Plugin(WorkerPlugin):
             inputs={
                 "script": SCRIPT,
                 "voices": InputSpec(
-                    label="Voice samples", kind="files", accept=("audio",), max_count=4,
+                    label="Voice samples", kind="files", accept=("audio",), formats=READABLE_AUDIO, max_count=4,
                     help="Optional: one sample per character, in the order the characters first speak. Characters "
                          "without one get a voice from the model."),
                 "voice_texts": InputSpec(
