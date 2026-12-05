@@ -74,6 +74,11 @@ class InputSpec(BaseModel):
     accept: tuple[Literal["image", "video", "audio", "transcript"], ...] = ()
     formats: tuple[str, ...] = ()
     max_count: int | None = Field(default=None, ge=1, le=12)
+    # An "int" field drawn as a slider between minimum and maximum (both needed) in steps of `step`; its value is shown divided
+    # by `scale` (a temperature kept as 0-100 shows as 0.00-1.00).
+    slider: bool = False
+    step: int | None = Field(default=None, ge=1)
+    scale: int | None = Field(default=None, ge=1)
     target: str | None = None
     shape_field: str | None = None
     # The field applies only while other fields have these values (for example the custom size only for

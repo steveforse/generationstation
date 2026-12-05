@@ -19,6 +19,9 @@ class ImageInfo(BaseModel):
     edit: str | None = None
     # tab -> role -> the field that holds it there. Only these tabs belong to the Images page.
     roles: dict[str, dict[str, str]]
+    # A model that redraws the picture it is given instead of drawing from a description (Unlimited-SVG): it has no prompt, and the
+    # chat's make_image tool leaves it out (it keeps a tool of its own).
+    traces: bool = False
 
     def check(self, plugin) -> list[str]:
         """Problems with this declaration against the plugin's own tabs and fields (a test runs it for each image plugin)."""
@@ -28,7 +31,7 @@ class ImageInfo(BaseModel):
             if plugin.modes and mode not in plugin.modes:
                 problems.append(f"roles for the missing mode {mode!r}")
                 continue
-            if "prompt" not in roles:
+            if "prompt" not in roles and not self.traces:
                 problems.append(f"{mode!r} has no prompt role")
             for role, key in roles.items():
                 if role not in ROLES:
@@ -40,6 +43,8 @@ class ImageInfo(BaseModel):
                 problems.append(f"{name} names the tab {mode!r}, which has no roles")
         if self.edit is not None and "pictures" not in self.roles.get(self.edit, {}):
             problems.append("the edit tab has no pictures role")
+        if self.traces and any("pictures" not in roles for roles in self.roles.values()):
+            problems.append("a model that traces pictures needs a pictures role on each tab")
         return problems
 
     def for_runtime(self, fields_of) -> "ImageInfo":

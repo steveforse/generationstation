@@ -2460,6 +2460,52 @@
           }
         }
       }
+    },
+    "unlimited_svg": {
+      "kind": "unlimited_svg",
+      "name": "Unlimited-SVG",
+      "workload": "image",
+      "description": "Baidu's Unlimited-SVG: redraws a picture as an editable SVG (shapes, colours and real text), built on DeepSeek-OCR with about 0.5B active parameters. Runs in WSL on vLLM. A diagram takes about a second; a photo, redrawn as flat vector art, 30 s on the RTX 5090 or 55 s on the RTX 4080.",
+      "python": "C:\\Projects\\generationstation\\backend\\.venv\\Scripts\\python.exe",
+      "worker_script": "unlimited_svg_wsl_worker.py",
+      "output_dir": "D:\\ai\\outputs\\unlimited-svg",
+      "port": 8270,
+      "ready_timeout_seconds": 960,
+      "stop_timeout_seconds": 60,
+      "default_preset": "bf16",
+      "license": {
+        "use": "work",
+        "weights": "MIT",
+        "code": "vLLM: Apache-2.0",
+        "note": "MIT licence on the weights and code (LICENSE in baidu/Unlimited-SVG): use, modify and redistribute freely, keeping the notice.",
+        "url": "https://huggingface.co/baidu/Unlimited-SVG"
+      },
+      "presets": {
+        "bf16": {
+          "name": "Unlimited-SVG (BF16, vLLM in WSL)",
+          "description": "Baidu's weights as published, on vLLM 0.33 in WSL with a 9.6 GiB budget on the card.",
+          "gpus": [
+            1
+          ],
+          "allowed_gpus": [
+            0,
+            1
+          ],
+          "options": {
+            "distro": "Ubuntu",
+            "server_dir": "~/ai/unlimited-svg",
+            "model_path": "/mnt/d/ai/models/unlimited-svg",
+            "gpu_gib": 9.6
+          },
+          "estimate": {
+            "ram_gib": 8,
+            "gpu_min_free_gib": {
+              "0": 10.5,
+              "1": 11
+            }
+          }
+        }
+      }
     }
   },
   "references": [
