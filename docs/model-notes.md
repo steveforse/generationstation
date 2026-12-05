@@ -316,3 +316,22 @@ Baidu's `baidu/Unlimited-SVG` (MIT; a DeepSeek-OCR fine-tune, 3B mixture of expe
 - **Quality:** diagrams come back clean, with named groups and the words as real `<text>`; photos come back as flat vector art that keeps the layout and structure (a bicycle's spokes, a basket, a shop window), with small lettering garbled.
 - **In the app:** a picture model on the **Images** page (`image.traces`: it redraws the picture it is given, has no description, and the chat's `make_image` leaves it out; the chat has `make_unlimited_svg` for it). Results are `drawing.svg` (`image/svg+xml`) with a JPEG thumbnail.
 
+## Qwen4 35B-A3B and Basalt main (2026-12-05)
+
+Qwen's official Qwen4 35B-A3B (Apache-2.0; not abliterated; the full name is kept because more Qwen4 models are coming)
+runs as Basalt's NVFP4 build (`D:\ai\models\qwen4-35b-a3b-win\Qwen4-35B-A3B-NVFP4.basalt`, converted by Basalt's
+author, with RadixArk's DFlash 2 drafter) from `C:\ai\basalt-main`, on the RTX 5090 alone: about 417 tok/s in chat,
+1,035 for structured output, 377 for prose; 16K-token prompts read at about 16,000 tok/s; about 23 GB of the card, the
+rest of the pack (an n-gram table) read from the SSD. Basalt measures the build at KLD 0.023 and 95.2% top-1 agreement
+against BF16.
+
+- **Basalt main replaces the older builds.** DeepSeek V4.1 Flash now runs from `C:\ai\basalt-main` (Basalt 0.6.2) on
+  both cards by default (`gpus` [0, 1], 80 GiB of RAM for the overflow): about 55 tok/s in chat, 125 for structured
+  output, 55 for prose; on the RTX 5090 alone about 40, 105 and 40. `C:\ai\basalt-v0.6.0` and `C:\ai\basalt-ada060`
+  are retired. The Engram override (`BASALT_ENGRAM_FILE`, `BASALT_ENGRAM_OFFSET`) came from the old ada-peer fork and is
+  no longer set; every run on Basalt main since 2026-12-03 worked without it (whether upstream still reads it is
+  unchecked).
+- **Rankings.** The Terminal-Bench metric is now "Terminal-Bench 4": Vals' 4.0 board first, otherwise Artificial
+  Analysis' 4.1 (which re-grades the same runs with stricter checks, within about 3 points); each score's note says
+  which. New Artificial Analysis 4.1 scores: Flash-Next 24.2, Qwen4 35B-A3B 21.2. The Mac file
+  (`runtimes.mac.example.json`) still uses the old metric name.
