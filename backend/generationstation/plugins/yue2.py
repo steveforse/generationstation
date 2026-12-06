@@ -3,7 +3,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from .base import InputSpec, SettingSpec, TimingSpec
+from .base import READABLE_AUDIO, InputSpec, SettingSpec, TimingSpec
 from .music import MusicInfo
 from .worker import WorkerPlugin, WorkerPreset, WorkerRuntime
 
@@ -19,6 +19,12 @@ class YuE2Runtime(WorkerRuntime):
 
 LYRICS_HELP = ("Put each part on its own lines under a tag: [Verse], [Pre-Chorus], [Chorus], [Bridge], "
                "[Intro], [Interlude], [Outro]. Leave a blank line between parts.")
+
+
+WINDOWS_SOURCE_HELP = (
+    "A new version of a song: its melody and structure are read from the recording and sung again with your style and lyrics "
+    "(the sound of the original is not kept). Pick one made here or add a file. Lyrics are needed: an instrumental version needs "
+    "helpers that are not set up for this model. The melody planning below must not be off.")
 
 
 class YuE2Plugin(WorkerPlugin):
@@ -54,7 +60,7 @@ class YuE2Plugin(WorkerPlugin):
             placeholder="[Verse]\nFirst line of the song\nSecond line\n\n[Chorus]\nThe part everyone sings",
             help=LYRICS_HELP + " Leave this empty for an instrumental (this model sings, so it often still sings something)."),
         "source": InputSpec(
-            label="Start from a song", kind="files", accept=("audio",), max_count=1,
+            label="Start from a song", kind="files", accept=("audio",), formats=READABLE_AUDIO, max_count=1,
             help=("A new version of a song: its melody and structure are read from the recording and sung again with your style and "
                   "lyrics (the sound of the original is not kept). Pick one made here or add a file. Leave the lyrics empty for an "
                   "instrumental version, where the melody is played and not sung. The melody planning below must not be off. "
@@ -81,11 +87,20 @@ class YuE2Plugin(WorkerPlugin):
     def _mlx(runtime) -> bool:
         return "mlx" in (runtime.worker_script or "")
 
+    @staticmethod
+    def _configured(runtime, *options) -> bool:
+        return all(all(preset.options.get(name) for name in options) for preset in runtime.presets.values())
+
     def mode_inputs(self, mode, runtime=None):
-        """Starting from a song is what the Apple-silicon port does (its melody reader is part of it); the Windows worker does not."""
+        """Starting from a song: the Apple-silicon port has its melody reader built in; the Windows worker needs SheetSage2 set up
+        (its environment and download) and, for the instrumental version, mlx-Yue's helpers (music_tools_dir)."""
         inputs = super().mode_inputs(mode, runtime)
-        if runtime is not None and not self._mlx(runtime):
+        if runtime is None or self._mlx(runtime):
+            return inputs
+        if not self._configured(runtime, "sheetsage_python", "sheetsage_dir"):
             return {key: spec for key, spec in inputs.items() if key != "source"}
+        if not self._configured(runtime, "music_tools_dir"):
+            return {**inputs, "source": inputs["source"].model_copy(update={"help": WINDOWS_SOURCE_HELP})}
         return inputs
 
     def check_inputs(self, mode, values, files):

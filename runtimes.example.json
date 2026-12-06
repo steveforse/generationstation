@@ -22,7 +22,10 @@
           ],
           "options": {
             "model_dir": "D:\\ai\\models\\yue2\\YuE2-3B",
-            "vae_dir": "D:\\ai\\models\\yue2\\YuE2-Vae"
+            "vae_dir": "D:\\ai\\models\\yue2\\YuE2-Vae",
+            "sheetsage_python": "C:\\ai\\envs\\sheetsage2-worker\\Scripts\\python.exe",
+            "sheetsage_dir": "D:\\ai\\models\\yue2\\SheetSage2",
+            "music_tools_dir": "C:\\ai\\tools\\yue2-music-tools"
           },
           "settings": {
             "memory_budget_gib": 24,
@@ -460,7 +463,7 @@
     "deepseek41": {
       "kind": "llm",
       "name": "DeepSeek V4.1 Flash",
-      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1017). Uses both cards, or the RTX 5090 alone with more of it in RAM: 27-34 tok/s on the 5090 alone.",
+      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1017). Runs on both cards with most of it in RAM (about 55 tok/s in chat, 125 for structured output), or on the RTX 5090 alone (about 42 and 108). Not offered on the RTX 4080 alone: its engine needs the 5090, and llama.cpp there gave about 11 tok/s while taking all the RAM.",
       "workload": "text",
       "port": 8160,
       "ready_timeout_seconds": 1500,
@@ -470,7 +473,8 @@
         "main": {
           "name": "DeepSeek V4.1 Flash",
           "gpus": [
-            0
+            0,
+            1
           ],
           "allowed_gpus": [
             0,
@@ -484,7 +488,7 @@
             "max_context": 262144,
             "vram_reserve_mib": 700,
             "peer_reserve_mib": 600,
-            "resident_budget_gib": 78,
+            "resident_budget_gib": 80,
             "ram_reserve_mib": 0,
             "conversation_cache_mib": 4096,
             "vision": "off"
@@ -498,8 +502,8 @@
           "cards": {
             "0,1": {
               "engine": "basalt",
-              "executable": "C:\\ai\\basalt-ada060\\bin\\basalt.exe",
-              "working_dir": "C:\\ai\\basalt-ada060",
+              "executable": "C:\\ai\\basalt-main\\bin\\basalt.exe",
+              "working_dir": "C:\\ai\\basalt-main",
               "path_prepend": [
                 "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin\\x64",
                 "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin"
@@ -513,24 +517,20 @@
                   "1": 10
                 }
               },
-              "env": {
-                "BASALT_ENGRAM_FILE": "D:\\ai\\models\\basalt-ds41-win\\DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
-                "BASALT_ENGRAM_OFFSET": "416"
+              "fixed": {
+                "gpu-mode": "peer"
               },
               "thinking_levels": [
                 "low",
                 "high",
                 "max"
               ],
-              "thinking_default": "high",
-              "fixed": {
-                "gpu-mode": "peer"
-              }
+              "thinking_default": "high"
             },
             "0": {
               "engine": "basalt",
-              "executable": "C:\\ai\\basalt-v0.6.0\\bin\\basalt.exe",
-              "working_dir": "C:\\ai\\basalt-v0.6.0",
+              "executable": "C:\\ai\\basalt-main\\bin\\basalt.exe",
+              "working_dir": "C:\\ai\\basalt-main",
               "path_prepend": [
                 "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin\\x64",
                 "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin"
@@ -543,10 +543,6 @@
                   "0": 24
                 }
               },
-              "env": {
-                "BASALT_ENGRAM_FILE": "D:\\ai\\models\\basalt-ds41-win\\DeepSeek-V4.1-Flash-Engram-IQ4_NL.gguf",
-                "BASALT_ENGRAM_OFFSET": "416"
-              },
               "thinking_levels": [
                 "low",
                 "high",
@@ -554,6 +550,10 @@
               ],
               "thinking_default": "high"
             }
+          },
+          "card_notes": {
+            "0,1": "On both cards (Basalt 0.6.2, 80 GiB of RAM for the overflow): about 55 tok/s in chat, 125 for structured output, 55 for prose; 64K-token prompts read at about 2,770 tok/s. Several chats at once share about 55 tok/s between them. Fills the 4080. Rarely, the engine stalls on the first request after a start and restarts itself.",
+            "0": "On the RTX 5090 alone (Basalt 0.6.2): about 40 tok/s in chat, 105 for structured output, 40 for prose with 80 GiB of RAM (90 GiB: 43, 110, 44). Leaves the 4080 free for other models."
           }
         }
       },
@@ -606,12 +606,12 @@
           "note": "Reported by DeepSeek for the original V4.1 Flash at max reasoning effort (pass@1); the 1017 card lists none. OpenRouter measured 90.1 for 1017 through real endpoints. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 31.82,
           "estimated": true,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-29",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19, DeepSeek V4.1 Flash 1017 (the original scores 19.70). DeepSeek reports 42.3 for 1017 with Claude Code. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19, DeepSeek V4.1 Flash 1017 (the original scores 19.70). DeepSeek reports 42.3 for 1017 with Claude Code. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -626,7 +626,7 @@
     "flash_next": {
       "kind": "llm",
       "name": "Qwen3.8 Flash-Next",
-      "description": "A fast general model with picture reading. Uses both cards, or the RTX 5090 alone with more of it in RAM: 243-272 tok/s on the 5090 alone.",
+      "description": "A fast general model with picture reading. Runs on the RTX 5090 alone (about 280-300 tok/s in chat, 600 for structured output), on both cards (slower), or on the RTX 4080 alone (63-78 tok/s, most of it in RAM).",
       "workload": "text",
       "port": 8162,
       "ready_timeout_seconds": 1500,
@@ -722,7 +722,32 @@
                 "xhigh"
               ],
               "thinking_default": "xhigh"
+            },
+            "1": {
+              "engine": "strata",
+              "env": {
+                "STRATA_DATA_DIR": "C:\\ai\\strata-0223",
+                "STRATA_COMPONENTS_DIR": "C:\\ai\\strata-0223\\components"
+              },
+              "python": "C:\\ai\\strata-0223\\terminal\\current\\python\\python.exe",
+              "server_dir": "C:\\ai\\strata-0223\\terminal\\current",
+              "engine_config": "C:\\ai\\strata-0223\\flash-next-4080.json",
+              "sampling": {
+                "temperature": 1.0,
+                "top_p": 0.95
+              },
+              "estimate": {
+                "ram_gib": 78,
+                "gpu_min_free_gib": {
+                  "1": 10
+                }
+              }
             }
+          },
+          "card_notes": {
+            "0": "On the RTX 5090 alone: about 286 tok/s in chat, 601 for structured output, 279 for prose.",
+            "0,1": "On both cards: 140-182 tok/s, slower than the 5090 alone.",
+            "1": "On the RTX 4080 alone (Strata, its own settings: 128K context, DFlash2 drafting): 63-78 tok/s, with about 75 GiB of the model locked in RAM. Leaves the RTX 5090 free."
           }
         }
       },
@@ -773,6 +798,14 @@
           "source": "https://benchlm.ai/models/qwen3-8-flash-next",
           "as_of": "2026-11-26",
           "note": "Artificial Analysis harness (Terminus 2, pass@1 over 3 runs), read through BenchLM and not checked on Artificial Analysis itself. Terminal-Bench 2.1 has no official board and sources differ widely: Qwen3.8 27B scores 58.4 on Vals, 73.0 on its card and 79.8 on Artificial Analysis, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
+        },
+        {
+          "metric": "Terminal-Bench 4",
+          "score": 24.2,
+          "estimated": true,
+          "source": "https://artificialanalysis.ai/models/qwen3-8-flash-next",
+          "as_of": "2026-12-05",
+          "note": "Terminal-Bench 4.1 from Artificial Analysis (its own agent harness), used because Vals has not scored this model; 4.1 re-grades the 4.0 runs, so it compares with the Vals 4.0 rows, though harnesses differ. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
         }
       ]
     },
@@ -950,12 +983,12 @@
           "note": "Reported by Thinking Machines on its model card; no effort, tools or sample count stated. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 6.57,
           "estimated": true,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-26",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. Thinking Machines reports 5.6. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. Thinking Machines reports 5.6. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -970,7 +1003,7 @@
     "glm53_flash": {
       "kind": "llm",
       "name": "GLM-5.3 Flash",
-      "description": "Z.ai's multimodal mixture-of-experts model (320B parameters, 18B active), on both cards with part of each layer's experts in RAM: 25-27 tok/s. Thinks before it answers. Needs both cards to itself.",
+      "description": "Z.ai's multimodal mixture-of-experts model (320B parameters, 18B active), with most of each layer's experts in RAM: 28-34 tok/s on the RTX 5090 alone, 25-27 on both cards, 14-16 on the RTX 4080 alone. Thinks before it answers.",
       "workload": "text",
       "port": 8163,
       "ready_timeout_seconds": 900,
@@ -993,12 +1026,12 @@
           "note": "Agentic coding (datacurve/deep-swe), reported by Z.ai on its card. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 37.37,
           "estimated": true,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-29",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19, rank 26. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19, rank 26. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -1020,10 +1053,9 @@
       "presets": {
         "main": {
           "name": "GLM-5.3 Flash (EXL3 2.05 bpw)",
-          "description": "On both cards: about 29 GB on the RTX 5090, 6-7 GB on the RTX 4080 and about 53 GB of experts locked in RAM (195 of each layer's 288 on the processor), leaving the 2 GB the host keeps free on each card. 128K context with the smallest memory precision: a 116K-token prompt is read in about 95 s and the answer still comes at about 23 tok/s. The compact (8-bit) precision fits up to 64K at full speed; above that it slows to about 18 tok/s.",
+          "description": "On the RTX 5090 alone by default: about 27 GB on the card and 58 GiB of experts in RAM (214 of each layer's 288 on the processor), 128K context with the smallest memory precision. Measured on both cards: a 116K-token prompt read in about 95 s, the answer then at about 23 tok/s; the compact (8-bit) precision fits up to 64K at full speed and slows to about 18 tok/s above that.",
           "gpus": [
-            0,
-            1
+            0
           ],
           "allowed_gpus": [
             0,
@@ -1044,8 +1076,7 @@
           "estimate": {
             "ram_gib": 62,
             "gpu_min_free_gib": {
-              "0": 29.3,
-              "1": 7
+              "0": 29.3
             }
           },
           "cards": {
@@ -1080,10 +1111,202 @@
                   "1": 7
                 }
               }
+            },
+            "1": {
+              "engine": "tabbyapi",
+              "python": "C:\\ai\\envs\\exllamav3-worker\\Scripts\\python.exe",
+              "server_dir": "C:\\ai\\tabbyapi",
+              "model_dir": "D:\\ai\\models\\glm-5.3-flash-exl3",
+              "model_name": "2.05bpw",
+              "model_options": {
+                "gpu_split": [
+                  11.5
+                ],
+                "cpu_moe_split_experts": 276
+              },
+              "sampling": {
+                "temperature": 1.0,
+                "top_p": 0.95
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "max"
+              ],
+              "thinking_default": "high",
+              "thinking_off": false,
+              "estimate": {
+                "ram_gib": 78,
+                "gpu_min_free_gib": {
+                  "1": 11.5
+                }
+              }
+            },
+            "0": {
+              "engine": "tabbyapi",
+              "python": "C:\\ai\\envs\\exllamav3-worker\\Scripts\\python.exe",
+              "server_dir": "C:\\ai\\tabbyapi",
+              "model_dir": "D:\\ai\\models\\glm-5.3-flash-exl3",
+              "model_name": "2.05bpw",
+              "model_options": {
+                "gpu_split": [
+                  29
+                ],
+                "cpu_moe_split_experts": 214
+              },
+              "sampling": {
+                "temperature": 1.0,
+                "top_p": 0.95
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "max"
+              ],
+              "thinking_default": "high",
+              "thinking_off": false,
+              "estimate": {
+                "ram_gib": 62,
+                "gpu_min_free_gib": {
+                  "0": 29.3
+                }
+              }
             }
+          },
+          "card_notes": {
+            "0": "On the RTX 5090 alone: 28-34 tok/s, the fastest, with 74 of each layer's 288 experts on the card (27 GB) and the rest in RAM (about 58 GiB).",
+            "0,1": "On both cards: 25-27 tok/s, slower than the 5090 alone, with about 53 GB of experts in RAM (195 of each layer's 288).",
+            "1": "On the RTX 4080 alone: 14-16 tok/s, with 276 of each layer's 288 experts in RAM (about 71 GiB) and 11 GiB on the card. Leaves the RTX 5090 free."
           }
         }
       }
+    },
+    "qwen4_35b_a3b": {
+      "kind": "llm",
+      "name": "Qwen4 35B-A3B",
+      "description": "Qwen4 35B-A3B, Qwen's official release (not abliterated), as Basalt's NVFP4 build. A small, very fast mixture-of-experts model (3B active) with picture and video reading. Runs on the RTX 5090 alone: about 420-480 tok/s in chat, 1,000 for structured output. Leaves the RTX 4080 free.",
+      "workload": "text",
+      "port": 8164,
+      "ready_timeout_seconds": 900,
+      "stop_timeout_seconds": 30,
+      "default_preset": "main",
+      "presets": {
+        "main": {
+          "name": "Qwen4 35B-A3B (NVFP4)",
+          "gpus": [
+            0
+          ],
+          "allowed_gpus": [
+            0
+          ],
+          "kv_options": [
+            "int8",
+            "fp16"
+          ],
+          "vision_options": [
+            "card",
+            "off"
+          ],
+          "settings": {
+            "max_context": 262144,
+            "kv": "int8",
+            "vram_reserve_mib": 700,
+            "ram_reserve_mib": 2048,
+            "vision": "card"
+          },
+          "estimate": {
+            "ram_gib": 8,
+            "gpu_min_free_gib": {
+              "0": 26
+            }
+          },
+          "cards": {
+            "0": {
+              "engine": "basalt",
+              "executable": "C:\\ai\\basalt-main\\bin\\basalt.exe",
+              "working_dir": "C:\\ai\\basalt-main",
+              "path_prepend": [
+                "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin\\x64",
+                "C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v13.1\\bin"
+              ],
+              "alias": "Qwen4-35B-A3B NVFP4",
+              "model_path": "D:\\ai\\models\\qwen4-35b-a3b-win\\Qwen4-35B-A3B-NVFP4.basalt",
+              "estimate": {
+                "ram_gib": 8,
+                "gpu_min_free_gib": {
+                  "0": 26
+                }
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "xhigh"
+              ],
+              "thinking_default": "high"
+            }
+          },
+          "card_notes": {
+            "0": "On the RTX 5090 alone (Basalt, DFlash 2 drafter): about 417 tok/s in chat, 1,035 for structured output, 377 for prose; 16K-token prompts read at about 16,000 tok/s. Uses about 23 GB of the card; the rest of the pack (an n-gram table) is read from the SSD."
+          }
+        }
+      },
+      "license": {
+        "use": "work",
+        "weights": "Apache-2.0",
+        "code": "Basalt: MIT",
+        "note": "Qwen's official weights under Apache-2.0, converted to NVFP4 by Basalt's author (jesdga/Qwen4-35B-A3B-Basalt); the DFlash 2 drafter is RadixArk's (Apache-2.0). Not an official Qwen release of this file.",
+        "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+      },
+      "quality": {
+        "metric": "Intelligence Index v5 (Artificial Analysis)",
+        "score": 25,
+        "estimated": true,
+        "source": "https://artificialanalysis.ai/models/qwen4-35b-a3b",
+        "as_of": "2026-12-05",
+        "note": "ESTIMATE for the build run here: Artificial Analysis scores the full-precision hosted model at its xhigh reasoning effort (index v5.0.2). Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
+      },
+      "rankings": [
+        {
+          "metric": "DeepSWE v1.1",
+          "score": 61.8,
+          "estimated": true,
+          "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+          "as_of": "2026-12-05",
+          "note": "Agentic coding, reported by Qwen on its model card (mini-swe-agent harness per LLM Stats). Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
+        },
+        {
+          "metric": "LiveBench coding (release 2026-11-06)",
+          "score": 77.8,
+          "estimated": true,
+          "source": "https://livebench.ai/data/20261106/table.csv",
+          "as_of": "2026-12-05",
+          "note": "LiveBench's own measurement. The release predates Qwen4-35B-A3B's public release (2026-12-04), so it was likely run on pre-release access. Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
+        },
+        {
+          "metric": "GPQA Diamond",
+          "score": 86.9,
+          "estimated": true,
+          "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+          "as_of": "2026-12-05",
+          "note": "Reported by Qwen on its model card as \"GPQA\"; BenchLM lists the same 86.9 as GPQA-Diamond. No sample count or effort stated. Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
+        },
+        {
+          "metric": "Terminal-Bench 2.1 (mixed sources)",
+          "score": 67.42,
+          "estimated": true,
+          "source": "https://huggingface.co/RadixArk/Qwen4-35B-A3B-NVFP4",
+          "as_of": "2026-12-05",
+          "note": "Measured by RadixArk on its own NVFP4 checkpoint (89 tasks, mini-swe-agent 2.4.6, pass@1, reasoning high), not on the BF16 model or the Basalt build run here; no BF16 reference was published. Terminal-Bench 2.1 has no official board and sources differ widely, so compare with other models' rows cautiously."
+        },
+        {
+          "metric": "Terminal-Bench 4",
+          "score": 21.2,
+          "estimated": true,
+          "source": "https://artificialanalysis.ai/models/qwen4-35b-a3b",
+          "as_of": "2026-12-05",
+          "note": "Terminal-Bench 4.1 from Artificial Analysis (its own agent harness), used because Vals has not scored this model; 4.1 re-grades the 4.0 runs, so it compares with the Vals 4.0 rows, though harnesses differ. At xhigh reasoning effort; also cited on Qwen's model card. Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
+        }
+      ]
     },
     "fish_drama3": {
       "kind": "fish_drama3",
@@ -2365,6 +2588,52 @@
           }
         }
       }
+    },
+    "unlimited_svg": {
+      "kind": "unlimited_svg",
+      "name": "Unlimited-SVG",
+      "workload": "image",
+      "description": "Baidu's Unlimited-SVG: redraws a picture as an editable SVG (shapes, colours and real text), built on DeepSeek-OCR with about 0.5B active parameters. Runs in WSL on vLLM. A diagram takes about a second; a photo, redrawn as flat vector art, 30 s on the RTX 5090 or 55 s on the RTX 4080.",
+      "python": "C:\\Projects\\generationstation\\backend\\.venv\\Scripts\\python.exe",
+      "worker_script": "unlimited_svg_wsl_worker.py",
+      "output_dir": "D:\\ai\\outputs\\unlimited-svg",
+      "port": 8270,
+      "ready_timeout_seconds": 960,
+      "stop_timeout_seconds": 60,
+      "default_preset": "bf16",
+      "license": {
+        "use": "work",
+        "weights": "MIT",
+        "code": "vLLM: Apache-2.0",
+        "note": "MIT licence on the weights and code (LICENSE in baidu/Unlimited-SVG): use, modify and redistribute freely, keeping the notice.",
+        "url": "https://huggingface.co/baidu/Unlimited-SVG"
+      },
+      "presets": {
+        "bf16": {
+          "name": "Unlimited-SVG (BF16, vLLM in WSL)",
+          "description": "Baidu's weights as published, on vLLM 0.33 in WSL with a 9.6 GiB budget on the card.",
+          "gpus": [
+            1
+          ],
+          "allowed_gpus": [
+            0,
+            1
+          ],
+          "options": {
+            "distro": "Ubuntu",
+            "server_dir": "~/ai/unlimited-svg",
+            "model_path": "/mnt/d/ai/models/unlimited-svg",
+            "gpu_gib": 9.6
+          },
+          "estimate": {
+            "ram_gib": 8,
+            "gpu_min_free_gib": {
+              "0": 10.5,
+              "1": 11
+            }
+          }
+        }
+      }
     }
   },
   "references": [
@@ -2421,12 +2690,12 @@
           "note": "Measured by OpenRouter through real provider endpoints, which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 36.36,
           "estimated": false,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-26",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
         }
       ]
     },
@@ -2483,12 +2752,12 @@
           "note": "Measured by OpenRouter through real provider endpoints, which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 64.14,
           "estimated": false,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-26",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -2553,12 +2822,12 @@
           "note": "Measured by OpenRouter through real provider endpoints, which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 65.15,
           "estimated": false,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-26",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -2607,12 +2876,12 @@
           "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 53.53,
           "estimated": false,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-29",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -2653,12 +2922,12 @@
           "note": "Measured by OpenRouter through real provider endpoints (last run 2026-11-20), which scores lower than model-card figures for the same model (Qwen3.8 27B: 82.2 there against 89.2 on its card), so compare with the local bars loosely. A hosted model that is not run here."
         },
         {
-          "metric": "Terminal-Bench 4.0 (Vals, mini-swe-agent)",
+          "metric": "Terminal-Bench 4",
           "score": 23.23,
           "estimated": false,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
           "as_of": "2026-11-29",
-          "note": "Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
+          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19. A hosted model that is not run here."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",

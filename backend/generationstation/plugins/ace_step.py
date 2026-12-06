@@ -3,7 +3,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from .base import InputSpec, ModeSpec, TimingSpec
+from .base import READABLE_AUDIO, InputSpec, ModeSpec, TimingSpec
 from .music import MusicInfo
 from .worker import WorkerPlugin, WorkerPreset, WorkerRuntime
 
@@ -37,7 +37,7 @@ SIGNATURE = InputSpec(label="Time signature", kind="choice", options=("auto", "2
                       help="Beats per bar. Auto lets the model choose.", advanced=True)
 SEED = InputSpec(label="Seed", kind="seed", minimum=0, maximum=2**31 - 1, advanced=True,
                  help="Reuse a seed to get the same song again. Leave empty for a new one.")
-SOURCE = InputSpec(label="Song", kind="files", accept=("audio",), max_count=1, required=True,
+SOURCE = InputSpec(label="Song", kind="files", accept=("audio",), formats=READABLE_AUDIO, max_count=1, required=True,
                    help="The song to start from: one you made here (use its Use as source button) or a file from your computer. Its length is kept.")
 
 

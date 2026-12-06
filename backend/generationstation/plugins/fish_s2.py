@@ -3,7 +3,7 @@ from typing import ClassVar, Literal
 
 from pydantic import Field
 
-from .base import InputSpec, ModeSpec, TimingSpec
+from .base import READABLE_AUDIO, InputSpec, ModeSpec, TimingSpec
 from .speech import Cues, Direction, SpeechInfo
 from .worker import WorkerPlugin, WorkerPreset, WorkerRuntime
 
@@ -56,7 +56,7 @@ class FishS2Plugin(WorkerPlugin):
                     help="The words to speak. Put a cue in square brackets where it should happen, in plain words: "
                          "[whisper], [laughing], [pause], [excited], [sad]. Any short description works."),
                 "sample": InputSpec(
-                    label="Voice sample", kind="files", accept=("audio",), max_count=1,
+                    label="Voice sample", kind="files", accept=("audio",), formats=READABLE_AUDIO, max_count=1,
                     help="Optional: 5-15 seconds of one person speaking clearly, without music."),
                 "sample_text": InputSpec(
                     label="What the sample says", kind="text", max_length=1000,

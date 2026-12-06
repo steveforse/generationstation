@@ -699,7 +699,8 @@ class ChatManager:
             if plugin.image:
                 info = plugin.image
                 lines.append("  - Picture tabs are used from the **Images** page, shared by every picture model. " + info.guidance)
-                modes = [item for item in modes if (item[0] or "") not in info.roles]
+                if not info.traces:  # a tracing model's fields are listed below: it has no description to carry over
+                    modes = [item for item in modes if (item[0] or "") not in info.roles]
             for key, mode in modes:
                 specs = mode.inputs if mode else plugin.inputs
                 fields = [spec.label for spec in specs.values() if not spec.advanced and spec.kind not in {"crop", "seed"}]
@@ -753,7 +754,7 @@ class ChatManager:
             if plugin.video:  # every clip tab is reached through the one make_video tool
                 filming.append((model_id, runtime, plugin))
                 modes = [item for item in modes if (item[0] or "") not in plugin.video.roles]
-            if plugin.image:  # its picture tabs are reached through the one make_image tool; any other tab keeps its own tool
+            if plugin.image and not plugin.image.traces:  # its picture tabs are reached through the one make_image tool; any other tab keeps its own tool
                 picturing.append((model_id, runtime, plugin))
                 modes = [item for item in modes if (item[0] or "") not in plugin.image.roles]
             for mode, label, help_text, specs in modes:
@@ -934,6 +935,8 @@ class ChatManager:
         kind = kind_of(output["name"])[0] if output else None
         if kind not in spec.accept:
             raise ValueError(f"{spec.label} takes {' or '.join(spec.accept)}, and {ref} is a {WORDS.get(kind, 'file')}.")
+        if spec.formats and Path(output["name"]).suffix.lower() not in spec.formats:
+            raise ValueError(f"{spec.label} takes only {', '.join(spec.formats)} files, and {ref} is {Path(output['name']).suffix}.")
         path, _ = self.generation.output_path(job["id"], output["name"])
 
         def chunks():

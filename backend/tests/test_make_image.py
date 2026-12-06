@@ -71,3 +71,16 @@ def test_the_chat_offers_one_image_tool_and_keeps_the_video_tabs_of_h3(tmp_path)
     result = chat._call({"name": "make_image", "arguments": json.dumps({"prompt": "A fox", "shape": "wide"})}, handlers)
     assert result["text"].startswith("Started job") and result["job"]["model_id"] == "qwen_image"
     assert "Picture tabs are used from the **Images** page" in chat._model_guide()
+
+
+def test_a_model_that_traces_pictures_keeps_its_own_tool_and_stays_out_of_make_image(tmp_path):
+    store = Store()
+    store.states = {model_id: {"state": "ready"} for model_id in ("qwen_image", "unlimited_svg")}
+    chat = ChatManager(store, WINDOWS, Generation(store, tmp_path / "jobs"), UploadStore(tmp_path))
+    tools, _ = chat._tools()
+    by_name = {tool["function"]["name"]: tool for tool in tools}
+    assert "make_unlimited_svg" in by_name and "picture" in by_name["make_unlimited_svg"]["function"]["parameters"]["properties"]
+    assert "unlimited_svg" not in by_name["make_image"]["function"]["description"]
+    store.states = {"unlimited_svg": {"state": "ready"}}  # alone, there is nothing to draw from words
+    names = [tool["function"]["name"] for tool in chat._tools()[0]]
+    assert "make_image" not in names and "make_unlimited_svg" in names

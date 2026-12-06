@@ -3,6 +3,7 @@ from .ace_step import AceStepPlugin
 from .basalt import BasaltPlugin
 from .base import RuntimePlugin
 from .breeze_tts import BreezeTTSPlugin
+from .unlimited_svg import UnlimitedSVGPlugin
 from .decide import DecidePlugin
 from .fastmetal_video import FastMetalVideoPlugin
 from .fish_drama3 import FishDrama3Plugin
@@ -43,6 +44,7 @@ _PLUGINS: dict[str, RuntimePlugin] = {plugin.kind: plugin for plugin in (
     MeetingNotesPlugin(),
     Qwen3AsrPlugin(),
     WhisperPlugin(),
+    UnlimitedSVGPlugin(),
     ParakeetPlugin(),
 )}
 

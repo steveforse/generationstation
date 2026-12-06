@@ -310,6 +310,11 @@ function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initia
           onChange={(update) => setFiles((current) => ({ ...current, [field.key]: update(current[field.key] ?? []) }))} />{framing(field)}</>
         : field.kind === 'textarea' ? <textarea id={id} className="text-input generate-textarea" rows={10} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? undefined} value={value} onChange={(event) => set(event.target.value)} />
         : field.kind === 'column' && headers.length ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{headers.map((name) => <option key={name} value={name}>{name}</option>)}</select>
+        : field.kind === 'int' && field.slider && field.minimum !== null && field.maximum !== null ? <div className="slider-field">
+          <input id={id} type="range" min={field.minimum} max={field.maximum} step={field.step ?? 1} value={value || String(field.default ?? field.minimum)}
+            onChange={(event) => set(event.target.value)} />
+          <output htmlFor={id}>{field.scale ? (Number(value || field.default || 0) / field.scale).toFixed(2) : Number(value || field.default || 0).toLocaleString()}</output>
+        </div>
         : field.kind === 'choice' ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{field.options.map((option) => <option key={option} value={option}>{optionLabel(option, field.option_labels)}</option>)}
           {field.extra_options && (hostedChoices ?? []).map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select>
           : <input id={id} className="text-input" type={field.kind === 'text' || field.kind === 'column' ? 'text' : 'number'} step={field.kind === 'text' || field.kind === 'column' ? undefined : 1} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? (field.kind === 'seed' ? 'Random' : undefined)} value={value} onChange={(event) => set(event.target.value)} />}

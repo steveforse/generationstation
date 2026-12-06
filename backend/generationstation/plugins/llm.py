@@ -41,8 +41,9 @@ class CardSetup(BaseModel):
     # TabbyAPI: keys written to its config's `model` section as they are (gpu_split, cpu_moe_split_experts, chunk_size, ...);
     # `server_dir` is TabbyAPI's folder, `python` the ExLlamaV3 environment's, `model_name` the build's folder in `model_dir`.
     model_options: dict[str, str | int | float | bool | list[float]] = Field(default_factory=dict)
-    # Strata on a Mac: the run config Strata's own `./setup.sh` wrote (its engine, model files and flags). Only the
-    # port and the log path are replaced; `server_dir` is Strata's `terminal` folder.
+    # Strata from a run config Strata itself wrote (`./setup.sh` on a Mac, `strata launch` on Windows: its engine, model
+    # files, drafter and flags). Only the port and the log path are replaced (and on Windows the card); `server_dir` is
+    # Strata's `terminal` folder. The app's context and memory settings do not apply to such a card.
     engine_config: str | None = None
     # Strata (and mlx: the environment's python)
     python: str | None = None
@@ -71,6 +72,8 @@ class CardSetup(BaseModel):
                 "omlx": ("executable", "model_dir"), "strata_mac": ("python", "server_dir", "engine_config"),
                 "strata": ("python", "server_dir", "component", "pack", "tokenizer", "arch", "model_name"),
                 "tabbyapi": ("python", "server_dir", "model_dir", "model_name")}[self.engine]
+        if self.engine == "strata" and self.engine_config:
+            need = ("python", "server_dir", "engine_config")
         missing = [name for name in need if not getattr(self, name)]
         if missing:
             raise ValueError(f"{self.engine} card setup needs {', '.join(missing)}.")
@@ -227,13 +230,16 @@ class LLMPlugin(RuntimePlugin):
             argv = [setup.executable, "serve", "--model-dir", setup.model_dir, "--host", runtime.host,
                     "--port", str(runtime.port), "--base-path", data]
             return LaunchSpec(argv=argv, env=env, cwd=setup.working_dir, files={})
-        if setup.engine == "strata_mac":
+        if setup.engine == "strata_mac" or (setup.engine == "strata" and setup.engine_config):
             config = json.loads(Path(setup.engine_config).read_text(encoding="utf-8"))
             config.update({"port": runtime.port, "log": str(Path(launch_dir) / "engine.log"), "open_browser": False})
             path = Path(launch_dir) / "strata-config.json"
             argv = [setup.python, str(Path(setup.server_dir) / "serve" / "server.py"), "--engine", "strata",
                     "--config", str(path), "--port", str(runtime.port), "--host", runtime.host,
                     "--parallel", "1", "--no-api-key"]
+            if setup.engine == "strata":
+                config["gpu"] = card_indices(card_key(gpus))[0]
+                argv += ["--gpu", card_key(gpus)]
             return LaunchSpec(argv=argv, env=env, cwd=setup.server_dir,
                               files={"strata-config.json": json.dumps(config, indent=2)})
         if setup.engine == "tabbyapi":

@@ -44,11 +44,17 @@ class SettingSpec(BaseModel):
     advanced: bool = False
 
 
+# Audio a model's own reader opens without ffmpeg (libsndfile): no .m4a, whose AAC sound needs ffmpeg, which the
+# Windows desktop's model environments do not have (2026-11-30: soundfile, librosa and torchaudio all refused it).
+READABLE_AUDIO = (".wav", ".mp3", ".flac", ".ogg")
+
+
 class InputSpec(BaseModel):
     """One field of a generation form (what the person types to make a song, image, ...).
 
     A "files" field takes uploads: `accept` names the kinds ("image", "video", "audio", "transcript", or "spreadsheet" for
-    a .csv or .tsv file) and `max_count` how many. Its value is a list of upload IDs; the worker receives the files' paths.
+    a .csv or .tsv file) and `max_count` how many; `formats`, when set, limits them to those file endings (".wav", ...).
+    Its value is a list of upload IDs; the worker receives the files' paths.
     A "crop" field is the framing of the picture in the files field `target`, chosen on a preview when the
     shape (`shape_field`, whose options carry their proportions such as "16:9") differs from the picture's:
     "x,y,w,h" as fractions of the picture.
@@ -70,7 +76,13 @@ class InputSpec(BaseModel):
     help: str
     advanced: bool = False
     accept: tuple[Literal["image", "video", "audio", "transcript", "spreadsheet"], ...] = ()
+    formats: tuple[str, ...] = ()
     max_count: int | None = Field(default=None, ge=1, le=12)
+    # An "int" field drawn as a slider between minimum and maximum (both needed) in steps of `step`; its value is shown divided
+    # by `scale` (a temperature kept as 0-100 shows as 0.00-1.00).
+    slider: bool = False
+    step: int | None = Field(default=None, ge=1)
+    scale: int | None = Field(default=None, ge=1)
     target: str | None = None
     # A "column" field names one column of the spreadsheet in the files field `source`: the browser fills a menu from the
     # file's header line. The server takes it as text (the worker checks it against the real header).
