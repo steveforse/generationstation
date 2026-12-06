@@ -96,3 +96,21 @@ def test_the_chat_uses_a_programs_tools_and_sees_its_screenshot(setup):
         assert any(part.get("type") == "image_url" for part in second[-1]["content"])
     finally:
         manager.close()
+
+
+def test_a_model_that_cannot_read_pictures_is_told_a_picture_came_back(setup):
+    store, cat, generation, uploads = setup
+    store.launches = {"basalt": {"launch": {"preset": "fn", "settings": {"vision": "off"}, "gpus": [0]}}}
+    manager, _ = servers(saved={"blender": True})
+    manager.ensure(wait=30)
+    try:
+        call = {"index": 0, "id": "call_1", "function": {"name": "blender__look", "arguments": "{}"}}
+        server = Server([({"tool_calls": [call]}, "tool_calls")], [({"content": "I cannot see it."}, "stop")])
+        chat = ChatManager(store, cat, generation, uploads, opener=server, mcp=manager)
+        conversation = chat.create()
+        follow(chat.start(conversation["id"], "What does Blender show?", []), timeout=30)
+        second = server.requests[1]["messages"]
+        assert second[-1]["role"] == "tool" and "which you cannot see" in second[-1]["content"]
+        assert not any(isinstance(m["content"], list) and any(p.get("type") == "image_url" for p in m["content"]) for m in second)
+    finally:
+        manager.close()

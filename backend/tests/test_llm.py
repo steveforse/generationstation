@@ -336,3 +336,16 @@ def test_a_tabbyapi_card_setup_must_name_its_server_and_build():
             "kind": "llm", "name": "GLM", "workload": "text", "port": 8163, "default_preset": "main",
             "presets": {"main": {"name": "GLM", "gpus": [0], "settings": {}, "estimate": {"ram_gib": 1, "gpu_min_free_gib": {}},
                                  "cards": {"0": {"engine": "tabbyapi", "estimate": {"ram_gib": 1, "gpu_min_free_gib": {}}}}}}}}})
+
+
+def test_a_card_run_from_stratas_own_config_reads_pictures_only_if_that_file_loads_the_reader(tmp_path):
+    _, preset = setup()
+    values, gpus = resolve_settings(LLM, preset, {"vision": "card"}, [1])
+    assert LLM.reads_pictures(preset, values, gpus) is True
+    assert LLM.reads_pictures(preset, {**values, "vision": "off"}, gpus) is False
+    blind, seeing = tmp_path / "blind.json", tmp_path / "seeing.json"
+    blind.write_text(json.dumps({"exe": "component:strata-engine", "args": ["--native", "m.gguf"]}))
+    seeing.write_text(json.dumps({"exe": "component:strata-engine", "args": ["--native", "m.gguf", "--vision", "v.gguf"]}))
+    for path, expected in ((blind, False), (seeing, True)):
+        preset.cards["1"] = preset.cards["1"].model_copy(update={"engine_config": str(path)})
+        assert LLM.reads_pictures(preset, values, gpus) is expected

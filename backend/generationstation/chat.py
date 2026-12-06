@@ -470,8 +470,15 @@ class ChatManager:
     def _vision(self, conversation):
         if self._hosted(conversation["model_id"]):
             return True  # Claude reads pictures
-        launch = (self.store.latest_launches().get(conversation["model_id"]) or {}).get("launch") or {}
-        return (launch.get("settings") or {}).get("vision") not in (None, "off")
+        model_id = conversation["model_id"]
+        launch = (self.store.latest_launches().get(model_id) or {}).get("launch") or {}
+        settings = launch.get("settings") or {}
+        runtime = self.catalog.runtimes.get(model_id)
+        reads = getattr(self.catalog.plugin(model_id), "reads_pictures", None) if runtime else None
+        preset = runtime.presets.get(launch.get("preset")) if runtime and reads else None
+        if preset is not None and launch.get("gpus"):
+            return reads(preset, settings, launch["gpus"])
+        return settings.get("vision") not in (None, "off")
 
     def _runtime_of(self, model_id):
         """A local model, or a hosted transcription or speech one."""
@@ -655,7 +662,10 @@ class ChatManager:
                                              for c in row["tool_calls"]]
                 messages.append(message)
             elif row["role"] == "tool":
-                messages.append({"role": "tool", "tool_call_id": row["tool_call_id"], "content": self._tool_now(row)})
+                content = self._tool_now(row)
+                if not vision and any(item.get("file_id") for item in row.get("attachments") or []):
+                    content += "\n[It gave back a picture, which you cannot see: picture reading is off. Do not describe the picture; say what you know from text.]"
+                messages.append({"role": "tool", "tool_call_id": row["tool_call_id"], "content": content})
                 if row.get("job_id"):
                     job = job_of(row["job_id"])
                     output = main_output(job) if job and job["status"] == "done" else None

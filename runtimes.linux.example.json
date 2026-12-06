@@ -3552,7 +3552,6 @@
         "BLENDER_MCP_SAFE_MODE": "1"
       },
       "tools": [
-        "get_addon_status",
         "get_scene_info",
         "execute_blender_code",
         "look"

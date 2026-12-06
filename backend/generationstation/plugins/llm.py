@@ -204,6 +204,18 @@ class LLMPlugin(RuntimePlugin):
             ram += 1  # the picture reader's pinned RAM
         return ram, {i: setup.estimate.gpu_min_free_gib[i] for i in gpus if i in setup.estimate.gpu_min_free_gib}
 
+    def reads_pictures(self, preset, values, gpus) -> bool:
+        """Whether the model can be sent pictures as it was started. A card run from Strata's own run config reads them
+        only if that file loads the picture reader, whatever the "Read pictures" setting says."""
+        setup = preset.cards.get(card_key(gpus))
+        if setup is not None and setup.engine_config:
+            try:
+                config = json.loads(Path(setup.engine_config).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return False
+            return bool(config.get("vision")) or "--vision" in (config.get("args") or [])
+        return values.get("vision") not in (None, "off")
+
     def chat_sampling(self, preset, gpus) -> dict:
         setup = preset.cards.get(card_key(gpus))
         return dict(setup.sampling) if setup else {}
