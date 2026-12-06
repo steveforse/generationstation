@@ -336,3 +336,49 @@ against BF16.
   Analysis' 4.1 (which re-grades the same runs with stricter checks, within about 3 points); each score's note says
   which. New Artificial Analysis 4.1 scores: Flash-Next 24.2, Qwen4 35B-A3B 21.2. The Mac file
   (`runtimes.mac.example.json`) still uses the old metric name.
+
+# The desktop on Linux (Kubuntu 26.04, from 2026-12-05)
+
+The desktop moved from Windows 11 to Kubuntu on 2026-12-05; every environment was rebuilt (`docs/setup-linux.md`) and all 28 catalog entries were started and checked through the app the same day, with a fresh database. The sections above are the Windows measurements; where the Linux figures differ they are here.
+
+## Code changes for Linux
+
+- The workers that started a Linux step with `wsl.exe` go through `workers/linux_step.py`: `wsl.exe -d <distro> -- ...` on Windows, the command itself on Linux, with every card visible in `nvidia-smi` order as WSL saw them (the steps pick their card with their own `CUDA_VISIBLE_DEVICES`). Renamed to match: `*_wsl_worker.py` to `*_linux_worker.py`, `h2o_wsl.py` (engine `h2o_wsl`) to `h2o_linux.py` (`h2o_linux`), `wsl_bin` to `linux_bin`, `wsl_path` to `linux_path`, and Drama 3's `wsl_gpus` option to `linux_gpus`. Log lines say "in WSL" only on Windows; the servers' output is prefixed `[server]`.
+- `PATH` prepends use `os.pathsep` (they were joined with `;`). The setting "RAM left for Windows" is now "RAM left for the system".
+
+## Measured through the app (2026-12-05)
+
+| Model | Card | Linux | Windows |
+|---|---|---|---|
+| Qwen4 35B-A3B (Basalt 0.7.0) | 5090 | ready in 35 s; 365-635 tok/s; holds about 31 GiB of RAM (the Windows estimate was 8 GiB; raised to 32) | — |
+| Flash-Next (Basalt) | 5090 | 266-373 tok/s | about 286 in chat |
+| Flash-Next (Basalt, peer) | both | 258-296 tok/s | 140-182 |
+| Flash-Next (Strata 0.2.23) | 4080 | 64-93 tok/s | 63-78 |
+| DeepSeek V4.1 Flash (Basalt) | both / 5090 | 35-60 / 26-52 tok/s | — |
+| Inkling 2 Mini Unbound v3 (Basalt) | 5090 | 327-426 tok/s | about 300 |
+| Inkling 2 Mini (Strata 0.2.23, DFlash 2) | 4080 | 90-95 tok/s | 87-101 |
+| GLM-5.3 Flash (TabbyAPI, ExLlamaV3 1.6.7) | 5090 | 29-37 tok/s warm; 27.2 GiB on the card | 28-34 |
+| MiniMax H3 | 5090 | 540p in 58 s; 1080p with FlashVSR in 76 s | 1080p 106 s |
+| Z-Image Turbo / Qwen Image turbo / MOSS-Image | 5090 | 19 / 24 / 58 s a picture | — |
+| MiniMax Music 3 / ACE-Step 1.5 | 5090 | 30 s of song in 32 / 18 s | — |
+| Wan 2.2 / LTX-2.5 | 5090 | 3 s in 193 s / 4 s with sound in 45 s | — |
+| Qwen3-ASR / Whisper / Parakeet | 4080 | 90 s of a real meeting (AMI EN2002a) in 4.4 / 6.9 / 12.2 s | — |
+| Meeting notes, Qwen engine | 4080 | 90 s: 4 speakers found, transcript in 19 s; notes with Flash-Next in 27 s | — |
+| Meeting notes, Nemotron | 5090 | the first start compiled FlashInfer kernels for 15 minutes; then 25 s for the 90 s clip, 4 speakers | — |
+| Drama 3 NVFP4 (SGLang-Omni) | 5090 | 11 s scene in 7.6 s; a cloned voice in 3.4 s; 29.2 GiB on the card | — |
+| S2 Pro / Breeze TTS 2 | 5090 / 4080 | 7 s of speech in 5 s / 7 s in 8 s, word for word | — |
+| H2O-Lightning | 5090 | ready in 87-150 s; 11.8 GiB on the card | — |
+
+Every spoken result was read back with Whisper; the text models answered a counting question correctly.
+
+## What changed and why
+
+- **Drama 3 NVFP4.** On Windows its preprocessing (reference-voice encoding) ran on the CPU; in the SGLang-Omni installed here (52aab78e8) `--preprocessing.gpu null` puts it on the card (3.2 GiB with its CUDA graphs), so the preset now says `--preprocessing.factory.device cpu --preprocessing.factory.reference_encode_dtype float32`. This version also checks that the vocoder has room for one full request (512 frames): 0.11 gave 488, so the vocoder share is 0.12. At the Windows engine share (0.835) it holds 30.0 GiB, more than the 29.4 GiB the host can grant on the empty 5090 (31.4 GiB less the 2 GiB it keeps), so the engine share is 0.81: 29.2 GiB on the card, a cache of 42,532 tokens (61,000 at 0.835), estimate 29.3 GiB. The first take of a scene line is sometimes redone by the worker's speech check.
+- **GLM-5.3 Flash** on the 5090 runs the Windows split (gpu_split 29, 214 of each layer's 288 experts in RAM) and holds 27.2 GiB; its estimate is 28.6 GiB, measured, instead of the Windows 29.3, which needed more than the card can give. 220 experts in RAM gave 16-24 tok/s.
+- **Sunshine** (game streaming) held 0.5 GiB on the 5090 until it was set to the 4080's render node; with it there, both models above were refused. The 4080 now carries the desktop (about 2.4 GiB with KDE, Firefox and Steam) and Sunshine (0.3 GiB), so Drama 3 full quality (11 GiB on the 4080) and H2O on the 4080 (11.5 GiB) fit only with little else open.
+- **Unlimited-SVG** drew a simple diagram exactly (228 tokens, 1 s); a detailed photo ran past the length limit at the photo setting twice. On the 5090 its first start compiled FlashInfer kernels for that card for about 10 minutes (as Nemotron's did) and the first drawing after a reboot took 22 s; after that it starts in 42 s and draws the same diagram in 0.6-0.8 s.
+- **Fish Speech** needs `tensorboard==2.20.0` (2.22 needs protobuf 6, which Fish's pins exclude) and runs without `pyaudio`. **OmniVoice** needs transformers 5.22.2 (5.26 fetches kernels from the Hub and fails offline). **Basalt 0.7.0** renamed `parallel` to `max-running`.
+
+## Strata 0.2.28 tried against 0.2.23 (2026-12-05)
+
+Installed beside 0.2.23 in `~/ai/strata-0228` (engines 0.1.73 for both models; 0.2.23 has 0.1.69 for Flash-Next and 0.1.71 for Inkling) and measured on the 4080, back to back, warm runs: Flash-Next 72.8 / 89.7 / 68.3 tok/s (chat / structured / prose) against 68.5 / 85.9 / 67.3; Inkling with DFlash 2 103.5 / 86.5 / 87.6 against 104.7 / 81.6 / 87.8; the same memory on the card (11.8-12.3 GiB) and the same answers. Within noise apart from Inkling's structured output (6-11 % faster), so the catalog stays on 0.2.23. Moving would change only paths (the run-config format and `serve/server.py` arguments the app uses are unchanged); from 0.2.25 the Inkling engine also keeps conversations on disk (up to 8 GB in `~/.local/state/strata/conversations/`) unless the run config sets `"conversation_cache_gb": 0`. `strata launch` for Inkling on 0.2.28 planned DFlash 2 but wrote `--draft off`; the app's own config loads the drafter. 0.2.28 was left installed in `~/ai/strata-0228`; nothing uses it.

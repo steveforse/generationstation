@@ -1,6 +1,6 @@
 # Open work
 
-What is still open, as of 2026-11-28. Finished work is in the git history and the state of the project is in `docs/context.md`.
+What is still open, as of 2026-12-05. Finished work is in the git history and the state of the project is in `docs/context.md`.
 
 ## Decisions waiting on the owner
 
@@ -11,15 +11,16 @@ What is still open, as of 2026-11-28. Finished work is in the git history and th
 ## Hosted chat models
 
 - A full turn through the app with a tool call, a picture sent and thinking shown (streaming and the assistant were checked live).
-- OpenCode as a source: revisit on the Windows desktop (OpenCode lists a custom provider's models in its own config; it does not discover them).
+- OpenCode as a source: revisit on the desktop (OpenCode lists a custom provider's models in its own config; it does not discover them).
 - Meeting notes and the connect-a-tool snippets still use local models only.
 
-## Windows desktop
+## Desktop (Linux since 2026-12-05)
 
-- The Images, Music, Speech, Video, Transcription and Decision pages and their chat tools are built and checked on the Mac; they are untested on the desktop (H3's picture tabs, YuE2's page, no Windows speech-to-text engine yet).
-- Quality scores for `runtimes.example.json`, which has none.
-- A Windows setup guide, as a separate pull request.
-- Running Inkling on the RTX 4080 at SQ-15 once the monitors move to the motherboard's video (see `docs/context.md`).
+- The OpenCode shim: install the OpenCode CLI on the desktop and sign in (the owner's account), make the shim's `.venv`, then check Start in Host settings and a chat with an OpenCode Free model.
+- The pages and chat tools were checked through the API on the desktop (one job per model, 2026-12-05), not in the browser; a pass through each page by eye is still to do.
+- Quality scores for the desktop catalog (`runtimes.linux.example.json`), which has none.
+- Running Inkling on the RTX 4080 at SQ-15 once the monitors move to the motherboard's video (see `docs/context.md`); that would also give Drama 3 full quality and H2O room on the 4080.
+- Unlimited-SVG on detailed photos ran past the length limit; compare with other settings.
 - Project Maya: its Metal path is experimental and too big for the Mac (73.4 GB), but worth revisiting for the RTX 5090.
 
 ## Models and pages
