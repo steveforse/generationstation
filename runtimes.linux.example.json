@@ -1247,13 +1247,13 @@
             "max_context": 262144,
             "vram_reserve_mib": 700,
             "peer_reserve_mib": 600,
-            "resident_budget_gib": 80,
+            "resident_budget_gib": 96,
             "ram_reserve_mib": 0,
             "conversation_cache_mib": 4096,
             "vision": "off"
           },
           "estimate": {
-            "ram_gib": 16,
+            "ram_gib": 9,
             "gpu_min_free_gib": {
               "0": 24
             }
@@ -1266,7 +1266,7 @@
               "alias": "DeepSeek-V4.1-Flash-1017 GSQ-RCO-IQ2_XXS",
               "model_path": "/mnt/d/ai/models/basalt-ds41-win/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS.basalt",
               "estimate": {
-                "ram_gib": 16,
+                "ram_gib": 9,
                 "gpu_min_free_gib": {
                   "0": 24,
                   "1": 10
@@ -1289,7 +1289,7 @@
               "alias": "DeepSeek-V4.1-Flash-1017 GSQ-RCO-IQ2_XXS",
               "model_path": "/mnt/d/ai/models/basalt-ds41-win/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS.basalt",
               "estimate": {
-                "ram_gib": 16,
+                "ram_gib": 9,
                 "gpu_min_free_gib": {
                   "0": 24
                 }
@@ -1303,8 +1303,8 @@
             }
           },
           "card_notes": {
-            "0,1": "On both cards (Basalt 0.6.2, 80 GiB of RAM for the overflow): about 55 tok/s in chat, 125 for structured output, 55 for prose; 64K-token prompts read at about 2,770 tok/s. Several chats at once share about 55 tok/s between them. Fills the 4080. Rarely, the engine stalls on the first request after a start and restarts itself.",
-            "0": "On the RTX 5090 alone (Basalt 0.6.2): about 40 tok/s in chat, 105 for structured output, 40 for prose with 80 GiB of RAM (90 GiB: 43, 110, 44). Leaves the 4080 free for other models."
+            "0,1": "On both cards (Basalt 0.7.0 on Linux, 96 GiB of RAM for the overflow): about 61 tok/s in chat, 130 for structured output, 61 for prose. Several chats at once share that speed. Fills the 4080. Leaves about 12 GiB of RAM free; 100 GiB is the most that fits beside the desktop.",
+            "0": "On the RTX 5090 alone (Basalt 0.7.0 on Linux): about 38 tok/s in chat, 104 for structured output, 42 for prose with 80 GiB of RAM; 44, 111, 45 with 90 GiB; 49, 112, 49 with 100 GiB. Leaves the 4080 free for other models."
           }
         }
       },

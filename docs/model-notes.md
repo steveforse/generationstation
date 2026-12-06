@@ -354,7 +354,7 @@ The desktop moved from Windows 11 to Kubuntu on 2026-12-05; every environment wa
 | Flash-Next (Basalt) | 5090 | 266-373 tok/s | about 286 in chat |
 | Flash-Next (Basalt, peer) | both | 258-296 tok/s | 140-182 |
 | Flash-Next (Strata 0.2.23) | 4080 | 64-93 tok/s | 63-78 |
-| DeepSeek V4.1 Flash (Basalt) | both / 5090 | 35-60 / 26-52 tok/s | — |
+| DeepSeek V4.1 Flash (Basalt) | both / 5090 | 61 / 130 / 61 tok/s at 96 GiB of RAM; 5090 alone 38 / 104 / 42 at 80 GiB, 49 / 112 / 49 at 100 (chat / structured / prose) | 55 / 125 / 55 at 80 GiB; 40 / 105 / 40 |
 | Inkling 2 Mini Unbound v3 (Basalt) | 5090 | 327-426 tok/s | about 300 |
 | Inkling 2 Mini (Strata 0.2.23, DFlash 2) | 4080 | 90-95 tok/s | 87-101 |
 | GLM-5.3 Flash (TabbyAPI, ExLlamaV3 1.6.7) | 5090 | 29-37 tok/s warm; 27.2 GiB on the card | 28-34 |
@@ -378,6 +378,10 @@ Every spoken result was read back with Whisper; the text models answered a count
 - **Sunshine** (game streaming) held 0.5 GiB on the 5090 until it was set to the 4080's render node; with it there, both models above were refused. The 4080 now carries the desktop (about 2.4 GiB with KDE, Firefox and Steam) and Sunshine (0.3 GiB), so Drama 3 full quality (11 GiB on the 4080) and H2O on the 4080 (11.5 GiB) fit only with little else open.
 - **Unlimited-SVG** drew a simple diagram exactly (228 tokens, 1 s); a detailed photo ran past the length limit at the photo setting twice. On the 5090 its first start compiled FlashInfer kernels for that card for about 10 minutes (as Nemotron's did) and the first drawing after a reboot took 22 s; after that it starts in 42 s and draws the same diagram in 0.6-0.8 s.
 - **Fish Speech** needs `tensorboard==2.20.0` (2.22 needs protobuf 6, which Fish's pins exclude) and runs without `pyaudio`. **OmniVoice** needs transformers 5.22.2 (5.26 fetches kernels from the Hub and fails offline). **Basalt 0.7.0** renamed `parallel` to `max-running`.
+
+## DeepSeek V4.1 Flash with more RAM (2026-12-06)
+
+`basalt-bench -t conv,struct,prose -r 2` (Basalt 0.7.0, `--ram-reserve-mib 0`, 256K context), tok/s chat / structured / prose, and the least free RAM during the run (116 GiB free before it). RTX 5090 alone: 80 GiB of RAM for the overflow experts 38 / 104 / 42 (29 GiB free; the same as Windows at 80), 90 GiB 44 / 111 / 45 (19), 100 GiB 49 / 112 / 49 (9). 105 GiB ran out of memory: the kernel killed Basalt at 110 GiB resident (the benchmark bypasses the app, which would have refused it). Both cards (peer) at 96 GiB: 61 / 130 / 61 with 12 GiB free, against 55 / 125 / 55 on Windows at 80 GiB, where 90 GiB stopped mid-request. Basalt holds about 6-7 GiB beside the budget, so the card estimates are now 9 GiB plus the budget (they were 16), and the default budget is 96 GiB (it was 80). Through the app with the default on both cards: ready in 39 s, 102 GiB resident, 11.9 GiB free. 100 GiB is the most that fits beside the desktop; the app refuses more.
 
 ## Strata 0.2.28 tried against 0.2.23 (2026-12-05)
 
