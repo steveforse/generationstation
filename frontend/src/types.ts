@@ -91,6 +91,9 @@ export type LogEntry = {
   error_message: string | null; started_at: string | null
 }
 export type LogText = { name: string; bytes: number; lines: string[]; truncated: boolean }
+/** A program on the host that offers the chat tools over MCP (set up in its runtimes file; only turned on and off here). */
+export type McpServer = { id: string; name: string; description: string; enabled: boolean; state: 'off' | 'starting' | 'ready' | 'stopping' | 'error'; message: string; tools: string[] }
+
 /** Settings kept on the host; `searxng_source` says where the search address came from. */
 export type HostSettings = { searxng_url: string; searxng_source: 'settings' | 'environment' | 'none' }
 export type SearchTestResult = { ok: boolean; message: string }

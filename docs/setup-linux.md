@@ -78,6 +78,12 @@ As in `docs/development.md` (First-time setup), with bash instead of PowerShell:
 - `~/ai/unlimited-svg/.venv`: Python 3.12, `vllm==0.33.0 torch==2.14.0 nvidia-cudnn-cu13==9.24.0.43 openai==3.60.0 pillow==13.0.0 resvg-py`, then the model card's change to vLLM's `deepseek_ocr.py` processor (2048 x 2048, no tiling; the script is in the card's vLLM section).
 - `~/ai/envs/sheetsage2-worker` and the Torchcast, pplx and decision environments as listed in the catalog.
 
+## Blender (for the chat's Blender tools)
+
+- Blender 5.3 from the snap store: `sudo snap install blender --classic`. Start it once so it makes its settings folder.
+- The MCP for Blender add-on: `~/.local/bin/uvx mcp-for-blender@2.5.0 install-addon` copies it into Blender's add-ons; in Blender, Edit > Preferences > Add-ons, turn on "MCP for Blender". Leave its "Allow Telemetry" off (the default).
+- Each session: in the 3D viewport press N, open the MCP for Blender tab and press Start MCP Server (it listens on localhost:9876 with no password; never allow remote connections). Then turn Blender on under Programs in Host settings. The runtimes file's `mcp_servers.blender` entry starts the MCP program itself with telemetry off and safe mode on.
+
 ## Not set up
 
 - The OpenCode shim's OpenCode program: install the OpenCode CLI and sign in to it on this computer, then make the shim's own environment (`tools/opencode-compat-shim/.venv` with aiohttp). After that, Start beside OpenCode in Host settings runs the shim.

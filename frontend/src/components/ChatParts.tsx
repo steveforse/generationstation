@@ -111,6 +111,10 @@ export function MessageView({ message, session, jobs, runtimes, onOpenJob }: { m
   </div>
   if (message.role === 'tool' && message.attachments.length > 0) return <div className="chat-shown" aria-label={message.note ?? 'Results'}>
     {message.attachments.filter((item) => item.job_id).map((item) => <JobCard key={item.job_id} jobId={item.job_id!} jobs={jobs} runtimes={runtimes} session={session} onOpen={onOpenJob} />)}
+    {message.attachments.some((item) => item.file_id) && <>
+      {message.note && <p className={`chat-tool-note ${message.status === 'error' ? 'chat-tool-note-problem' : ''}`}>{message.note}</p>}
+      <div className="chat-attachments">{message.attachments.filter((item) => item.file_id).map((item) => <AttachmentChip key={item.file_id} item={item} jobs={jobs} runtimes={runtimes} session={session} onOpen={onOpenJob} />)}</div>
+    </>}
   </div>
   if (message.role === 'tool') return message.job_id
     ? <JobCard jobId={message.job_id} jobs={jobs} runtimes={runtimes} session={session} onOpen={onOpenJob} />

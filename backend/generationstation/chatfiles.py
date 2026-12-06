@@ -85,6 +85,19 @@ class ChatFiles:
         (self.root / f"{record['id']}.json").write_text(json.dumps({**attachment, "file": stored.name}), encoding="utf-8")
         return attachment
 
+    def keep(self, data: bytes, name: str, mime: str) -> dict:
+        """Keep a picture a tool gave back (a program's screenshot, say) as a chat file; returns its attachment record."""
+        import uuid
+
+        file_id = uuid.uuid4().hex
+        suffix = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/gif": ".gif"}.get(mime, ".png")
+        self.root.mkdir(parents=True, exist_ok=True)
+        stored = self.root / f"{file_id}{suffix}"
+        stored.write_bytes(data)
+        attachment = {"file_id": file_id, "name": name, "mime": mime, "kind": "image", "bytes": len(data)}
+        (self.root / f"{file_id}.json").write_text(json.dumps({**attachment, "file": stored.name}), encoding="utf-8")
+        return attachment
+
     def record(self, file_id):
         if not isinstance(file_id, str) or not FILE_ID.match(file_id):
             return None

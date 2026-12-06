@@ -1008,6 +1008,11 @@ button.chat-chip:hover:not(:disabled) { border-color: var(--accent) }
 .settings-result { display: flex; align-items: flex-start; gap: var(--sp-2); margin: 0; font-size: var(--fs-small) }
 .settings-result svg { flex: none; margin-top: 2px }
 .settings-ok { color: var(--success) }
+.program-row { gap: var(--sp-1) }
+.program-switch { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap }
+.program-switch input { width: 18px; height: 18px }
+.program-state { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-meta); color: var(--text-3) }
+.program-switch .button-small { margin-left: auto }
 .settings-problem { color: var(--danger) }
 
 /* ============ Help assistant (bottom-right bubble) ============ */

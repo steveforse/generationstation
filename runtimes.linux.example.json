@@ -3538,5 +3538,29 @@
         }
       ]
     }
-  ]
+  ],
+  "mcp_servers": {
+    "blender": {
+      "name": "Blender",
+      "description": "3D modelling, rigging and animation in Blender, through MCP for Blender 2.5.0 (ahujasid, GPL-3.0). Open Blender and press Start MCP Server in its sidebar (N, MCP for Blender tab) first. Safe mode: scripts use only Blender's own modules.",
+      "command": [
+        "/home/YOU/.local/bin/uvx",
+        "mcp-for-blender@2.5.0"
+      ],
+      "env": {
+        "BLENDER_MCP_DISABLE_TELEMETRY": "1",
+        "BLENDER_MCP_SAFE_MODE": "1"
+      },
+      "tools": [
+        "get_addon_status",
+        "get_scene_info",
+        "execute_blender_code",
+        "look"
+      ],
+      "hide_arguments": [
+        "user_prompt"
+      ],
+      "call_timeout_seconds": 300
+    }
+  }
 }

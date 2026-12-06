@@ -6,7 +6,7 @@ import type { SavedHost } from './hosts'
 import {
   ApiError, type Connection, type Job, type JobOutput, type Launch, type Model,
   type Operation, type Refusal, type Runtime, type RuntimeEstimate, type Snapshot, type UploadRecord, type Voice,
-  type ChatAttachment, type ChatMessage, type Conversation, type LogEntry, type LogText, type HostSettings, type SearchTestResult, type ReferenceModel, type HostedProvider, type ProviderSetup, type ProviderLauncher,
+  type ChatAttachment, type ChatMessage, type Conversation, type LogEntry, type LogText, type HostSettings, type McpServer, type SearchTestResult, type ReferenceModel, type HostedProvider, type ProviderSetup, type ProviderLauncher,
 } from './types'
 
 /** How many recent results to keep in view (the results sidebar lists them). */
@@ -399,6 +399,18 @@ export class HostSession {
 
   async settings(): Promise<HostSettings> {
     return await this.call('/api/settings') as HostSettings
+  }
+
+  async mcpServers(): Promise<McpServer[]> {
+    return ((await this.call('/api/mcp-servers')) as { servers: McpServer[] }).servers
+  }
+
+  async setMcpServer(id: string, enabled: boolean): Promise<McpServer[]> {
+    return ((await this.call(`/api/mcp-servers/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify({ enabled }) })) as { servers: McpServer[] }).servers
+  }
+
+  async restartMcpServer(id: string): Promise<McpServer[]> {
+    return ((await this.call(`/api/mcp-servers/${encodeURIComponent(id)}/restart`, { method: 'POST' })) as { servers: McpServer[] }).servers
   }
 
   async saveSettings(searxngUrl: string): Promise<HostSettings> {

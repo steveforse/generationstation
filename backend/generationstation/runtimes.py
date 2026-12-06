@@ -11,6 +11,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
+from .mcp_servers import McpServerConfig, parse_servers
 from .plugins import get_plugin, plugin_kinds
 from .plugins.base import GIB, BasePreset, BaseRuntime, RuntimePlugin, RuntimeQuality
 from .providers import PROVIDER_ID, ProviderConfig
@@ -50,6 +51,7 @@ class Catalog:
     runtimes: dict[str, BaseRuntime] = field(default_factory=dict)
     references: list[ReferenceModel] = field(default_factory=list)
     providers: dict[str, ProviderConfig] = field(default_factory=dict)  # hosted chat models, optional (providers.py)
+    mcp_servers: dict[str, McpServerConfig] = field(default_factory=dict)  # programs offering tools to the chat (mcp_servers.py)
 
     def plugin(self, model_id: str) -> RuntimePlugin:
         return get_plugin(self.runtimes[model_id].kind)
@@ -66,8 +68,8 @@ class SettingsError(ValueError):
 
 
 def parse_catalog(data) -> Catalog:
-    if not isinstance(data, dict) or set(data) - {"runtimes", "references", "providers"} or not isinstance(data.get("runtimes", {}), dict):
-        raise CatalogError('The runtime catalog must be {"runtimes": {...}} with optional "references" and "providers".')
+    if not isinstance(data, dict) or set(data) - {"runtimes", "references", "providers", "mcp_servers"} or not isinstance(data.get("runtimes", {}), dict):
+        raise CatalogError('The runtime catalog must be {"runtimes": {...}} with optional "references", "providers" and "mcp_servers".')
     runtimes = {}
     for model_id, raw in data.get("runtimes", {}).items():
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", model_id):
@@ -95,7 +97,11 @@ def parse_catalog(data) -> Catalog:
             providers[provider_id] = ProviderConfig.model_validate(raw)
         except ValidationError as exc:
             raise CatalogError(f"Provider {provider_id!r}: {exc}") from exc
-    return Catalog(runtimes, references, providers)
+    try:
+        mcp_servers = parse_servers(data.get("mcp_servers"))
+    except (ValidationError, ValueError, AttributeError) as exc:
+        raise CatalogError(f"MCP servers: {exc}") from exc
+    return Catalog(runtimes, references, providers, mcp_servers)
 
 
 def load_catalog(path: Path | None) -> Catalog:
