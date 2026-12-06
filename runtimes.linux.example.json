@@ -948,12 +948,12 @@
             "1": {
               "engine": "strata",
               "env": {
-                "STRATA_DATA_DIR": "/home/YOU/ai/strata-0223",
-                "STRATA_COMPONENTS_DIR": "/home/YOU/.local/share/strata/components"
+                "STRATA_DATA_DIR": "/home/YOU/ai/strata-0228",
+                "STRATA_COMPONENTS_DIR": "/home/YOU/ai/strata-0228/components"
               },
-              "python": "/home/YOU/ai/strata-0223/terminal/current/python/bin/python3.12",
-              "server_dir": "/home/YOU/ai/strata-0223/terminal/current",
-              "engine_config": "/home/YOU/ai/strata-0223/flash-next-4080.json",
+              "python": "/home/YOU/ai/strata-0228/terminal/current/python/bin/python3.12",
+              "server_dir": "/home/YOU/ai/strata-0228/terminal/current",
+              "engine_config": "/home/YOU/ai/strata-0228/flash-next-4080.json",
               "sampling": {
                 "temperature": 1.0,
                 "top_p": 0.95
@@ -1109,12 +1109,12 @@
             "1": {
               "engine": "strata",
               "env": {
-                "STRATA_DATA_DIR": "/home/YOU/ai/strata-0223",
-                "STRATA_COMPONENTS_DIR": "/home/YOU/ai/strata-0223/components",
+                "STRATA_DATA_DIR": "/home/YOU/ai/strata-0228",
+                "STRATA_COMPONENTS_DIR": "/home/YOU/ai/strata-0228/components",
                 "STRATA_INK_DFLASH2": "/mnt/d/ai/models/inkling2-official/ckpt/Inkling-2-Mini-DFlash2/model.safetensors"
               },
-              "python": "/home/YOU/ai/strata-0223/terminal/current/python/bin/python3.12",
-              "server_dir": "/home/YOU/ai/strata-0223/terminal/current",
+              "python": "/home/YOU/ai/strata-0228/terminal/current/python/bin/python3.12",
+              "server_dir": "/home/YOU/ai/strata-0228/terminal/current",
               "component": "component:strata-inkling",
               "pack": "/mnt/d/ai/models/strata/models/inkling-2-mini/Inkling-2-Mini-SQ-10.strata",
               "vision_pack": "/mnt/d/ai/models/strata/models/inkling-2-mini/Inkling-2-Mini-Vision.strata",
@@ -1122,6 +1122,7 @@
               "arch": "inkling2_loop",
               "model_name": "inkling-2-mini",
               "drafter": "dflash2",
+              "conversation_cache_gb": 0,
               "sampling": {
                 "temperature": 1.0,
                 "top_k": 50

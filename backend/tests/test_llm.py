@@ -57,8 +57,21 @@ def test_the_4080_runs_strata_with_the_settings_as_engine_flags(tmp_path):
     for flag, value in [("--max-context", "65536"), ("--vision", "D:/ink/Vision.strata"), ("--kv", "fp8"),
                         ("--vram-reserve-mib", "700"), ("--draft", "dspark")]:
         assert args[args.index(flag) + 1] == value
+    assert "conversation_cache_gb" not in config  # unset: Strata's own default
     values_off, _ = resolve_settings(LLM, preset, {"vision": "off"}, [1])
     assert "--vision" not in json.loads(LLM.launch(runtime, preset, values_off, [1], {}, tmp_path).files["strata-config.json"])["args"]
+
+
+def test_a_strata_card_can_turn_off_the_conversation_cache_on_disk(tmp_path):
+    runtime, preset = setup()
+    preset.cards["1"].conversation_cache_gb = 0
+    values, gpus = resolve_settings(LLM, preset, {}, [1])
+    config = json.loads(LLM.launch(runtime, preset, values, gpus, {}, tmp_path).files["strata-config.json"])
+    assert config["conversation_cache_gb"] == 0
+    with pytest.raises(CatalogError, match="conversation_cache_gb only applies"):
+        parse_catalog({"runtimes": {"x": {"kind": "llm", "name": "X", "workload": "text", "port": 8162, "default_preset": "main",
+                                          "presets": {"main": {"name": "X", "gpus": [0], "allowed_gpus": [0],
+                                                               "cards": {"0": {**BASALT, "conversation_cache_gb": 0}}}}}}})
 
 
 def test_the_5090_runs_basalt_with_its_own_keys(tmp_path):

@@ -56,6 +56,10 @@ class CardSetup(BaseModel):
     arch: str | None = None
     model_name: str | None = None
     drafter: str | None = None
+    # Strata's Inkling engine (0.2.25 and later) keeps conversations on disk, up to 8 GB in its state folder, so a chat
+    # continues after a restart; this caps it in GB, and 0 turns it off. Unset: Strata's default. Only for a card the app
+    # writes the run config for (a card with `engine_config` sets it in that file).
+    conversation_cache_gb: float | None = Field(default=None, ge=0)
     # Run Strata's server through workers/strata_inkling_thinking.py, which lets Inkling 2 Mini's thinking levels
     # through (Strata itself forces thinking off and drops the model's thinking text).
     inkling_thinking: bool = False
@@ -82,6 +86,8 @@ class CardSetup(BaseModel):
             raise ValueError("thinking_levels must be distinct level names, without \"off\".")
         if self.thinking_default is not None and self.thinking_default not in self.thinking_levels:
             raise ValueError(f"thinking_default {self.thinking_default!r} is not one of thinking_levels.")
+        if self.conversation_cache_gb is not None and (self.engine != "strata" or self.engine_config):
+            raise ValueError("conversation_cache_gb only applies to a Strata card without engine_config.")
         if self.inkling_thinking and self.engine != "strata":
             raise ValueError("inkling_thinking only applies to Strata.")
         return self
@@ -313,10 +319,13 @@ class LLMPlugin(RuntimePlugin):
             args += ["--vram-reserve-mib", str(values["vram_reserve_mib"])]
         if setup.drafter:
             args += ["--draft", setup.drafter]
-        return {"exe": setup.component, "args": args, "cwd": setup.server_dir, "tokenizer": setup.tokenizer,
-                "model_name": setup.model_name, "arch": setup.arch, "log": str(launch_dir / "engine.log"),
-                "lib_dirs": [], "port": runtime.port, "parallel": 1, "gpu": card_indices(card_key(gpus))[0],
-                "drafting": setup.drafter or "off"}
+        config = {"exe": setup.component, "args": args, "cwd": setup.server_dir, "tokenizer": setup.tokenizer,
+                  "model_name": setup.model_name, "arch": setup.arch, "log": str(launch_dir / "engine.log"),
+                  "lib_dirs": [], "port": runtime.port, "parallel": 1, "gpu": card_indices(card_key(gpus))[0],
+                  "drafting": setup.drafter or "off"}
+        if setup.conversation_cache_gb is not None:
+            config["conversation_cache_gb"] = setup.conversation_cache_gb
+        return config
 
     # ----- readiness ----------------------------------------------------------------------
 
