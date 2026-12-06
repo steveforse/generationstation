@@ -1,5 +1,5 @@
-"""Breeze TTS 2 (BreezeBlue) speech worker for Windows: BreezeBlue's own streaming server (breeze_infer.api) running in WSL,
-which Breeze's code needs (Linux only). BreezeBlue Research and Non-Commercial License: research and personal use only.
+"""Breeze TTS 2 (BreezeBlue) speech worker for the Linux desktop (or Windows, through WSL): BreezeBlue's own
+streaming server (breeze_infer.api), which Breeze's code needs (Linux only). BreezeBlue Research and Non-Commercial License: research and personal use only.
 
 The server runs under the meeting notes' heartbeat watchdog, so it stops when this worker is stopped (the app terminates
 workers, which a WSL process does not notice). It needs only Python's standard library.
@@ -28,8 +28,8 @@ import wave
 from pathlib import Path
 
 from gs_worker import JobCancelled, serve
-from meeting_notes_worker import WATCHDOG, Heartbeat, wsl_path
-from wsl_step import step_argv, step_env
+from meeting_notes_worker import WATCHDOG, Heartbeat, linux_path
+from linux_step import WHERE, step_argv, step_env
 
 CFG_SCALE = 4  # BreezeBlue's card: 4 strengthens instruction-following (the Mac worker's value too)
 # A plain clone (no direction) has no negative prompt in Breeze's template, so the server refuses any scale but 1.
@@ -69,12 +69,12 @@ class Server:
         self.heart = Heartbeat(self.heartbeat).__enter__()
         fast = "--fast-all" if options.get("fast") else "--no-fast-all"
         # fast: through breeze_fast_launch.py, which unfreezes Breeze's warm-up profile so plain clones work
-        entry = (quote(wsl_path(Path(__file__).resolve().parent / "breeze_fast_launch.py")) if options.get("fast")
+        entry = (quote(linux_path(Path(__file__).resolve().parent / "breeze_fast_launch.py")) if options.get("fast")
                  else "-m breeze_infer.api")
         command = (f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={gpu} HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1; "
                    f"cd {quote(options.get('server_dir', '~/ai/breeze-tts'))} && exec .venv/bin/python {entry} "
                    f"{quote(options['model_path'])} --host 127.0.0.1 --port {self.port} {fast}")
-        argv = step_argv(options.get("distro", "Ubuntu"), "bash", wsl_path(watchdog), wsl_path(self.heartbeat),
+        argv = step_argv(options.get("distro", "Ubuntu"), "bash", linux_path(watchdog), linux_path(self.heartbeat),
                          "bash", "-lc", command)
         self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                         text=True, encoding="utf-8", errors="replace", bufsize=1, env=step_env())
@@ -86,13 +86,13 @@ class Server:
             if time.time() > deadline:
                 raise TimeoutError("Breeze's server did not start in time.")
             time.sleep(2)
-        self.log(f"[worker] Breeze TTS 2 ready in WSL in {time.perf_counter() - started:.0f} s ({fast})")
+        self.log(f"[worker] Breeze TTS 2 ready{WHERE} in {time.perf_counter() - started:.0f} s ({fast})")
 
     def _forward(self):
         for raw in self.process.stdout:
             line = raw.strip()
             if line and "\r" not in line and "it/s]" not in line:
-                self.log("[wsl] " + line[:300].encode("ascii", "replace").decode("ascii"))
+                self.log("[server] " + line[:300].encode("ascii", "replace").decode("ascii"))
 
     def ready(self):
         try:

@@ -1,4 +1,4 @@
-"""Basalt: native-Windows LLM server (`basalt.exe serve --config FILE`, OpenAI-style API)."""
+"""Basalt: LLM server (`basalt serve --config FILE`, OpenAI-style API), native on Windows and Linux."""
 import json
 import os
 import urllib.error
@@ -70,7 +70,7 @@ class BasaltPlugin(RuntimePlugin):
             label="Keep overflow experts in RAM", target="resident-experts", kind="bool",
             help="Flash-Next only. Off reads overflow experts from the SSD instead."),
         "ram_reserve_mib": SettingSpec(
-            label="RAM left for Windows", target="ram-reserve-mib", kind="int", minimum=0, maximum=262144,
+            label="RAM left for the system", target="ram-reserve-mib", kind="int", minimum=0, maximum=262144,
             unit="MiB", help="0 turns Basalt's RAM guard off; only safe when nothing else needs the RAM."),
         "conversation_cache_mib": SettingSpec(
             label="Conversation cache", target="conversation-cache-mib", kind="int", minimum=0,

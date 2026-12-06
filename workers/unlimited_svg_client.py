@@ -1,5 +1,5 @@
 """Unlimited-SVG's client inside WSL: asks the vLLM server (on a Unix socket; its TCP port did not answer in WSL here) to redraw
-one picture as SVG, then makes the SVG safe and fits it to the picture. Run by unlimited_svg_wsl_worker.py with the Python of the
+one picture as SVG, then makes the SVG safe and fits it to the picture. Run by unlimited_svg_linux_worker.py with the Python of the
 vLLM environment (needs Pillow, httpx and resvg-py for the preview).
 
     client.py health SOCKET

@@ -11,7 +11,7 @@ Config options (from runtimes.json, per preset):
                torchcast31_convert.py). Text only.
                "pplx": pplx-decider through Perplexity's own package (`source/src/pplx_decider` in the model folder) on an
                NVIDIA card; reads pictures.
-               "h2o_wsl": H2O-Lightning through H2O's own serve.sh (stock vLLM and its shim) in WSL, one-way (h2o_wsl.py);
+               "h2o_linux": H2O-Lightning through H2O's own serve.sh (stock vLLM and its shim) in WSL, one-way (h2o_linux.py);
                reads pictures.
     quantize   torchcast and pplx on CUDA: "mix", "w4" or "fp8" quantises the decoder onto the card as it loads (decide_quant.py),
                for models whose BF16 weights do not fit (Torchcast 31B, pplx-decider 27B on the RTX 5090).
@@ -51,7 +51,7 @@ def load(config):
     options = config["options"]
     engine = options["engine"]
     model_dir = Path(options["model_dir"])
-    if engine not in ("mlx_decision", "torchcast", "torchcast_mlx31", "pplx", "h2o_wsl"):
+    if engine not in ("mlx_decision", "torchcast", "torchcast_mlx31", "pplx", "h2o_linux"):
         raise ValueError(f"Unknown decision engine {engine!r}")
     thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="decide")
     if engine == "torchcast_mlx31":
@@ -103,9 +103,9 @@ def load(config):
                 return answers, usage.get("input_tokens"), (time.perf_counter() - started) * 1000
             return decide
         name = options.get("model_name", "Torchcast")
-    elif engine == "h2o_wsl":
+    elif engine == "h2o_linux":
         def build():
-            from h2o_wsl import H2OServer
+            from h2o_linux import H2OServer
 
             return H2OServer(config).decide
         name = options.get("model_name", "H2O-Lightning 4B")

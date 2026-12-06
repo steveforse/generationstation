@@ -159,7 +159,7 @@ class LLMPlugin(RuntimePlugin):
             label="Keep the overflow in RAM", target="resident_experts", kind="bool", advanced=True,
             help="Off reads the overflow from the SSD instead, which is slower but saves RAM."),
         "ram_reserve_mib": SettingSpec(
-            label="RAM left for Windows", target="ram_reserve_mib", kind="int", minimum=0, maximum=262144, unit="MiB",
+            label="RAM left for the system", target="ram_reserve_mib", kind="int", minimum=0, maximum=262144, unit="MiB",
             advanced=True, help="0 turns the RAM guard off; only safe when nothing else needs the RAM."),
         "conversation_cache_mib": SettingSpec(
             label="Conversation cache", target="conversation_cache_mib", kind="int", minimum=0, maximum=262144,

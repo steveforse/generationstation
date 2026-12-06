@@ -29,7 +29,7 @@ class UnlimitedSVGPlugin(WorkerPlugin):
     description = ("Redraws a picture as an SVG: shapes, colours and text you can edit in a vector program and scale to any size. "
                    "Best on drawings, logos, diagrams and charts; photos come back as flat vector art.")
     runtime_model = UnlimitedSVGRuntime
-    worker_script = "unlimited_svg_wsl_worker.py"
+    worker_script = "unlimited_svg_linux_worker.py"
     max_gpus = 1
     output_kind = "image"
     make_label = "Make SVG"

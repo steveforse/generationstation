@@ -1,6 +1,6 @@
 """Meeting notes: a recording in; a transcript with speakers, a summary, action items and decisions out.
 
-The worker (workers/meeting_notes_worker.py) runs the speech engine in WSL, one process per step, so the card is free
+The worker (workers/meeting_notes_worker.py) runs the speech engine on Linux (in WSL on Windows), one process per step, so the card is free
 when the transcript is done. For the notes it asks the host for a text model (TextModelBroker in text_models.py), which
 starts one through the normal capacity checks when none is running and stops it again afterwards if it started it.
 """

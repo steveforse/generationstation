@@ -9,6 +9,7 @@ from __future__ import annotations
 import os
 
 ON_WINDOWS = os.name == "nt"
+WHERE = " in WSL" if ON_WINDOWS else ""  # for log lines: where the step runs
 
 
 def step_argv(distro, *argv):

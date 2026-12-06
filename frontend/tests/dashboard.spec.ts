@@ -38,7 +38,7 @@ function runtimeFixture() {
       ds41: { name: 'DeepSeek V4.1 Flash', gpus: [0, 1], allowed_gpus: gpus, estimate: { ram_gib: 16, gpu_min_free_gib: { 0: 24, 1: 10 } }, settings: [
         setting('vram_reserve_mib', 'VRAM left free on the main card', 'int', 700, { minimum: 256, maximum: 32768, unit: 'MiB' }),
         setting('resident_budget_gib', 'RAM for overflow experts', 'optional_int', 48, { minimum: 1, maximum: 1024, unit: 'GiB' }),
-        setting('ram_reserve_mib', 'RAM left for Windows', 'int', 0, { minimum: 0, maximum: 262144, unit: 'MiB' }),
+        setting('ram_reserve_mib', 'RAM left for the system', 'int', 0, { minimum: 0, maximum: 262144, unit: 'MiB' }),
       ] },
       fn: { name: 'Qwen3.8 Flash-Next', description: 'Fixture note about Flash-Next.', gpus: [0, 1], allowed_gpus: gpus, estimate: { ram_gib: 40, gpu_min_free_gib: { 0: 24, 1: 10 } }, settings: [
         setting('kv', 'KV cache precision', 'choice', 'int8', { options: ['int8', 'q4_0'] }),
