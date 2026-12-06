@@ -1,4 +1,5 @@
 import json
+import os
 from copy import deepcopy
 
 import pytest
@@ -145,7 +146,7 @@ def test_basalt_launch_orders_gpus_like_nvml(tmp_path):
     values, gpus = resolve_settings(BASALT, preset, {}, None)
     spec = BASALT.launch(runtime, preset, values, gpus, {"PATH": "C:/Windows"}, tmp_path)
     assert spec.env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
-    assert spec.env["PATH"].startswith("C:/cuda/bin;") and spec.env["BASALT_ENGRAM_OFFSET"] == "416"
+    assert spec.env["PATH"].startswith("C:/cuda/bin" + os.pathsep) and spec.env["BASALT_ENGRAM_OFFSET"] == "416"
     assert spec.argv[-3:] == ["serve", "--config", str(tmp_path / "basalt-config.json")]
     assert set(spec.files) == {"basalt-config.json"}
 

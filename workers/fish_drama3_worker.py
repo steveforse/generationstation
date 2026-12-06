@@ -58,6 +58,7 @@ import wave
 from pathlib import Path, PureWindowsPath
 
 from gs_worker import serve
+from wsl_step import step_argv, step_env
 
 HEARTBEAT_SECONDS = 3
 STALE_SECONDS = 20          # the watchdog stops the server when the heartbeat is older than this
@@ -385,10 +386,10 @@ class Server:
         self.heartbeat.touch()
         threading.Thread(target=self._beat, daemon=True, name="drama3-heartbeat").start()
         self.wrapper.write_bytes(self.script().replace("\r\n", "\n").encode())
-        argv = ["wsl.exe", "-d", self.options.get("distro", "Ubuntu"), "--", "bash", wsl_path(self.wrapper)]
+        argv = step_argv(self.options.get("distro", "Ubuntu"), "bash", wsl_path(self.wrapper))
         self.log(f"starting Drama 3 ({self.engine}) in WSL on port {self.port}")
         # Its output goes to this worker's log, so the Logs page shows the server's own messages.
-        self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL)
+        self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, env=step_env())
         started = time.monotonic()
         while time.monotonic() - started < READY_SECONDS:
             if self.process.poll() is not None:

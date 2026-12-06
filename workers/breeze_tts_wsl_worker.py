@@ -29,6 +29,7 @@ from pathlib import Path
 
 from gs_worker import JobCancelled, serve
 from meeting_notes_worker import WATCHDOG, Heartbeat, wsl_path
+from wsl_step import step_argv, step_env
 
 CFG_SCALE = 4  # BreezeBlue's card: 4 strengthens instruction-following (the Mac worker's value too)
 # A plain clone (no direction) has no negative prompt in Breeze's template, so the server refuses any scale but 1.
@@ -73,10 +74,10 @@ class Server:
         command = (f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={gpu} HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1; "
                    f"cd {quote(options.get('server_dir', '~/ai/breeze-tts'))} && exec .venv/bin/python {entry} "
                    f"{quote(options['model_path'])} --host 127.0.0.1 --port {self.port} {fast}")
-        argv = ["wsl.exe", "-d", options.get("distro", "Ubuntu"), "--", "bash", wsl_path(watchdog), wsl_path(self.heartbeat),
-                "bash", "-lc", command]
+        argv = step_argv(options.get("distro", "Ubuntu"), "bash", wsl_path(watchdog), wsl_path(self.heartbeat),
+                         "bash", "-lc", command)
         self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        text=True, encoding="utf-8", errors="replace", bufsize=1)
+                                        text=True, encoding="utf-8", errors="replace", bufsize=1, env=step_env())
         threading.Thread(target=self._forward, daemon=True).start()
         started, deadline = time.perf_counter(), time.time() + float(options.get("ready_seconds", 900))
         while not self.ready():

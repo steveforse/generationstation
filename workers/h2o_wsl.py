@@ -32,6 +32,7 @@ import urllib.request
 from pathlib import Path
 
 from meeting_notes_worker import WATCHDOG, Heartbeat, wsl_path
+from wsl_step import step_argv, step_env
 
 WSL_BIN = Path(__file__).resolve().parent / "wsl_bin"
 
@@ -76,10 +77,10 @@ class H2OServer:
         # empties $VIRTUAL_ENV and the like before the script sets them
         start = launch_dir / "h2o-start.sh"
         start.write_text("#!/usr/bin/env bash\n" + command + "\n", encoding="utf-8", newline="\n")
-        argv = ["wsl.exe", "-d", options.get("distro", "Ubuntu"), "--", "bash", wsl_path(watchdog), wsl_path(self.heartbeat),
-                "bash", "-l", wsl_path(start)]
+        argv = step_argv(options.get("distro", "Ubuntu"), "bash", wsl_path(watchdog), wsl_path(self.heartbeat),
+                         "bash", "-l", wsl_path(start))
         self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        text=True, encoding="utf-8", errors="replace", bufsize=1)
+                                        text=True, encoding="utf-8", errors="replace", bufsize=1, env=step_env())
         threading.Thread(target=self._forward, daemon=True).start()
         started, deadline = time.perf_counter(), time.time() + float(options.get("ready_seconds", 900))
         while not (self._ok(self.vllm_port, "/health") and self._ok(self.shim_port, "/v1/models")):

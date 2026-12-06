@@ -2,6 +2,7 @@
 No model runs: the server's stream is canned and the store is in memory."""
 import io
 import json
+import os
 import sys
 import time
 import uuid
@@ -309,7 +310,7 @@ def test_a_basalt_model_can_run_on_its_own_install(tmp_path):
     new = plugin.launch(runtime, runtime.presets["ink"], {}, [0], {"PATH": "P"}, tmp_path)
     assert (old.argv[0], old.cwd) == ("C:/basalt/bin/basalt.exe", "C:/basalt")
     assert (new.argv[0], new.cwd) == ("C:/basalt-new/bin/basalt.exe", "C:/basalt-new")
-    assert new.env["PATH"] == "C:/cuda;P"  # the runtime's CUDA path unless the preset names its own
+    assert new.env["PATH"] == "C:/cuda" + os.pathsep + "P"  # the runtime's CUDA path unless the preset names its own
 
 
 def test_the_model_sees_what_its_jobs_made_and_results_it_shows(setup, tmp_path):

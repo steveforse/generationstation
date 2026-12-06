@@ -1,5 +1,6 @@
 """Text models: one entry per model; the card chosen decides which engine runs it, and nothing else shows that."""
 import json
+import os
 
 import pytest
 
@@ -65,7 +66,7 @@ def test_the_5090_runs_basalt_with_its_own_keys(tmp_path):
     values, gpus = resolve_settings(LLM, preset, {}, [0])
     spec = LLM.launch(runtime, preset, values, gpus, {"PATH": "P"}, tmp_path)
     assert spec.argv[:2] == ["C:/basalt/bin/basalt.exe", "serve"] and spec.cwd == "C:/basalt"
-    assert spec.env["PATH"] == "C:/cuda;P" and spec.env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
+    assert spec.env["PATH"] == "C:/cuda" + os.pathsep + "P" and spec.env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
     entry = json.loads(spec.files["basalt-config.json"])["models"][0]
     assert entry == {"alias": "Inkling-Unbound", "model": "D:/unbound.basalt", "gpu": "0", "max-context": 131072,
                      "vision": "dynamic", "kv": "fp8", "vram-reserve-mib": 700}

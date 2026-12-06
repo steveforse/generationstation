@@ -25,6 +25,7 @@ from pathlib import Path
 import transcript_files
 from gs_worker import JobCancelled, serve
 from meeting_notes_worker import WATCHDOG, Heartbeat, Worker, wsl_path
+from wsl_step import step_argv, step_env
 
 MIMES = {"transcript.md": "text/markdown", "transcript.txt": "text/plain", "transcript.srt": "application/x-subrip", "transcript.vtt": "text/vtt"}
 ENGINES = ("qwen3_asr", "whisper", "parakeet")
@@ -56,9 +57,9 @@ class Server:
         gpu = self.helper.gpus[0]
         command = (f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={gpu} TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1;"
                    f"{quote(self.options['python'])} {quote(wsl_path(STEP))} serve {self.engine} {quote(self.options['model_dir'])}")
-        argv = ["wsl.exe", "-d", self.helper.distro, "--", "bash", wsl_path(watchdog), wsl_path(self.heartbeat), "bash", "-lc", command]
+        argv = step_argv(self.helper.distro, "bash", wsl_path(watchdog), wsl_path(self.heartbeat), "bash", "-lc", command)
         self.process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                        encoding="utf-8", errors="replace", bufsize=1)
+                                        encoding="utf-8", errors="replace", bufsize=1, env=step_env())
         self.replies: queue.Queue = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
         ready = self._wait(lambda reply: "ready" in reply, float(self.options.get("ready_seconds", 600)))

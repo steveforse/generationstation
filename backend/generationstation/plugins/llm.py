@@ -10,6 +10,7 @@ model's card and plain settings; which engine runs is decided here and never sho
 chat on the runtime's port, so the chat page and the readiness probe treat them alike.
 """
 import json
+import os
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -217,7 +218,7 @@ class LLMPlugin(RuntimePlugin):
         env.update(setup.env)
         env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
         if setup.path_prepend:
-            env["PATH"] = ";".join(setup.path_prepend + [env.get("PATH", "")])
+            env["PATH"] = os.pathsep.join(setup.path_prepend + [env.get("PATH", "")])
         if setup.engine == "basalt":
             config = self.basalt_config(runtime, setup, values, gpus)
             path = Path(launch_dir) / "basalt-config.json"

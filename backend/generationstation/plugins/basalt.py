@@ -1,5 +1,6 @@
 """Basalt: native-Windows LLM server (`basalt.exe serve --config FILE`, OpenAI-style API)."""
 import json
+import os
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -105,7 +106,7 @@ class BasaltPlugin(RuntimePlugin):
         env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
         prepend = preset.path_prepend if preset.path_prepend is not None else runtime.path_prepend
         if prepend:
-            env["PATH"] = ";".join(prepend + [env.get("PATH", "")])
+            env["PATH"] = os.pathsep.join(prepend + [env.get("PATH", "")])
         return env
 
     def launch(self, runtime, preset, values, gpus, base_env, launch_dir: Path):

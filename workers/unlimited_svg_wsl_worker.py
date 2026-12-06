@@ -24,6 +24,7 @@ from pathlib import Path
 from gs_worker import THUMBNAIL, JobCancelled, serve
 from h2o_wsl import card_share, quote
 from meeting_notes_worker import WATCHDOG, Heartbeat, wsl_path
+from wsl_step import step_argv, step_env
 
 # The card's advice: low temperature for drawings, diagrams and charts (exact geometry and text), 0.5-0.8 for photos (fewer
 # repeated loops, livelier strokes). Greedy for drawings, as the card's own examples run. Used when the form sends no looseness.
@@ -60,9 +61,9 @@ class Server:
                                        model=quote(options["model_path"]), util=card_share(gpu, float(options.get("gpu_gib", 9.6)))),
                           encoding="utf-8", newline="\n")
         self.heart = Heartbeat(heartbeat).__enter__()
-        argv = ["wsl.exe", "-d", self.distro, "--", "bash", wsl_path(watchdog), wsl_path(heartbeat), "bash", wsl_path(script)]
+        argv = step_argv(self.distro, "bash", wsl_path(watchdog), wsl_path(heartbeat), "bash", wsl_path(script))
         self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        text=True, encoding="utf-8", errors="replace", bufsize=1)
+                                        text=True, encoding="utf-8", errors="replace", bufsize=1, env=step_env())
         threading.Thread(target=self._forward, daemon=True).start()
         started, deadline = time.perf_counter(), time.time() + float(options.get("ready_seconds", 900))
         while not self.ready():
@@ -82,11 +83,11 @@ class Server:
     def client(self, *args):
         """The command line that runs the client in WSL with vLLM's Python."""
         command = f"cd {quote(self.server_dir)} && exec .venv/bin/python -I {quote(wsl_path(CLIENT))} " + " ".join(quote(a) for a in args)
-        return ["wsl.exe", "-d", self.distro, "--", "bash", "-c", command]
+        return step_argv(self.distro, "bash", "-c", command)
 
     def ready(self):
         return subprocess.run(self.client("health", self.socket), stdin=subprocess.DEVNULL, capture_output=True,
-                              timeout=60, check=False).returncode == 0
+                              timeout=60, check=False, env=step_env()).returncode == 0
 
 
 def load(config, log=print):
@@ -109,7 +110,7 @@ def generate(server, inputs, job):
     process = subprocess.Popen(server.client("convert", server.socket, wsl_path(picture), wsl_path(svg), wsl_path(preview),
                                              str(temperature), str(max_tokens), str(seed), wsl_path(cancel)),
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                               encoding="utf-8", errors="replace", bufsize=1)
+                               encoding="utf-8", errors="replace", bufsize=1, env=step_env())
     result = None
     try:
         for line in process.stdout:

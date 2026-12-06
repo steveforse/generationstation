@@ -31,6 +31,7 @@ from pathlib import Path, PureWindowsPath
 
 import meeting_transcript
 from gs_worker import JobCancelled, serve
+from wsl_step import step_argv, step_env
 
 HEARTBEAT_SECONDS = 5
 STALE_SECONDS = 30
@@ -165,9 +166,9 @@ class Worker:
             heart = contextlib.nullcontext()
         else:
             env = f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={self.gpus[0]} TOKENIZERS_PARALLELISM=false;"
-            argv = ["wsl.exe", "-d", self.distro, "--", "bash", wsl_path(self.watchdog), wsl_path(self.heartbeat),
-                    "bash", "-lc", env + command]
-            kwargs = {}
+            argv = step_argv(self.distro, "bash", wsl_path(self.watchdog), wsl_path(self.heartbeat),
+                             "bash", "-lc", env + command)
+            kwargs = {"env": step_env()}
             heart = Heartbeat(self.heartbeat)
         with heart:
             process = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -323,7 +324,7 @@ class Worker:
                     raise RuntimeError(f"The speech model did not start: {self._server_error}")
                 if time.time() - started > float(o.get("start_timeout", 1500)):
                     raise TimeoutError("The speech model did not start in time")
-                code = subprocess.run(["wsl.exe", "-d", self.distro, "--", "bash", "-lc", check],
+                code = subprocess.run(step_argv(self.distro, "bash", "-lc", check), env=step_env(),
                                       capture_output=True, text=True, timeout=30, check=False).stdout.strip()
                 if code == "200":
                     break
@@ -340,11 +341,11 @@ class Worker:
     def _serve_until_done(self, serve_script, job):
         """Run the Nemotron server in WSL under its own heartbeat until the job is through with it."""
         beat = self.launch_dir / "meeting-heartbeat-server"
-        argv = ["wsl.exe", "-d", self.distro, "--", "bash", wsl_path(self.watchdog), wsl_path(beat), "bash", "-lc",
-                f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={self.gpus[0]}; bash {wsl_path(serve_script)}"]
+        argv = step_argv(self.distro, "bash", wsl_path(self.watchdog), wsl_path(beat), "bash", "-lc",
+                         f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={self.gpus[0]}; bash {wsl_path(serve_script)}")
         log_path = self.launch_dir / "meeting-nemotron.log"
         with Heartbeat(beat) as heart, open(log_path, "a", encoding="utf-8", errors="replace") as log:
-            process = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT)
+            process = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env=step_env())
             while not self._serving.wait(2):
                 if process.poll() is not None:
                     tail = log_path.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-5:]
