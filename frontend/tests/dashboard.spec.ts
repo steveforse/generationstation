@@ -330,7 +330,6 @@ async function installM2Api(page: Page, options: { initialProfile?: boolean; ref
   await page.route('**/api/runtimes', (route) => route.fulfill({ json: { runtimes: [...(options.runtime ? [{ ...runtimeFixture(), thinking: options.thinking ?? null }] : []), ...(options.songs ? [songRuntimeFixture()] : []), ...(options.music ? musicRuntimeFixtures() : []), ...(options.videos ? [options.h3images ? videoWithPicturesFixture() : videoRuntimeFixture()] : []), ...(options.clips ? [longcatFixture()] : []), ...(options.asr ? transcribeFixtures() : []), ...(options.speech ? [speechRuntimeFixture()] : []), ...(options.speech2 ? [styledSpeechFixture()] : []), ...(options.images ? imageRuntimeFixtures() : []), ...(options.rated ? ratedSpeechFixtures() : []), ...(options.llm ? [llmRuntimeFixture()] : []), ...(options.meeting ? [meetingRuntimeFixture()] : []), ...(options.decide ? [decideRuntimeFixture(), { ...decideRuntimeFixture(false), id: 'decide_small', name: 'Small decider', port: 8403 }] : [])], references: options.rated ? [{ name: 'Hosted Voice', workload: 'speech', scores: [{ metric: 'Speech arena Elo', score: 1310, estimated: false, source: 'https://example.com/arena', as_of: '2026-11-26', note: 'A hosted model.' }] }] : [] } }))
   if (options.rated) for (const runtime of ratedSpeechFixtures()) models.push({ id: runtime.id, name: runtime.name, workload: 'speech', state: 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.llm) models.push({ id: 'inkling2', name: 'Inkling 2 Mini', workload: 'text', state: options.chatReady ? 'ready' : 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
-  await page.route('**/api/mcp-servers', (route) => route.fulfill({ json: { servers: [] } }))
   await page.route('**/api/runtimes/*/connection', (route) => route.fulfill({ json: { bind: '127.0.0.1', port: 8000, model: route.request().url().includes('/inkling2/') ? 'inkling-2-mini' : null } }))
   await page.route('**/api/runtimes/*/estimate', (route) => {
     const body = route.request().postDataJSON() as { preset: string; settings: Record<string, unknown>; gpus: number[] }
@@ -1696,40 +1695,6 @@ test('keeps the search address in host settings: test it, then save it', async (
   await expect(address).toHaveValue('http://searxng.example.lan')
   await expect(page.getByText("Set in this host's .env file")).toHaveCount(0)
   await page.screenshot({ path: 'test-results/screenshots/host-settings.png', fullPage: true })
-})
-
-test('programs from the runtimes file are turned on and off in host settings, and say why one is not running', async ({ page }) => {
-  await connectFixtures(page, 'Fixture desktop', false, { songs: true })
-  const off = { id: 'blender', name: 'Blender', description: '3D modelling in Blender.', enabled: false, state: 'off', message: '', tools: [] }
-  let server: Record<string, unknown> = off
-  const switched: boolean[] = []
-  await page.route('**/api/settings', (route) => route.fulfill({ json: { searxng_url: '', searxng_source: 'none' } }))
-  await page.route('**/api/mcp-servers', (route) => route.fulfill({ json: { servers: [server] } }))
-  await page.route('**/api/mcp-servers/blender', (route) => {
-    const enabled = (route.request().postDataJSON() as { enabled: boolean }).enabled
-    switched.push(enabled)
-    server = enabled ? { ...off, enabled, state: 'ready', tools: ['get_scene_info', 'execute_blender_code', 'look'] } : off
-    return route.fulfill({ json: { servers: [server] } })
-  })
-  await page.route('**/api/mcp-servers/blender/restart', (route) => {
-    server = { ...off, enabled: true, state: 'error', message: 'The program was not found (uvx).' }
-    return route.fulfill({ json: { servers: [server] } })
-  })
-  await go(page, '#/hosts/local/settings')
-  const programs = page.getByRole('region', { name: 'Programs' })
-  await expect(programs.getByText('3D modelling in Blender.')).toBeVisible()
-  const toggle = programs.getByRole('checkbox', { name: /Blender/ })
-  await expect(toggle).not.toBeChecked()
-  await toggle.click()
-  await expect(toggle).toBeChecked()
-  await expect(programs).toContainText('Running · 3 tools')
-  await expect(programs).toContainText('Tools: get_scene_info, execute_blender_code, look')
-  await programs.getByRole('button', { name: 'Restart' }).click()
-  await expect(programs.getByRole('status')).toContainText('The program was not found (uvx).')
-  await expect(programs).toContainText('Not running')
-  await programs.getByRole('checkbox', { name: /Blender/ }).click()
-  await expect(programs).toContainText('Off')
-  expect(switched).toEqual([true, false])
 })
 
 test('hosted chat providers are set up in host settings: tested, saved, and the token only named', async ({ page }) => {

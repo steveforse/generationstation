@@ -379,14 +379,9 @@ Every spoken result was read back with Whisper; the text models answered a count
 - **Unlimited-SVG** drew a simple diagram exactly (228 tokens, 1 s); a detailed photo ran past the length limit at the photo setting twice. On the 5090 its first start compiled FlashInfer kernels for that card for about 10 minutes (as Nemotron's did) and the first drawing after a reboot took 22 s; after that it starts in 42 s and draws the same diagram in 0.6-0.8 s.
 - **Fish Speech** needs `tensorboard==2.20.0` (2.22 needs protobuf 6, which Fish's pins exclude) and runs without `pyaudio`. **OmniVoice** needs transformers 5.22.2 (5.26 fetches kernels from the Hub and fails offline). **Basalt 0.7.0** renamed `parallel` to `max-running`.
 
-## Chat models with Blender (2026-12-06)
+## Pictures and Flash-Next on the RTX 4080 (2026-12-06)
 
-Same request through the app's chat (build a six-box character, a six-bone armature, parent with automatic weights; look; pose the left arm 60 degrees and look again), Blender 5.3 open with MCP for Blender 2.5.0 (Blender holds about 1 GiB on the RTX 5090 and 1.3-1.4 GiB of RAM):
-
-- **Qwen3.8 Flash-Next on the RTX 5090 (Basalt, "VRAM left free" 2048 MiB, thinking medium): the one to use.** It built, weighted and checked the rig, looked, saw from the screenshot that its first pose had swung the arm backwards (a bone-local rotation), fixed it and confirmed it with a second look. 30 GB on the 5090 with Blender's share, about 49 GiB of RAM free.
-- **DeepSeek V4.1 Flash on both cards at 96 GiB:** the engine stopped on the first request (`mmq: out of memory: cudaMalloc`): it fills the 5090 to within 0.7 GiB and Blender's share there grows. About 1 GiB of RAM was left free after its load as well. Not with Blender open, unless with a lower budget and more VRAM left free (not measured).
-- **Qwen4 35B-A3B (NVFP4) on the 5090:** with the app's 13-14 tools (about 3,600 prompt tokens) it lost sight of some of them, said it had no code or screenshot tool, and wrote no geometry (it did not pretend to). Sent alone, the same Blender tools worked. After `get_addon_status` was taken out it built and rigged the character, but still said it had no `look` tool.
-- **Flash-Next on the RTX 4080 (Strata):** the tools work, but its run config has no picture reader; it described the screenshot from the scene's text and invented details, so a model that cannot read pictures is now told a picture came back that it cannot see.
+Flash-Next on the 4080 runs from Strata's own run config, which loads no picture reader, while the preset's "Read pictures" setting says it can; a picture in the chat made Strata refuse the request ("this server was started without the vision encoder"). The chat now asks the plugin (`reads_pictures`): a card with `engine_config` reads pictures only if that file loads the reader (`vision` or `--vision`), so the 4080's Flash-Next is given pictures as words.
 
 ## DeepSeek V4.1 Flash with more RAM (2026-12-06)
 

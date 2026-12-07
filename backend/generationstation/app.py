@@ -34,12 +34,10 @@ from .chat_tools import HostTools, JobTools, WebTools
 from .config import ROOT, Settings
 from .generation import GenerationManager
 from .host_settings import HostSettings, SettingsInvalid
-from .hosted_media import HostedMedia
 from .lifecycle import IdempotencyConflict, LifecycleError, LifecycleManager
 from .logs import LogNotFound, LogStore
-from .mcp_servers import SETTING as MCP_SETTING
-from .mcp_servers import McpServers
 from .process_worker import ProcessSupervisor
+from .hosted_media import HostedMedia
 from .providers import EnvFileEnviron, ProviderRegistry, launcher_action, launcher_status
 from .runtimes import load_catalog
 from .storage import Store
@@ -348,19 +346,8 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
         listed = providers.describe()
         return {"providers": listed, "runtimes": [hosted_media.describe(runtime) for runtime in hosted_media.runtimes().values()]}
 
-    def saved_mcp():
-        raw = store.get_setting(MCP_SETTING) if hasattr(store, "get_setting") else None
-        try:
-            data = json.loads(raw) if isinstance(raw, str) else raw
-        except ValueError:
-            return {}
-        return data if isinstance(data, dict) else {}
-
-    mcp = McpServers(catalog.mcp_servers, saved=saved_mcp,
-                     save=(lambda data: store.set_setting(MCP_SETTING, json.dumps(data))) if hasattr(store, "set_setting") else None,
-                     log_dir=settings.runtime_dir / "logs")
     chat = ChatManager(store, catalog, generation, uploads, host_tools=host_tools, web_tools=web_tools,
-                       job_tools=JobTools(store, catalog, generation, logs), voices=voices, providers=providers, mcp=mcp)
+                       job_tools=JobTools(store, catalog, generation, logs), voices=voices, providers=providers)
     # Text models for worker jobs that ask for one (meeting notes); polls only plugins that declare text_model_jobs.
     broker = TextModelBroker(store, catalog, host_tools, chat)
     access_logger = _access_logger()
@@ -380,11 +367,9 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
             monitor.start()
             if any(getattr(catalog.plugin(m), "text_model_jobs", False) for m in catalog.runtimes):
                 broker.start()
-            mcp.ensure()  # the programs that are on start in the background; their tools appear once they answer
             yield
         finally:
             broker.close()
-            mcp.close()
             try:
                 lifecycle.shutdown()
             finally:
@@ -487,32 +472,6 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
         api_key_env: StrictStr | None = Field(default=None, max_length=80)
         launcher: dict | None = Field(default=None)
         meetings: StrictBool | None = Field(default=None)
-
-    class McpServerSwitch(BaseModel):
-        model_config = ConfigDict(extra="forbid")
-        enabled: StrictBool
-
-    @api.get("/mcp-servers")
-    def mcp_servers_list():
-        """Programs that offer tools to the chat (set up in the runtimes file), whether each is on and running."""
-        return {"servers": mcp.describe()}
-
-    @api.put("/mcp-servers/{server_id}")
-    def mcp_servers_switch(server_id: str, payload: McpServerSwitch):
-        """Turn a program on (start it and wait until it answers, up to a minute) or off (stop it)."""
-        try:
-            return {"servers": mcp.set_enabled(server_id, payload.enabled)}
-        except KeyError as exc:
-            raise HTTPException(404, "No such program is set up here.") from exc
-        except ValueError as exc:
-            raise HTTPException(409, str(exc)) from exc
-
-    @api.post("/mcp-servers/{server_id}/restart")
-    def mcp_servers_restart(server_id: str):
-        try:
-            return {"servers": mcp.restart(server_id)}
-        except KeyError as exc:
-            raise HTTPException(404, "No such program is set up here.") from exc
 
     class ProviderLauncherRequest(BaseModel):
         model_config = ConfigDict(extra="forbid")
