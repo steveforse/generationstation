@@ -2176,7 +2176,7 @@
       "kind": "sprite_sheet",
       "name": "Sprite sheet",
       "workload": "workflow",
-      "description": "A character description in; the character as pixel art in eight walking directions out, on a transparent sheet with each frame also on its own. Krea 2 draws a five-view turnaround (started for the job if it is not running) and three views are mirrored for the other side.",
+      "description": "A character description in; the character as pixel art in eight directions out, standing or walking (four frames per direction), exactly as tall as asked, on one transparent sheet, in the model's colours or a palette (EGA, VGA or a palette file). Krea 2 draws a five-view turnaround, and again mid-stride for a walk (started for the job if it is not running); three views are mirrored for the other side.",
       "python": "/home/YOU/ai/envs/qwen-image-worker/bin/python",
       "output_dir": "/mnt/d/ai/outputs/sprite-sheet",
       "port": 8188,

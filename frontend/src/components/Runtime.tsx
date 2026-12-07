@@ -331,8 +331,10 @@ function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initia
   const shown = (field: InputField) => Object.entries(field.show_when ?? {}).every(([key, value]) => values[key] === value)
   const basic = fields.filter((field) => !field.advanced && field.kind !== 'crop' && shown(field))
   const extra = fields.filter((field) => field.advanced && field.kind !== 'crop' && shown(field))
-  const fileFields = basic.filter((field) => field.kind === 'files')
-  const otherFields = basic.filter((field) => field.kind !== 'files')
+  // Files lead the form (a picture to start from), except a files field that a choice brings up (a palette file): it stays by that choice.
+  const leading = (field: InputField) => field.kind === 'files' && !field.show_when
+  const fileFields = basic.filter(leading)
+  const otherFields = basic.filter((field) => !leading(field))
   const expected = expectedTime(runtime, generation, mode ? { ...values, mode } : values)
   // Why the Make button is off, from the same checks that switch it off.
   const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
@@ -509,7 +511,7 @@ function InputThumb({ job, file, inputUrl }: { job: Job; file: JobFile; inputUrl
   }, [job.id, file.name])
   return <a className="input-thumb" href={url || undefined} download={file.original} title={file.original}>
     {file.kind === 'image' && url ? <img src={url} alt={file.original} /> : file.kind === 'video' && url ? <VideoThumb src={url} label={file.original} />
-      : <span className="file-icon">{file.kind === 'audio' ? <Music size={22} /> : ['transcript', 'document'].includes(file.kind) ? <FileText size={22} /> : <Film size={22} />}</span>}
+      : <span className="file-icon">{file.kind === 'audio' ? <Music size={22} /> : ['transcript', 'document', 'palette'].includes(file.kind) ? <FileText size={22} /> : <Film size={22} />}</span>}
     <small>{file.original}</small>
   </a>
 }

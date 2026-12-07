@@ -281,7 +281,8 @@ def generate(model, inputs, job):
         details["colors"] = colors
         shown.save(job.output(f"pixel-art-{details['seed']}.png", "image/png"))
         small.save(job.output(f"pixel-art-{details['seed']}-{small.width}x{small.height}.png", "image/png"))
-    image.save(job.output(f"picture-{details['seed']}.png", "image/png"))
+    else:
+        image.save(job.output(f"picture-{details['seed']}.png", "image/png"))  # pixel art keeps only its two finished files
     job.detail(**details)
     job.thumbnail(shown, size=1024)
     print(f"[worker] picture {details['width']}x{details['height']}, {details['steps']} steps: {time.perf_counter() - started:.1f} s, "
