@@ -249,6 +249,7 @@ class RuntimePlugin:
     speech: ClassVar[SpeechInfo | None] = None  # a speech model's capabilities (plugins/speech.py), for the shared Speech page
     output_kind: ClassVar[str | None] = None  # "audio", "image", "video" or "document" (text files)
     text_model_jobs: ClassVar[bool] = False  # its jobs may ask the host for a running text model (text_models.py)
+    picture_model_jobs: ClassVar[bool] = False  # its jobs may ask the host for a running picture model (picture_models.py)
     # Other programs whose GPU memory belongs to this model while it runs (display only): Drama 3 runs inside WSL,
     # whose GPU memory Windows charges to the virtual machine's process, vmwp.
     gpu_helpers: ClassVar[tuple[str, ...]] = ()

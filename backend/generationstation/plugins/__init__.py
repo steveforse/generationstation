@@ -19,6 +19,7 @@ from .omnivoice import OmniVoicePlugin
 from .qwen3_tts import Qwen3TTSPlugin
 from .qwen_image import QwenImagePlugin
 from .speech_to_text import ParakeetPlugin, Qwen3AsrPlugin, WhisperPlugin
+from .sprite_sheet import SpriteSheetPlugin
 from .wan_video import WanVideoPlugin
 from .yue2 import YuE2Plugin
 
@@ -42,6 +43,7 @@ _PLUGINS: dict[str, RuntimePlugin] = {plugin.kind: plugin for plugin in (
     FastMetalVideoPlugin(),
     LongCatVideoPlugin(),
     MeetingNotesPlugin(),
+    SpriteSheetPlugin(),
     Qwen3AsrPlugin(),
     WhisperPlugin(),
     UnlimitedSVGPlugin(),

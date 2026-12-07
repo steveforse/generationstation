@@ -670,6 +670,9 @@ export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse
   const [revision, setRevision] = useState(0) // bumped after an edit is saved, so the files are read again
   const files = job.outputs.filter((output) => !isThumbnail(job, output))
   const media = files.filter((output) => /^(audio|image|video)\//.test(output.mime))
+  // Past two pictures (a sprite sheet's frames), the first stays large and the rest are small tiles with their names.
+  const pictures = media.filter((output) => output.mime.startsWith('image/'))
+  const tiles = pictures.length > 2 ? pictures.slice(1) : []
   const others = files.filter((output) => !media.includes(output))
   // Documents shown on the page as well as offered for download: the notes open, the transcript folded away.
   const shown = ['notes.md', 'transcript.md', 'transcript.txt', 'result.md'].filter((name) => others.some((output) => output.name === name))
@@ -741,11 +744,15 @@ export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse
     </div>
     {job.status === 'failed' && job.error_message && <small className="operation-error">{job.error_message}</small>}
     {error && <small className="operation-error" role="alert">{error}</small>}
-    {media.map((output) => <div className="job-media" key={output.name}>
+    {media.filter((output) => !tiles.includes(output)).map((output) => <div className="job-media" key={output.name}>
       {urls[output.name] ? (output.mime.startsWith('audio/') ? <audio controls src={urls[output.name]} aria-label={`Play ${title}`} />
-        : output.mime.startsWith('image/') ? <img src={urls[output.name]} alt={title} />
+        : output.mime.startsWith('image/') ? <img src={urls[output.name]} alt={title} onLoad={sharpWhenEnlarged} />
           : <video controls src={urls[output.name]} aria-label={`Play ${title}`} />) : <div className="job-media-loading"><small>Loading…</small></div>}
     </div>)}
+    {tiles.length > 0 && <ul className="job-media-tiles" aria-label="The other pictures">{tiles.map((output) => <li key={output.name}>
+      {urls[output.name] ? <img src={urls[output.name]} alt={output.name} onLoad={sharpWhenEnlarged} /> : <span className="job-media-loading" />}
+      <small>{output.name}</small>
+    </li>)}</ul>}
     {docs['result.md'] && <section className="job-section job-document" aria-label="Decision"><Markdown text={docs['result.md']} /></section>}
     {docs['notes.md'] && (editingNotes && urls['meeting.json'] && onEditNotes
       ? <NotesEditor url={urls['meeting.json']} onSave={(edit) => onEditNotes(job, edit)} onClose={(saved) => { setEditingNotes(false); if (saved) setRevision((count) => count + 1) }} />
@@ -809,6 +816,12 @@ export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse
     </details>
     {sentPrompt && <details className="job-section job-sent disclosure"><summary><ChevronDown size={16} aria-hidden="true" className="disclosure-chevron" />Full prompt sent to the model</summary><pre>{sentPrompt}</pre></details>}
   </article>
+}
+
+/** A picture shown at 1.5 times its size or more (pixel art at its true size) keeps hard pixel edges instead of being smoothed. */
+function sharpWhenEnlarged(event: React.SyntheticEvent<HTMLImageElement>) {
+  const image = event.currentTarget
+  image.classList.toggle('enlarged', image.naturalWidth > 0 && image.clientWidth >= image.naturalWidth * 1.5)
 }
 
 /** A result in a modal dialog over the page: Escape, the close button or a click outside closes it. */

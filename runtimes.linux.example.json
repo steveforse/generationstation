@@ -2172,6 +2172,43 @@
         }
       ]
     },
+    "sprite_sheet": {
+      "kind": "sprite_sheet",
+      "name": "Sprite sheet",
+      "workload": "workflow",
+      "description": "A character description in; the character as pixel art in eight walking directions out, on a transparent sheet with each frame also on its own. Krea 2 draws a five-view turnaround (started for the job if it is not running) and three views are mirrored for the other side.",
+      "python": "/home/YOU/ai/envs/qwen-image-worker/bin/python",
+      "output_dir": "/mnt/d/ai/outputs/sprite-sheet",
+      "port": 8188,
+      "ready_timeout_seconds": 60,
+      "stop_timeout_seconds": 15,
+      "default_preset": "krea",
+      "license": {
+        "use": "conditions",
+        "weights": "Krea 2 Community License v1 (the pictures come from Krea 2); pixel-art LoRAs: MIT",
+        "code": "Generation Station's own; the clean-up follows the Krea 2 Pixel Art Refiner (MIT)",
+        "note": "The sprites are Krea 2 output: commercial use only under US$1M total yearly revenue, as for Krea 2 itself.",
+        "url": "https://huggingface.co/krea/Krea-2-Turbo"
+      },
+      "presets": {
+        "krea": {
+          "name": "With Krea 2 Turbo",
+          "description": "Uses no card itself: the picture model it asks for holds the RTX 5090.",
+          "gpus": [
+            0
+          ],
+          "allowed_gpus": [
+            0
+          ],
+          "options": {},
+          "settings": {},
+          "estimate": {
+            "ram_gib": 1,
+            "gpu_min_free_gib": {}
+          }
+        }
+      }
+    },
     "meeting_notes": {
       "kind": "meeting_notes",
       "name": "Meeting notes",

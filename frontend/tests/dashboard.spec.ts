@@ -2069,6 +2069,24 @@ test('a picture attached in the chat opens larger in a dialog, and downloads onl
   await expect(dialog).toBeHidden()
 })
 
+test('a result with several pictures shows the first large and the rest as named tiles, tiny ones with hard pixel edges', async ({ page }) => {
+  const api = await connectFixtures(page, 'Fixture desktop', false, { images: true })
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  const outputs = ['sprites-preview.png', 'sprites.png', '0-down.png', '1-down-right.png'].map((name) => ({ name, mime: 'image/png', bytes: png.length }))
+  api.jobs.push({ id: 'job-00000099', model_id: 'qwen_img', inputs: { prompt: 'A tall mummy' }, status: 'done', progress: 'Done', outputs, error_message: null,
+    created_at: '2026-12-06T10:00:00Z', finished_at: '2026-12-06T10:00:12Z', details: { seconds: 12 }, launch: { preset: 'main', settings: {}, gpus: [0] } })
+  await page.route('**/api/jobs/job-00000099/files/*', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }))
+  await page.reload()  // the result list was read when the page connected
+  await go(page, '#/hosts/local/images')
+  await page.getByRole('complementary').getByRole('button', { name: /^A tall mummy/ }).click()
+  const detail = page.getByRole('dialog')
+  const tiles = detail.getByRole('list', { name: 'The other pictures' })
+  await expect(tiles.getByRole('listitem')).toHaveText(['sprites.png', '0-down.png', '1-down-right.png'])
+  await expect(detail.locator('.job-media img')).toHaveCount(1)  // only the first is large
+  await expect(tiles.getByRole('img', { name: '0-down.png' })).toHaveClass(/enlarged/)  // a 1-pixel picture drawn 112 pixels tall
+  await expect(detail.getByRole('link', { name: '1-down-right.png' })).toHaveAttribute('download', '1-down-right.png')
+})
+
 test('the Overview names and orders its sections as the Models page and the sidebar do, with Decision and workflows on their own', async ({ page }) => {
   await connectFixtures(page, 'Fixture desktop', false, { llm: true, decide: true, meeting: true, songs: true, speech: true, videos: true })
   await go(page, '#/overview')

@@ -663,6 +663,12 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent) }
 .job-head small { font-size: var(--fs-small); color: var(--text-2) }
 .job-media { display: flex; flex-direction: column; gap: 6px }
 .job-media audio, .job-media video, .job-media img { width: 100%; max-width: 640px; border-radius: var(--r-md) }
+.job-media img.enlarged, .job-media-tiles img.enlarged { image-rendering: pixelated }
+.job-media-tiles { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin: 0; padding: 0; list-style: none }
+.job-media-tiles li { display: flex; flex-direction: column; align-items: center; gap: 4px }
+.job-media-tiles img { height: 112px; width: auto; border-radius: var(--r-sm, 4px); background: var(--bg-sunken) }
+.job-media-tiles .job-media-loading { width: 56px; height: 112px; min-height: 0 }
+.job-media-tiles small { font-size: var(--fs-meta); color: var(--text-3) }
 .job-media-loading { display: grid; place-items: center; min-height: 120px; border-radius: var(--r-md); background: var(--bg-sunken); font-size: var(--fs-meta); color: var(--text-3) }
 .job-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) }
 .job-subsection { display: flex; flex-direction: column; gap: var(--sp-2); padding-top: var(--sp-2) }
