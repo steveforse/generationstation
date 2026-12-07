@@ -185,6 +185,53 @@
         }
       ]
     },
+    "krea_2": {
+      "kind": "qwen_image",
+      "name": "Krea 2 Turbo",
+      "workload": "image",
+      "description": "Krea's 12B distilled picture model: 8 steps, about 7 s per picture on the RTX 5090. Can draw clean pixel art at 32, 64 or 128 pixels across with the Krea 2 Pixel Art LoRAs. Every picture passes a content filter, as its licence requires.",
+      "python": "/home/YOU/ai/envs/qwen-image-worker/bin/python",
+      "worker_script": "diffusers_image_worker.py",
+      "output_dir": "/mnt/d/ai/outputs/krea-2",
+      "port": 8186,
+      "ready_timeout_seconds": 600,
+      "stop_timeout_seconds": 30,
+      "default_preset": "turbo",
+      "license": {
+        "use": "conditions",
+        "weights": "Krea 2 Community License v1 (2026-06-22); pixel-art LoRAs: MIT",
+        "code": "diffusers: Apache-2.0; content filter (Falconsai/nsfw_image_detection): Apache-2.0",
+        "note": "Free to use, and commercial use is allowed while you (with any company under common control) make less than US$1M a year in total revenue; above that, an enterprise licence from Krea first. A deployment must filter content (section 4.2), so pictures pass a classifier here. Anything shared that contains the model must be named 'Krea ...', carry its licence and a notice. Krea may end the licence on 30 days' notice.",
+        "url": "https://huggingface.co/krea/Krea-2-Turbo"
+      },
+      "presets": {
+        "turbo": {
+          "name": "Krea 2 Turbo (BF16)",
+          "description": "The transformer stays on the RTX 5090 and the text encoder in system RAM (they do not fit on the card together). 24.1 GiB held; at the peak 25.6 GiB at 1024x1024 and 27.1 GiB at 1536x1536, plus about 0.65 GiB of CUDA's own. Up to 1536 pixels on a side: 2048 peaks at 28.7 GiB, which does not fit beside the host's 2 GiB margin.",
+          "gpus": [
+            0
+          ],
+          "allowed_gpus": [
+            0
+          ],
+          "options": {
+            "family": "krea2",
+            "model_dir": "/mnt/d/ai/models/krea-2-turbo",
+            "steps": 8,
+            "max_side": 1536,
+            "pixel_loras": "/mnt/d/ai/models/krea-2-pixel-art",
+            "content_filter": "/mnt/d/ai/models/nsfw-image-detection"
+          },
+          "settings": {},
+          "estimate": {
+            "ram_gib": 16,
+            "gpu_min_free_gib": {
+              "0": 28
+            }
+          }
+        }
+      }
+    },
     "moss_image": {
       "kind": "qwen_image",
       "name": "MOSS-Image",

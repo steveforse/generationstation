@@ -10,7 +10,7 @@ WINDOWS = parse_catalog(json.loads((ROOT / "runtimes.example.json").read_text(en
 
 
 def test_the_linux_desktop_offers_every_model_the_windows_desktop_did():
-    assert set(LINUX.runtimes) == set(WINDOWS.runtimes)
+    assert set(WINDOWS.runtimes) <= set(LINUX.runtimes)  # and more: Krea 2 came after the move
 
 
 def test_the_linux_catalog_names_only_linux_paths():

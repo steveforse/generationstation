@@ -72,6 +72,18 @@ class QwenImagePlugin(WorkerPlugin):
         "height": InputSpec(
             label="Height", kind="int", minimum=256, maximum=2048, default=1024, show_when={"size": "custom"},
             help="In pixels, 256 to 2048. Rounded down to a multiple of 16."),
+        # Only for a model with the Krea 2 pixel-art LoRAs (a preset's `pixel_loras`); its form defaults to Off.
+        "pixel_art": InputSpec(
+            label="Pixel art", kind="choice", options=("off", "32", "64", "128"),
+            option_labels={"off": "Off", "32": "32 x 32 (chunky)", "64": "64 x 64", "128": "128 x 128 (fine)"},
+            help="Draws clean pixel art on a fixed grid: 32, 64 or 128 pixels across a square picture, then snaps every block to one "
+                 "colour. You get the cleaned picture, the same at its true tiny size, and the picture as drawn. 32 and 128 add "
+                 "\"pixel art\" to the description for you. A plain description works, such as \"sprite, a small fox, white "
+                 "background\"; a long list of things for an icon sheet works too."),
+        "colors": InputSpec(
+            label="Colours", kind="int", minimum=2, maximum=256, placeholder="24",
+            help="How many colours the pixel art keeps (24 if empty). Raise it to 48-64 for a busy picture or a sheet of many "
+                 "icons, where 24 makes some colours pale. Used only with pixel art.", advanced=True),
         "picture": InputSpec(
             label="Start from a picture", kind="files", accept=("image",), max_count=1,
             help="Draws a new picture that begins from this one (a variation or a restyle) instead of from nothing. It does "
@@ -101,7 +113,8 @@ class QwenImagePlugin(WorkerPlugin):
         guidance=("Describe the subject, setting, style and light. Put any words that should appear in the picture in quotes: "
                   "these models draw legible lettering."),
         create="", roles={"": {"prompt": "prompt", "shape": "size", "width": "width", "height": "height", "start": "picture", "strength": "strength",
-                               "quality": "quality", "negative": "negative_prompt", "steps": "steps", "seed": "seed"}})
+                               "quality": "quality", "negative": "negative_prompt", "steps": "steps", "seed": "seed",
+                               "pixel": "pixel_art", "colors": "colors"}})
 
     @staticmethod
     def _mflux(runtime) -> bool:
@@ -121,13 +134,21 @@ class QwenImagePlugin(WorkerPlugin):
             drop.add("quality")
             if not any(preset.options.get("negative") for preset in runtime.presets.values()):
                 drop.add("negative_prompt")
+            longest = max(int(preset.options.get("max_side") or 2048) for preset in runtime.presets.values())
+            if longest < 2048:
+                inputs = {key: (spec.model_copy(update={"maximum": longest, "help": f"In pixels, 256 to {longest}. Rounded down to a multiple of 16."})
+                                if key in ("width", "height") else spec) for key, spec in inputs.items()}
+            if any(preset.options.get("pixel_loras") for preset in runtime.presets.values()):
+                inputs = {**inputs, "pixel_art": inputs["pixel_art"].model_copy(update={"default": "off"})}
+            else:
+                drop |= {"pixel_art", "colors"}
             if not any(preset.options.get("start_picture") for preset in runtime.presets.values()):
                 # Only Z-Image Turbo restyles a starting picture; the Qwen models paint the picture and ignore the prompt.
                 drop |= {"picture", "strength"}
                 inputs = {key: (spec.model_copy(update={"options": tuple(o for o in spec.options if o != "match picture")}) if key == "size" else spec)
                           for key, spec in inputs.items()}
             return {key: spec for key, spec in inputs.items() if key not in drop}
-        drop |= {"width", "height", "picture", "strength", "steps"}
+        drop |= {"width", "height", "picture", "strength", "steps", "pixel_art", "colors"}
         shapes = inputs["size"].model_copy(update={"options": tuple(o for o in inputs["size"].options if o not in {"custom", "match picture"}),
                                                    "help": "Square 1024x1024, portrait 768x1152, landscape 1152x768, wide 1344x768."})
         return {key: (shapes if key == "size" else spec) for key, spec in inputs.items() if key not in drop}
