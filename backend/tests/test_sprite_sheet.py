@@ -414,3 +414,28 @@ def test_recolouring_turns_hues_only_where_asked_and_keeps_outlines(sprites):
     assert not (only[0, 0] == pixels[0, 0]).all() and (only[0, 1] == pixels[0, 1]).all()  # the blue stays
     grey = sheet.recolour(pixels, saturation=0)
     assert abs(int(grey[0, 0, 0]) - int(grey[0, 0, 1])) < 8
+
+
+def test_a_filmed_frame_gets_its_outline_back_but_keeps_edge_colours_the_sprite_has():
+    import sprite_video as sv
+    ink, skin, red = (20, 18, 30), (220, 190, 160), (160, 30, 40)
+    sprite = np.zeros((10, 12, 4), np.uint8)
+    sprite[:, :] = (*skin, 255)
+    sprite[0, :] = sprite[-1, :] = sprite[:, 0] = (*ink, 255)
+    sprite[:, -1] = (*red, 255)  # a cape edge drawn without an outline
+    outline = sv.outline_of(sprite)
+    assert outline is not None and tuple(outline["colour"]) == ink
+    filmed = sprite.copy()
+    filmed[0, 3] = filmed[5, 0] = (*skin, 255)  # the outline blurred light where a limb moved
+    filmed[4, 11] = (*red, 255)
+    speck = np.zeros((12, 14, 4), np.uint8)
+    speck[1:11, 1:13] = filmed
+    speck[0, 4] = (*skin, 255)  # a one-pixel spur
+    fixed = sv.restore_outline(speck, outline)
+    assert tuple(fixed[1, 4, :3]) == ink and tuple(fixed[6, 1, :3]) == ink
+    assert tuple(fixed[5, 12, :3]) == red
+    assert fixed[0, 4, 3] == 0
+    plain = np.zeros((6, 6, 4), np.uint8)
+    plain[:, :] = (*skin, 255)
+    assert sv.outline_of(plain) is None
+    assert (sv.restore_outline(plain, None) == plain).all()

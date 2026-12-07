@@ -238,7 +238,7 @@ def video_walks(job, models, views, description, colours, count, seed, turned="r
         clip, grid = film(job, model, standing, walk_prompt(description, direction), seed, f"walk-{direction}", what)
         job.report(f"Reading {what}")
         try:
-            frames, heads = sv.walk_frames(clip, grid, colours, count)
+            frames, heads = sv.walk_frames(clip, grid, colours, count, sv.outline_of(standing))
         except ValueError as exc:
             raise SpriteError(f"The {WORDS[direction]} walk: {exc}") from exc
         walked.append([standing, *frames])
@@ -374,7 +374,7 @@ def sprite(config, inputs, job, started):
     start = "front" if faces == "front" else "side"
     clip, grid = film(job, model, figure, turn_prompt(description, start), seed, "turn", "the sprite turning round")
     job.report("Reading the turn")
-    turned_views, _ = sv.turn_views(clip, grid, colours, start)
+    turned_views, _ = sv.turn_views(clip, grid, colours, start, sv.outline_of(figure))
     turned_views["S" if start == "front" else "E"] = figure  # the sprite itself, exactly as given
     standing = [turned_views[d] for d in ("S", "SE", "E", "NE", "N")]
     views, steps = [[f] for f in standing], ("standing",)
@@ -412,7 +412,7 @@ def redo(config, inputs, job, started):
         clip, grid = film(job, model, source, turn_prompt(description, start), seed, "turn",
                           f"the {WORDS[direction]} view again")
         job.report("Reading the turn")
-        views, _ = sv.turn_views(clip, grid, colours, start)
+        views, _ = sv.turn_views(clip, grid, colours, start, sv.outline_of(source))
         standing = views[direction]
     new = [standing]
     extra = {"video_model": model["name"], "redone": f"{WORDS[direction]} ({'view and walk' if what == 'view' else 'walk'})"}
@@ -420,7 +420,7 @@ def redo(config, inputs, job, started):
         clip, grid = film(job, model, standing, walk_prompt(description, direction), seed, f"walk-{direction}",
                           f"the {WORDS[direction]} walk")
         job.report("Reading the walk")
-        walk, heads = sv.walk_frames(clip, grid, colours, len(steps) - 1)
+        walk, heads = sv.walk_frames(clip, grid, colours, len(steps) - 1, sv.outline_of(standing))
         new += walk
         extra["checks"] = check_text({WORDS[direction]: sv.check_walk(walk, standing, heads)})
     frames[direction] = new

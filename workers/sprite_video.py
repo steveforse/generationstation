@@ -75,6 +75,57 @@ def colours_of(*figures):
     return np.unique(pixels, axis=0)
 
 
+def _edge(opaque):
+    """The opaque pixels with a clear (or outside) 4-neighbour."""
+    p = np.pad(opaque, 1)
+    return opaque & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+
+
+def _lightness(rgb):
+    """OKLab lightness of RGB colours (any leading shape)."""
+    if not rgb.size:
+        return np.zeros(rgb.shape[:-1])
+    return to_oklab(rgb.reshape(-1, 3).astype(np.float32))[:, 0].reshape(rgb.shape[:-1])
+
+
+DARK = 0.35  # OKLab lightness under which an edge pixel counts as outline
+
+
+def outline_of(*figures):
+    """The sprite's outline, when at least 70% of its edge pixels are dark (else None): {"colour": its commonest dark edge
+    colour, "keep": the colours making up at least 3% of its edges (a cape drawn without an outline keeps its red)}."""
+    edges = np.concatenate([f[_edge(f[:, :, 3] > 0)][:, :3] for f in figures])
+    if not len(edges):
+        return None
+    dark = edges[_lightness(edges) < DARK]
+    if len(dark) < 0.7 * len(edges):
+        return None
+    values, counts = np.unique(dark, axis=0, return_counts=True)
+    common, shares = np.unique(edges, axis=0, return_counts=True)
+    return {"colour": values[counts.argmax()], "keep": common[shares >= 0.03 * len(edges)]}
+
+
+def restore_outline(frame, outline):
+    """A filmed frame with its outline put back. Where H3 moves a limb it blurs the edge into the white background, so
+    edge pixels come back light and speckled where the sprite had a dark outline: light edge pixels in a colour the
+    sprite does not have on its own edges take the outline colour, and one-pixel spurs (with at most one opaque
+    neighbour) go."""
+    if outline is None:
+        return frame
+    out = frame.copy()
+    opaque = out[:, :, 3] > 0
+    p = np.pad(opaque, 1)
+    neighbours = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
+    out[opaque & (neighbours <= 1)] = 0
+    edge = _edge(out[:, :, 3] > 0)
+    rgb = out[edge][:, :3]
+    kept = (rgb[:, None, :] == outline["keep"][None, :, :]).all(2).any(1) if len(outline["keep"]) else np.zeros(len(rgb), bool)
+    wrong = edge.copy()
+    wrong[edge] = (_lightness(rgb) >= DARK) & ~kept
+    out[wrong, :3] = outline["colour"]
+    return out
+
+
 def _mismatch(a, b):
     """How different two frames on the same grid are: the share of pixels that are clear in one and not the other, or
     clearly lighter or darker in one (by over a sixth of the range; nearby shades of one colour swap from frame to frame).
@@ -139,13 +190,13 @@ def check_walk(walk, standing, heads=None):
     return warnings
 
 
-def walk_frames(clip, grid, colours, count):
+def walk_frames(clip, grid, colours, count, outline=None):
     """A walk from a clip of the figure walking on the spot: (`count` cropped frames of one cycle, the head's column in
-    each frame before cropping)."""
+    each frame before cropping). With `outline` (outline_of the sprite), each frame's outline is put back."""
     from sprite_sheet import head_column
     frames = [pixelate(f, grid, colours) for f in clip]
     start, end = find_cycle(frames)
-    picked = sample(frames, start, end, count)
+    picked = [restore_outline(f, outline) for f in sample(frames, start, end, count)]
     heads = []
     for f in picked:
         cols = np.flatnonzero((f[:, :, 3] > 0).any(0))
@@ -160,7 +211,7 @@ TURNS = {
 }
 
 
-def turn_views(clip, grid, colours, start="side"):
+def turn_views(clip, grid, colours, start="side", outline=None):
     """The views of a turning clip: {direction: cropped frame} for all eight directions round the circle from `start`.
     The turn is taken to run evenly from the first frame that moves to the last that does; each view facing the viewer or
     away is moved to the widest silhouette near its time, each side view to the narrowest, and the diagonals sit halfway
@@ -185,4 +236,4 @@ def turn_views(clip, grid, colours, start="side"):
             before, after = circle[index - 1], (circle + (circle[0],))[index + 1]
             end = times[after] if index < 7 else b
             times[direction] = (times[before] + end) // 2
-    return {d: crop(frames[t]) for d, t in times.items()}, times
+    return {d: crop(restore_outline(frames[t], outline)) for d, t in times.items()}, times
