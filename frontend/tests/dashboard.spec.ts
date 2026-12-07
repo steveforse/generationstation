@@ -2045,6 +2045,30 @@ test('the paperclip uploads files from the computer and the library lists meetin
   await expect(page.locator('.chat-thread').getByRole('button', { name: 'notes.txt' })).toBeVisible()
 })
 
+test('a picture attached in the chat opens larger in a dialog, and downloads only from its button', async ({ page }) => {
+  await connectFixtures(page, 'Fixture desktop', false, { runtime: true, chatReady: true })
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  const conversation = { id: 'conv-pic', title: 'A picture', model_id: 'basalt', created_at: '2026-11-27T10:00:00Z', updated_at: '2026-11-27T10:00:00Z', busy: false }
+  const picture = { file_id: 'a'.repeat(32), name: 'sketch.png', mime: 'image/png', kind: 'image', bytes: png.length }
+  await page.route('**/api/conversations', (route) => route.fulfill({ json: { conversations: [conversation] } }))
+  await page.route('**/api/conversations/conv-pic', (route) => route.fulfill({ json: { conversation, messages: [chatMessage('u1', 1, 'user', { content: 'What is this?', attachments: [picture] }), chatMessage('a1', 2, 'assistant', { content: 'A sketch.' })] } }))
+  await page.route(`**/api/chat-files/${picture.file_id}`, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }))
+  await go(page, '#/hosts/local/chat/conv-pic')
+  const chip = page.locator('.chat-thread').getByRole('button', { name: 'sketch.png' })
+  await expect(chip.locator('img')).toBeVisible()
+  let downloads = 0
+  page.on('download', () => { downloads += 1 })
+  await chip.click()
+  const dialog = page.getByRole('dialog', { name: 'sketch.png' })
+  await expect(dialog.getByRole('img', { name: 'sketch.png' })).toBeVisible()
+  expect(downloads).toBe(0)
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Download' }).click()
+  expect((await download).suggestedFilename()).toBe('sketch.png')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+})
+
 test('the Overview names and orders its sections as the Models page and the sidebar do, with Decision and workflows on their own', async ({ page }) => {
   await connectFixtures(page, 'Fixture desktop', false, { llm: true, decide: true, meeting: true, songs: true, speech: true, videos: true })
   await go(page, '#/overview')

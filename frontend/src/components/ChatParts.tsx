@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bot, ChevronDown, FileText, Image as ImageIcon, Loader2 } from 'lucide-react'
+import { Bot, ChevronDown, Download, FileText, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { Markdown } from './Markdown'
-import { jobTitle, ResultThumb } from './Runtime'
+import { JobModal, jobTitle, ResultThumb } from './Runtime'
 import { StatePill } from './StatePill'
 import type { HostSession } from '../session'
 import type { ChatAttachment, ChatMessage, Job, JobOutput, Runtime } from '../types'
@@ -197,9 +197,10 @@ function AttachmentChip({ item, jobs, runtimes, session, onOpen }: { item: ChatA
   </button>
 }
 
-/** A file the person attached from their computer: a picture shows small, anything else shows its name; either opens on click. */
+/** A file the person attached from their computer: a picture shows small and opens larger in a dialog; anything else shows its name and downloads on click. */
 function FileChip({ item, session }: { item: ChatAttachment; session: HostSession }) {
   const [url, setUrl] = useState('')
+  const [viewing, setViewing] = useState(false)
   const picture = item.kind === 'image'
   useEffect(() => {
     if (!picture || !item.file_id) return
@@ -208,16 +209,24 @@ function FileChip({ item, session }: { item: ChatAttachment; session: HostSessio
     session.chatFileUrl(item.file_id).then((next) => { made = next; if (!cancelled) setUrl(next); else URL.revokeObjectURL(next) }).catch(() => undefined)
     return () => { cancelled = true; if (made) URL.revokeObjectURL(made) }
   }, [picture, item.file_id, session])
-  const open = async () => {
+  const download = async () => {
     if (!item.file_id) return
     const target = url || await session.chatFileUrl(item.file_id)
     const link = document.createElement('a')
-    link.href = target; link.download = picture ? '' : item.name; link.target = '_blank'; link.rel = 'noopener'
+    link.href = target; link.download = item.name; link.rel = 'noopener'
     link.click()
   }
-  return <button type="button" className="chat-chip" onClick={() => void open()} title={item.name}>
-    <span className={`result-thumb ${url ? '' : 'result-thumb-empty'}`} aria-hidden="true">{url ? <img src={url} alt="" /> : picture ? <ImageIcon size={22} /> : <FileText size={22} />}</span>
-    <span className="chat-chip-name">{item.name}</span>
-  </button>
+  return <>
+    <button type="button" className="chat-chip" onClick={() => { if (picture) setViewing(true); else void download() }} title={item.name}>
+      <span className={`result-thumb ${url ? '' : 'result-thumb-empty'}`} aria-hidden="true">{url ? <img src={url} alt="" /> : picture ? <ImageIcon size={22} /> : <FileText size={22} />}</span>
+      <span className="chat-chip-name">{item.name}</span>
+    </button>
+    {picture && <JobModal open={viewing} onClose={() => setViewing(false)} title={item.name}>
+      <div className="chat-picture-view">
+        {url ? <img src={url} alt={item.name} /> : <Loader2 size={24} className="spin" aria-hidden="true" />}
+        <button type="button" className="button button-secondary" onClick={() => void download()}><Download size={16} aria-hidden="true" />Download</button>
+      </div>
+    </JobModal>}
+  </>
 }
 
