@@ -2176,7 +2176,7 @@
       "kind": "sprite_sheet",
       "name": "Sprite sheet",
       "workload": "workflow",
-      "description": "A character description in; the character as pixel art in eight directions out, standing or walking (four frames per direction), exactly as tall as asked, on one transparent sheet, in the model's colours or a palette (EGA, VGA or a palette file). Krea 2 draws a five-view turnaround, and again mid-stride for a walk (started for the job if it is not running); three views are mirrored for the other side.",
+      "description": "Pixel-art characters in eight directions, standing or walking, on one transparent sheet: from a description (Krea 2 draws a five-view turnaround) or from your own sprite (MiniMax H3 films it turning round). Walks are quick (a second turnaround mid-stride) or filmed (H3 films each view walking on the spot, about 10 minutes). It can also redo one direction of a sheet and recolour a sheet. Every sheet comes with an Aseprite-style JSON of its frames.",
       "python": "/home/YOU/ai/envs/qwen-image-worker/bin/python",
       "output_dir": "/mnt/d/ai/outputs/sprite-sheet",
       "port": 8188,
@@ -2185,9 +2185,9 @@
       "default_preset": "krea",
       "license": {
         "use": "conditions",
-        "weights": "Krea 2 Community License v1 (the pictures come from Krea 2); pixel-art LoRAs: MIT",
+        "weights": "Krea 2 Community License v1 (pictures from a description); MiniMax H3 Community License (filmed walks, the sprite and redo tabs); pixel-art LoRAs: MIT",
         "code": "Generation Station's own; the clean-up follows the Krea 2 Pixel Art Refiner (MIT)",
-        "note": "The sprites are Krea 2 output: commercial use only under US$1M total yearly revenue, as for Krea 2 itself.",
+        "note": "From a description with a quick walk or standing, the sprites are Krea 2 output: commercial use only under US$1M total yearly revenue, as for Krea 2 itself. Filmed walks, sprites made from your own sprite and redone directions are MiniMax H3 output: personal use only (H3's licence excludes the US, EU, UK and South Korea). Recolouring adds no model.",
         "url": "https://huggingface.co/krea/Krea-2-Turbo"
       },
       "presets": {
@@ -2200,7 +2200,9 @@
           "allowed_gpus": [
             0
           ],
-          "options": {},
+          "options": {
+            "video_model": "minimax_h3"
+          },
           "settings": {},
           "estimate": {
             "ram_gib": 1,

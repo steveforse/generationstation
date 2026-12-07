@@ -17,6 +17,7 @@ clean pixel art at true size on a plain background, and from a second turnaround
    head centred, so a stride's legs do not shift the body) and the colours are moved to a palette when one is given.
 7. The sheet has a row per direction in the order asked for, a frame per column; standing only, it is one row.
 """
+import json
 import re
 from collections import deque
 from pathlib import Path
@@ -261,47 +262,165 @@ def to_palette(rgba, palette):
 
 # ----- the sheet ---------------------------------------------------------------------------------------------------------
 
-def build(turnaround, turned="right", layout="row", stride=None, height=None, palette=None):
-    """From a true-size turnaround picture (PIL, five figures on a plain background) whose turned views face `turned`, and
-    optionally the same turnaround mid-stride: {"frames": {direction: [RGBA image, ...]}, "sheet": RGBA image,
-    "cell": (w, h), "order": directions in sheet order, "steps": what each column is, "height": the standing height}."""
+def lay_out(frames, order, steps, mirrors=None):
+    """A sheet from cropped figures: {direction: [RGBA array, ...]} with as many frames per direction as `steps`. Every frame
+    goes on a cell of one size (feet on the bottom row, the head on the middle column); a row per direction when there are
+    several frames, one row when there is one. `mirrors` maps a direction to the one whose cells it mirrors exactly (its own
+    frames are then not needed). Returns (sheet image, cell (w, h), {direction: [cell image, ...]})."""
+    mirrors = mirrors or {}
+    drawn = [d for d in order if d not in mirrors]
+    every = [f for direction in drawn for f in frames[direction]]
+    # Odd, so a mirrored cell keeps its head on the same middle column.
+    width = 2 * max(max(round(head_column(f)), f.shape[1] - round(head_column(f))) for f in every) + 1
+    height = max(f.shape[0] for f in every)
+    cells = {d: [_cell(f, width, height) for f in frames[d]] for d in drawn}
+    for direction, source in mirrors.items():
+        cells[direction] = [c[:, ::-1] for c in cells[source]]
+    if len(steps) > 1:
+        sheet = np.concatenate([np.concatenate(cells[d], axis=1) for d in order], axis=0)
+    else:
+        sheet = np.concatenate([cells[d][0] for d in order], axis=1)
+    images = {d: [Image.fromarray(np.ascontiguousarray(c)) for c in cells[d]] for d in order}
+    return Image.fromarray(np.ascontiguousarray(sheet)), (width, height), images
+
+
+MIRRORS = {"right": {"SW": "SE", "W": "E", "NW": "NE"}, "left": {"SE": "SW", "E": "W", "NE": "NW"}}
+
+
+def assemble(views, turned="right", layout="row", height=None, palette=None, steps=("standing",)):
+    """Eight directions from the five views (front, three-quarter front, side, three-quarter back, back), each a list of
+    cropped figures, one per step, the first standing. The turned views face `turned`; they are mirrored for the other
+    side. With a height, every frame is scaled by the factor that makes the tallest standing view exactly that tall.
+    Returns {"frames": {direction: [RGBA image, ...]}, "sheet", "cell", "order", "steps", "height"}."""
     if layout not in LAYOUTS:
         raise SpriteError(f"Layout must be one of {', '.join(LAYOUTS)}.")
     if turned not in ("right", "left"):
         raise SpriteError("The turned views face right or left.")
-    standing = _views(turnaround, "standing")
-    walking = _views(stride, "walking") if stride is not None else None
-    tallest = max(f.shape[0] for f in standing)
+    tallest = max(view[0].shape[0] for view in views)
     factor = height / tallest if height else 1
-    standing = [scale(f, factor) for f in standing]
-    walking = [scale(f, factor) for f in walking] if walking else None
+    views = [[scale(f, factor) for f in view] for view in views]
     if palette is not None:
-        standing = [to_palette(f, palette) for f in standing]
-        walking = [to_palette(f, palette) for f in walking] if walking else None
-
-    every = standing + (walking or [])
-    # Odd, so a mirrored frame keeps its head on the same middle column.
-    width = 2 * max(max(round(head_column(f)), f.shape[1] - round(head_column(f))) for f in every) + 1
-    cell_height = max(f.shape[0] for f in every)
-    stand = [_cell(f, width, cell_height) for f in standing]
-    if walking:
-        walk = [_cell(f, width, cell_height) for f in walking]
-        # Facing the viewer or away, the other leg forward is the stride mirrored; turned, it is the same stride again.
-        views = [[s, w, s, w[:, ::-1] if index in (0, 4) else w] for index, (s, w) in enumerate(zip(stand, walk))]
-        steps = ("standing", "stride", "standing", "other stride")
-    else:
-        views = [[s] for s in stand]
-        steps = ("standing",)
+        views = [[to_palette(f, palette) for f in view] for view in views]
     front, three_front, side, three_back, back = views
-    near, far = ("E", "W") if turned == "right" else ("W", "E")
-    mirrored = lambda frames: [frame[:, ::-1] for frame in frames]
-    frames = {"S": front, "N": back, "S" + near: three_front, near: side, "N" + near: three_back,
-              "S" + far: mirrored(three_front), far: mirrored(side), "N" + far: mirrored(three_back)}
+    near = "E" if turned == "right" else "W"
+    frames = {"S": front, "N": back, "S" + near: three_front, near: side, "N" + near: three_back}
     order = LAYOUTS[layout]
-    if walking:
-        sheet = np.concatenate([np.concatenate(frames[d], axis=1) for d in order], axis=0)
-    else:
-        sheet = np.concatenate([frames[d][0] for d in order], axis=1)
-    return {"frames": {d: [Image.fromarray(np.ascontiguousarray(f)) for f in frames[d]] for d in DIRECTIONS},
-            "sheet": Image.fromarray(np.ascontiguousarray(sheet)), "cell": (width, cell_height), "order": order, "steps": steps,
-            "height": max(f.shape[0] for f in standing)}
+    sheet, cell, images = lay_out(frames, order, steps, MIRRORS[turned])
+    return {"frames": images, "sheet": sheet, "cell": cell, "order": order, "steps": tuple(steps),
+            "height": max(view[0].shape[0] for view in views)}
+
+
+def build(turnaround, turned="right", layout="row", stride=None, height=None, palette=None):
+    """From a true-size turnaround picture (PIL, five figures on a plain background) whose turned views face `turned`, and
+    optionally the same turnaround mid-stride: the eight directions as assemble() gives them. A walk is four frames:
+    standing, stride, standing, the other stride (the stride mirrored facing the viewer or away; the same stride turned)."""
+    standing = _views(turnaround, "standing")
+    if stride is None:
+        return assemble([[f] for f in standing], turned, layout, height, palette)
+    walking = _views(stride, "walking")
+    views = [[s, w, s, w[:, ::-1] if index in (0, 4) else w] for index, (s, w) in enumerate(zip(standing, walking))]
+    return assemble(views, turned, layout, height, palette, ("standing", "stride", "standing", "other stride"))
+
+
+# ----- a sheet's details, read back ---------------------------------------------------------------------------------------
+
+INFO_KEY = "generationstation-sprites"
+
+
+def sheet_info(result, **extra):
+    """What a later job needs to take the sheet apart again: its cell, direction order and frames, and what made it."""
+    return {"version": 1, "cell": list(result["cell"]), "order": list(result["order"]), "steps": list(result["steps"]),
+            "height": result["height"], **extra}
+
+
+def save_sheet(image, path, info):
+    """Save the sheet as PNG with its details in a text chunk (kept by image tools that keep PNG text, and by uploads)."""
+    from PIL.PngImagePlugin import PngInfo
+    chunk = PngInfo()
+    chunk.add_text(INFO_KEY, json.dumps(info))
+    image.save(path, pnginfo=chunk)
+
+
+def read_sheet(path):
+    """A sheet this workflow made: (RGBA image, its details, {direction: [cropped RGBA array, ...]})."""
+    image = Image.open(path)
+    raw = image.info.get(INFO_KEY) or (getattr(image, "text", None) or {}).get(INFO_KEY)
+    if not raw:
+        raise SpriteError("That picture is not a sheet made by this workflow (its details are missing). Use the sprites PNG "
+                          "from a result as it was downloaded, not a screenshot or a re-saved copy.")
+    info = json.loads(raw)
+    image = image.convert("RGBA")
+    width, height = info["cell"]
+    pixels = np.asarray(image)
+    rows = len(info["order"]) if len(info["steps"]) > 1 else 1
+    if pixels.shape[0] != rows * height or pixels.shape[1] != width * (len(info["steps"]) if rows > 1 else len(info["order"])):
+        raise SpriteError("The sheet's size does not match its details: was it cropped or resized?")
+    frames = {}
+    for index, direction in enumerate(info["order"]):
+        cells = ([pixels[index * height:(index + 1) * height, step * width:(step + 1) * width]
+                  for step in range(len(info["steps"]))] if rows > 1 else
+                 [pixels[:, index * width:(index + 1) * width]])
+        frames[direction] = [crop(cell) for cell in cells]
+    return image, info, frames
+
+
+def crop(rgba):
+    """The part of an RGBA array that holds anything, or a 1x1 clear pixel when nothing does."""
+    opaque = rgba[:, :, 3] > 0
+    if not opaque.any():
+        return np.zeros((1, 1, 4), np.uint8)
+    rows, cols = np.flatnonzero(opaque.any(1)), np.flatnonzero(opaque.any(0))
+    return rgba[rows[0]:rows[-1] + 1, cols[0]:cols[-1] + 1]
+
+
+def aseprite_json(info, image_name, size, duration=150):
+    """The sheet's frames and one tag per direction in Aseprite's JSON layout (hash form), which Godot, Unity, Phaser and
+    most sheet importers read. Frames are numbered row by row; a tag spans a direction's frames."""
+    width, height = info["cell"]
+    steps, order = info["steps"], info["order"]
+    frames, tags, number = {}, [], 0
+    for row, direction in enumerate(order):
+        first = number
+        for step in range(len(steps)):
+            x, y = (step * width, row * height) if len(steps) > 1 else (row * width, 0)
+            frames[f"{WORDS[direction]} {step}"] = {
+                "frame": {"x": x, "y": y, "w": width, "h": height}, "rotated": False, "trimmed": False,
+                "spriteSourceSize": {"x": 0, "y": 0, "w": width, "h": height}, "sourceSize": {"w": width, "h": height},
+                "duration": duration}
+            number += 1
+        tags.append({"name": WORDS[direction], "from": first, "to": number - 1, "direction": "forward"})
+    return {"frames": frames, "meta": {"app": "Generation Station sprite sheet", "version": "1", "image": image_name,
+                                       "format": "RGBA8888", "size": {"w": size[0], "h": size[1]}, "scale": "1",
+                                       "frameTags": tags}}
+
+
+# ----- recolouring ---------------------------------------------------------------------------------------------------------
+
+def recolour(rgba, hue=0.0, saturation=1.0, lightness=0.0, like=None, within=30.0, keep_outlines=True):
+    """An RGBA array with its colours changed in OKLab (so lightness stays as it looks): the hue turned by `hue` degrees,
+    the colourfulness multiplied by `saturation`, `lightness` added (-1 to 1). With `like` (an RGB colour), only colours
+    within `within` degrees of its hue change (a red tabard, not the steel). Dark, nearly grey colours (outlines) stay
+    unless `keep_outlines` is False."""
+    from pixel_art import from_oklab
+    out = rgba.copy()
+    opaque = out[:, :, 3] > 0
+    if not opaque.any():
+        return out
+    colours, inverse = np.unique(out[opaque][:, :3], axis=0, return_inverse=True)
+    lab = to_oklab(colours)
+    L, a, b = lab.T
+    chroma, angle = np.hypot(a, b), np.degrees(np.arctan2(b, a))
+    change = np.ones(len(colours), bool)
+    if keep_outlines:
+        change &= ~((L < 0.3) & (chroma < 0.05))
+    if like is not None:
+        target = to_oklab(np.array([like]))[0]
+        target_angle = np.degrees(np.arctan2(target[2], target[1]))
+        gap = np.abs((angle - target_angle + 180) % 360 - 180)
+        change &= (gap <= within) & (chroma >= 0.03)
+    new_angle = np.radians(angle + hue)
+    new_chroma = chroma * saturation
+    new = np.stack([np.clip(L + lightness, 0, 1), new_chroma * np.cos(new_angle), new_chroma * np.sin(new_angle)], axis=1)
+    result = np.where(change[:, None], from_oklab(new), colours)
+    out[opaque, :3] = result[inverse.reshape(-1)]
+    return out

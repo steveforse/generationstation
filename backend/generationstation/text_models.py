@@ -70,9 +70,13 @@ class TextModelBroker:
         self._release(live)
 
     def _release(self, live):
-        """Stop each model the broker started once no job it was started for is still running."""
+        """Stop each model the broker started once no job it was started for is still running. Nothing is stopped while a
+        request is being answered: the answer may hand over one of these models to a job that is not yet counted among its
+        holders (a queued job asking as the one before it ends); the next pass stops it if it is still unused."""
         with self.lock:
-            done = [m for m, jobs in self.started.items() if not (jobs & live) and not (jobs & self.handling)]
+            if self.handling:
+                return
+            done = [m for m, jobs in self.started.items() if not (jobs & live)]
         for model_id in done:
             if self._chatting(model_id):
                 continue  # someone is chatting with it now; leave it running

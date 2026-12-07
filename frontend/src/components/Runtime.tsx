@@ -358,7 +358,9 @@ export function jobTitle(job: Job) {
   const recording = Array.isArray(job.inputs.recording) ? job.inputs.recording[0]?.original : undefined
   // A decision over a spreadsheet says which file it read.
   const sheet = Array.isArray(job.inputs.table) ? job.inputs.table[0]?.original : undefined
-  return (text.trim() && sheet ? `${text.trim()} (${sheet})` : text.trim()) || recording?.trim() || 'Untitled'
+  // A sprite sheet redone or recoloured, or made from someone's sprite, without a description: named after that file.
+  const source = ['sheet', 'sprite'].map((key) => job.inputs[key]).find(Array.isArray)?.[0]?.original
+  return (text.trim() && sheet ? `${text.trim()} (${sheet})` : text.trim()) || recording?.trim() || source?.trim() || 'Untitled'
 }
 
 /** Seconds the worker took, or the wall-clock time from request to finish for results made before it reported that. */
