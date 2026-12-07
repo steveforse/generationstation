@@ -388,6 +388,12 @@ Every spoken result was read back with Whisper; the text models answered a count
 - Compared without the LoRA: Turbo already draws good pixel art, but its pixel size wanders (about 24 across for a fox asked at 32 or 64), and it followed a 64-item icon list better (the LoRA repeated some items and dropped others). Side views in a sprite sheet face the same way, as the LoRA's author warns.
 - Content filter: Falconsai/nsfw_image_detection (ViT, Apache-2.0) on the CPU scores each picture; at 0.5 or more the job fails with a message and nothing is kept. The test pictures scored 0.000-0.004.
 
+## Basalt 0.7.1 and the new Qwen4 pack (2026-12-06)
+
+Basalt 0.7.1 is a patch release (same `.basalt` format and config version; no flag or key renamed), built in place in `~/ai/basalt-main`. It fixes a 0.7.0 bug that hit the Qwen4 pack run here: the first NVFP4 upload (46,176,601,478 bytes, BF16 hyper-connections) lost the tail of any prompt over about 2K tokens, so an instruction at the end of a long prompt was not followed. Also fixed: Inkling 2 Mini answering "!!!!" with experts in RAM, a crash on a 64-request burst, and the extra page-locked RAM 0.7.0 took for Flash-Next's slots. Still open: Flash-Next with experts in RAM decodes slower than on 0.6.2 (fix planned for 0.7.2).
+
+Qwen4 now runs the current published pack (34,384,266,513 bytes, FP8 hyper-connections, the rebuilt n-gram table) from `/mnt/d/ai/models/qwen4-35b-a3b-v2`. `basalt-bench -p 16384 -t conv,struct,prose -r 2 --seed 7 -- --kv int8 --max-context 262144` on the 5090, both packs on 0.7.1, tok/s old / new: chat 489 / 549, structured 1,119 / 1,267, prose 426 / 450, 16K prompt 20,100 / 31,100. Through the app: ready in 18 s (35 s on 0.7.0), 24.3 GiB of the card, about 26 GiB of RAM; a 5,832-token prompt ending in an instruction was followed. The old pack stays in `qwen4-35b-a3b-win` until it is deleted by hand.
+
 ## Sprite sheet workflow (2026-12-06)
 
 - `sprite_sheet` (port 8188, `workers/sprite_sheet_worker.py` in the picture worker's environment; no card of its own): the job asks the host for a pixel-art picture model (`job.need("picture_model")`, answered by `PictureModelBroker`), sends Krea 2 a turnaround job directly (wide 1344x768; the 128 LoRA for large figures, about 90 pixels tall, or the 64 LoRA for medium, about 45), then builds the sheet from the true-size picture (`workers/sprite_sheet.py`) and deletes Krea's own copy. 12 s with Krea running, about 21 s when it has to be started (from a warm file cache).

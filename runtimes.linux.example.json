@@ -45,7 +45,7 @@
               "executable": "/home/YOU/ai/basalt-main/bin/basalt",
               "working_dir": "/home/YOU/ai/basalt-main",
               "alias": "Qwen4-35B-A3B NVFP4",
-              "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-win/Qwen4-35B-A3B-NVFP4.basalt",
+              "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-v2/Qwen4-35B-A3B-NVFP4.basalt",
               "estimate": {
                 "ram_gib": 32,
                 "gpu_min_free_gib": {
@@ -61,7 +61,7 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone (Basalt 0.7.0 on Linux, DFlash 2 drafter, measured 2026-12-05): ready in 35 s; about 375 tok/s in chat, 635 for structured output, 365 for prose on short tests; 25 GB of the card and about 31 GiB of RAM held by the engine."
+            "0": "On the RTX 5090 alone (Basalt 0.7.1 on Linux with the 34 GB pack, DFlash 2 drafter, measured 2026-12-06): ready in 18 s; about 550 tok/s in chat, 1,270 for structured output, 450 for prose; 16K-token prompts read at about 31,000 tok/s; 24 GiB of the card and about 26 GiB of RAM."
           }
         }
       },
