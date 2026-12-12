@@ -3,7 +3,7 @@
     "qwen4_35b_a3b": {
       "kind": "llm",
       "name": "Qwen4 35B-A3B",
-      "description": "Qwen4 35B-A3B, Qwen's official release (not abliterated), as Basalt's NVFP4 build. A small, very fast mixture-of-experts model (3B active) with picture and video reading. Runs on the RTX 5090 alone: about 420-480 tok/s in chat, 1,000 for structured output. Leaves the RTX 4080 free.",
+      "description": "Qwen4 35B-A3B, Qwen's official release (not abliterated), as Basalt's NVFP4 build or, slower and closer to the original, its 8-bit MXFP8 build. A small, very fast mixture-of-experts model (3B active) with picture and video reading. Runs on the RTX 5090 alone: about 420-480 tok/s in chat, 1,000 for structured output. Leaves the RTX 4080 free.",
       "workload": "text",
       "port": 8164,
       "ready_timeout_seconds": 900,
@@ -42,8 +42,8 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-main/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-main",
+              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-073",
               "alias": "Qwen4-35B-A3B NVFP4",
               "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-v2/Qwen4-35B-A3B-NVFP4.basalt",
               "estimate": {
@@ -57,12 +57,73 @@
                 "high",
                 "xhigh"
               ],
-              "thinking_default": "high"
+              "thinking_default": "high",
+              "fixed": {
+                "max-running": 4
+              }
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone (Basalt 0.7.1 on Linux with the 34 GB pack, DFlash 2 drafter, measured 2026-12-06): ready in 18 s; about 550 tok/s in chat, 1,270 for structured output, 450 for prose; 16K-token prompts read at about 31,000 tok/s; 24 GiB of the card and about 26 GiB of RAM."
+            "0": "On the RTX 5090 alone (Basalt 0.7.3 on Linux with the 34 GB pack, DFlash 2 drafter, 4 requests at once, measured 2026-12-12): ready in 16 s; about 565 tok/s in chat, 1,300 for structured output, 460 for prose; 16K-token prompts read at about 34,000 tok/s; three chats at once about 810 tok/s between them; 21.5 GiB of the card and about 23 GiB of RAM."
           }
+        },
+        "mxfp8": {
+          "name": "Qwen4 35B-A3B (MXFP8)",
+          "gpus": [
+            0
+          ],
+          "allowed_gpus": [
+            0
+          ],
+          "kv_options": [
+            "int8",
+            "fp16"
+          ],
+          "vision_options": [
+            "card",
+            "off"
+          ],
+          "settings": {
+            "max_context": 262144,
+            "kv": "int8",
+            "vram_reserve_mib": 700,
+            "ram_reserve_mib": 2048,
+            "vision": "card"
+          },
+          "estimate": {
+            "ram_gib": 42,
+            "gpu_min_free_gib": {
+              "0": 26
+            }
+          },
+          "cards": {
+            "0": {
+              "engine": "basalt",
+              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-073",
+              "alias": "Qwen4-35B-A3B MXFP8",
+              "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-v2/Qwen4-35B-A3B-MXFP8.basalt",
+              "estimate": {
+                "ram_gib": 42,
+                "gpu_min_free_gib": {
+                  "0": 26
+                }
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "xhigh"
+              ],
+              "thinking_default": "high",
+              "fixed": {
+                "max-running": 4
+              }
+            }
+          },
+          "card_notes": {
+            "0": "On the RTX 5090 alone (Basalt 0.7.3, DFlash 2 drafter, 4 requests at once, measured 2026-12-12): ready in 22 s; about 460 tok/s in chat, 930 for structured output, 400 for prose; 16K-token prompts read at about 23,000 tok/s; fills the card (30.5 GiB) and holds about 38 GiB of RAM (31.6 GB of experts). The RTX 4080 as a peer card and the n-gram table in RAM measured no faster, so it leaves the 4080 free."
+          },
+          "description": "The 8-bit pack (62 GB): closer to the original model than NVFP4 (Basalt's quality suite: KLD 0.039 and 95.4% top-1 against 0.071 and 93.7%), about 20% slower, and it needs about 40 GiB of RAM for the experts that do not fit on the card."
         }
       },
       "license": {
@@ -948,8 +1009,8 @@
           "cards": {
             "0,1": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-main/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-main",
+              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-073",
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
@@ -961,7 +1022,8 @@
               },
               "fixed": {
                 "ple-io": "direct",
-                "gpu-mode": "peer"
+                "gpu-mode": "peer",
+                "max-running": 4
               },
               "thinking_levels": [
                 "low",
@@ -972,8 +1034,8 @@
             },
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-main/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-main",
+              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-073",
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
@@ -983,7 +1045,8 @@
                 }
               },
               "fixed": {
-                "ple-io": "direct"
+                "ple-io": "direct",
+                "max-running": 4
               },
               "thinking_levels": [
                 "low",
@@ -1113,7 +1176,7 @@
             "vram_reserve_mib": 700
           },
           "estimate": {
-            "ram_gib": 6,
+            "ram_gib": 8,
             "gpu_min_free_gib": {
               "0": 24,
               "1": 10.5
@@ -1126,8 +1189,8 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-main/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-main",
+              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-073",
               "alias": "Inkling-2-Mini-Unbound-v3",
               "model_path": "/mnt/d/ai/models/basalt-inkling2-mini-unbound/Inkling-2-Mini-Unbound-v3-NVFP4-MX8-DFlash2.basalt",
               "fixed": {
@@ -1139,7 +1202,7 @@
                 "top_p": 1.0
               },
               "estimate": {
-                "ram_gib": 6,
+                "ram_gib": 8,
                 "gpu_min_free_gib": {
                   "0": 24
                 }
@@ -1308,8 +1371,8 @@
           "cards": {
             "0,1": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-main/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-main",
+              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-073",
               "alias": "DeepSeek-V4.1-Flash-1017 GSQ-RCO-IQ2_XXS",
               "model_path": "/mnt/d/ai/models/basalt-ds41-win/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS.basalt",
               "estimate": {
@@ -1320,7 +1383,8 @@
                 }
               },
               "fixed": {
-                "gpu-mode": "peer"
+                "gpu-mode": "peer",
+                "max-running": 4
               },
               "thinking_levels": [
                 "low",
@@ -1331,8 +1395,8 @@
             },
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-main/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-main",
+              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-073",
               "alias": "DeepSeek-V4.1-Flash-1017 GSQ-RCO-IQ2_XXS",
               "model_path": "/mnt/d/ai/models/basalt-ds41-win/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS.basalt",
               "estimate": {
@@ -1346,7 +1410,10 @@
                 "high",
                 "max"
               ],
-              "thinking_default": "high"
+              "thinking_default": "high",
+              "fixed": {
+                "max-running": 4
+              }
             }
           },
           "card_notes": {

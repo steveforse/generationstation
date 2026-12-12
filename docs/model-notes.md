@@ -394,6 +394,29 @@ Basalt 0.7.1 is a patch release (same `.basalt` format and config version; no fl
 
 Qwen4 now runs the current published pack (34,384,266,513 bytes, FP8 hyper-connections, the rebuilt n-gram table) from `/mnt/d/ai/models/qwen4-35b-a3b-v2`. `basalt-bench -p 16384 -t conv,struct,prose -r 2 --seed 7 -- --kv int8 --max-context 262144` on the 5090, both packs on 0.7.1, tok/s old / new: chat 489 / 549, structured 1,119 / 1,267, prose 426 / 450, 16K prompt 20,100 / 31,100. Through the app: ready in 18 s (35 s on 0.7.0), 24.3 GiB of the card, about 26 GiB of RAM; a 5,832-token prompt ending in an instruction was followed. The old pack (`qwen4-35b-a3b-win`) was deleted.
 
+## Basalt 0.7.3 and the 8-bit Qwen4 pack (2026-12-12)
+
+All Basalt cards moved from 0.7.1 to 0.7.3 (0.7.2 was skipped), built in its own folder, `~/ai/basalt-073`, with the same options (`-DBASALT_MODELS=all -DPEER_ADA=ON`; about 3 minutes). The `.basalt` format and the config version did not change and no flag or key was renamed. 0.7.2 made `max-running` default to 1 on every model, where it had been the model's most, so every Basalt card now sets `"max-running": 4` in `fixed`. The Inkling card already did. A start reserves room only for the slots it is given; three chats sent at once ran side by side on both Qwen4 packs.
+
+`basalt-bench -p 16384 -t conv,struct,prose -r 2 --seed 7` with each card's app settings and `--max-running 4`, 0.7.1 then 0.7.3 back to back (logs in `~/ai/bench-073`), tok/s for chat / structured / prose / 16K prompt read:
+
+| Model and cards | 0.7.1 | 0.7.3 |
+|---|---|---|
+| Qwen4 NVFP4, 5090 | 555 / 1,280 / 452 / 31,300 | 567 / 1,300 / 459 / 33,900 |
+| Flash-Next, 5090 | 305 / 573 / 279 / 8,860 | 293 / 590 / 291 / 8,640 |
+| Flash-Next, both cards | 288 / 530 / 243 / 8,830 | 301 / 566 / 249 / 9,120 |
+| Inkling Unbound v3, 5090 | 381 / 825 / 341 / 21,850 | 382 / 839 / 343 / 21,730 |
+| DeepSeek V4.1 Flash, 5090 (96 GiB tier) | 49 / 113 / 51 / 2,580 | 49 / 115 / 53 / 2,010 |
+| DeepSeek V4.1 Flash, both cards | 62 / 129 / 62 / 3,270 | 60 / 126 / 64 / 2,730 |
+
+Decode is level or a little faster everywhere. DeepSeek's prompt reads were lower on 0.7.3 in this one pair of runs; other work on the desktop at the time may account for it, and the owner chose not to chase it.
+
+Through the app on 0.7.3 (each started, three chats answered, stopped): Qwen4 NVFP4 ready in 16 s with 21.5 GiB of the card and about 23 GiB of RAM (24.3 and 26 on 0.7.1); Inkling ready in 26 s with 19.4 GiB of the card (20.9) and 8.2 GiB of RAM, above its 6 GiB estimate, now 8; Flash-Next ready in 30-34 s on the 5090 alone and with the 4080 as a peer (10 GiB on the 4080); DeepSeek ready in 34 s alone and 38 s on both cards (12.6 GiB on the 4080).
+
+- **Qwen4 MXFP8** (`Qwen4-35B-A3B-MXFP8.basalt`, 61,871,688,510 bytes, SHA-256 matches the card, revision fde27ca, beside the NVFP4 pack in `qwen4-35b-a3b-v2`) is the Qwen4 entry's second version (`mxfp8`). Basalt's quality suite v2 puts it at KLD 0.039 and 95.4% top-1 against 0.071 and 93.7% for NVFP4. On the 5090 alone: 461 / 931 / 397 / 22,600; with the 4080 as a peer 460 / 919 / 389 / 22,800, and with the n-gram table in RAM (`ple-io ram`) 469 / 928 / 405 / 26,900. Neither is worth the 4080 or the RAM, so the version runs on the 5090 alone like NVFP4. Through the app: ready in 22 s, fills the card (30.5 GiB), and holds 38.4 GiB of RAM (31.6 GB of experts that do not fit on the card); estimate 42 GiB. The download ran at under 2 MB/s for its first minutes and the whole file took about 11 minutes.
+- **Flash-Next's RAM** is larger than its 40 GiB estimate: with "RAM for overflow experts" on automatic, Basalt sized the tier to 55.4 GB and the engine held 55-56 GiB, on 0.7.1 as on 0.7.3 (same config). Basalt sizes the automatic tier from the RAM that is free, so it shrinks when less is free; the estimate was left as it is.
+- **DeepSeek's 96 GiB default** no longer fits with an ordinary desktop open: the estimate is 105 GiB (9 + 96), and with Firefox, KDE and two terminal sessions about 101.6 GiB was available after the host's 4 GiB headroom, so the host refused the start. It ran at 90 GiB (estimate 99, the engine held 91.5 GiB). Right after a stop the host briefly sees little free RAM (13 GiB a few seconds after DeepSeek stopped); a start a moment later fits.
+
 ## Sprite sheet workflow (2026-12-06)
 
 - `sprite_sheet` (port 8188, `workers/sprite_sheet_worker.py` in the picture worker's environment; no card of its own): the job asks the host for a pixel-art picture model (`job.need("picture_model")`, answered by `PictureModelBroker`), sends Krea 2 turnaround jobs directly, then builds the sheet from the true-size pictures (`workers/sprite_sheet.py`) and deletes Krea's own copies. Standing only, 12 s with Krea running, about 21 s when it has to be started (from a warm file cache); walking, two pictures, 17-24 s with Krea running.

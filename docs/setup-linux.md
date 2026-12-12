@@ -8,7 +8,7 @@ The desktop (RTX 5090 at index 0, RTX 4080 at index 1, Ryzen 9 9950X3D, about 12
 |---|---|
 | Model weights, generated files | `/mnt/d/ai/models`, `/mnt/d/ai/outputs` (the old Windows `D:` drive, NTFS) |
 | Worker Python environments | `~/ai/envs/<name>` (on ext4, not on the NTFS disk) |
-| Engines and tools | `~/ai/basalt-main`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
+| Engines and tools | `~/ai/basalt-073`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
 | Former WSL environments | `~/ai/asr-bench`, `~/ai/fish-speech`, `~/ai/sglang-omni`, `~/ai/breeze-tts`, `~/ai/h2o-vllm`, `~/ai/unlimited-svg` |
 
 The former WSL workers (`*_linux_worker.py`, `h2o_linux.py`, `fish_drama3_worker.py`, `meeting_notes_worker.py`) start their Linux step directly through `workers/linux_step.py`; on Windows the same code goes through `wsl.exe`. Their `distro` options only matter on Windows.
@@ -39,17 +39,17 @@ As in `docs/development.md` (First-time setup), with bash instead of PowerShell:
 
 ### Text models
 
-- **Basalt v0.7.1** (since 2026-12-06; Qwen4 35B-A3B, Flash-Next and DeepSeek V4.1 on the 5090 or both cards, Inkling Unbound on the 5090):
+- **Basalt v0.7.3** (since 2026-12-12; Qwen4 35B-A3B, Flash-Next and DeepSeek V4.1 on the 5090 or both cards, Inkling Unbound on the 5090). Each release goes in its own folder, so the previous one stays for a rollback:
 
   ```bash
-  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-main && cd ~/ai/basalt-main && git checkout v0.7.1
+  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-073 && cd ~/ai/basalt-073 && git checkout v0.7.3
   export PATH=/usr/local/cuda/bin:$PATH CUDACXX=/usr/local/cuda/bin/nvcc
   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all -DPEER_ADA=ON && cmake --build build -j 28
   python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   ```
 
-  0.7.0 renamed the `parallel` key to `max-running` (the `inkling2` 5090 card's `fixed`); 0.7.1 changes no flag or key.
-  Qwen4 35B-A3B runs the current published pack (34 GB, from `jesdga/Qwen4-35B-A3B-Basalt`, `*.basalt` into `/mnt/d/ai/models/qwen4-35b-a3b-v2`); the first 46 GB upload was deleted.
+  About 3 minutes at `-j 28`. 0.7.0 renamed the `parallel` key to `max-running`; 0.7.2 made `max-running` default to 1 on every model (it was the model's most), so every Basalt card sets `"max-running": 4` in `fixed`. No other flag or key was renamed through 0.7.3.
+  Qwen4 35B-A3B runs Basalt's packs from `jesdga/Qwen4-35B-A3B-Basalt` (revision fde27ca), `*.basalt` into `/mnt/d/ai/models/qwen4-35b-a3b-v2`: `Qwen4-35B-A3B-NVFP4.basalt` (34 GB, the default version) and `Qwen4-35B-A3B-MXFP8.basalt` (62 GB, the 8-bit version; needs 0.7.2 or later). Check each file's SHA-256 against the model card. The first 46 GB NVFP4 upload was deleted.
 - **Strata 0.2.28** (Flash-Next and Inkling 2 Mini on the 4080; since 2026-12-06, 0.2.23 before). Download the release's `install.sh` from `https://github.com/Niko1221/Strata/releases/download/v0.2.28/`, read it, and run it with `STRATA_FEED=<that folder> STRATA_DATA_DIR=$HOME/ai/strata-0228 STRATA_BIN_DIR=$HOME/ai/strata-0228/bin sh install.sh` (it checks the checksum and the signed feed and changes no shell profile; the Terminal is 0.1.75.2). Run the `strata launch` commands below with `STRATA_DATA_DIR=$HOME/ai/strata-0228 STRATA_COMPONENTS_DIR=$HOME/ai/strata-0228/components`, so both engines (0.1.73) are fetched into `~/ai/strata-0228/components`, the folder both 4080 cards name.
   - Flash-Next: `strata launch --model-path /mnt/d/ai/models/strata/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf --model iq3_s --data-dir /mnt/d/ai/models/strata --gpu 1 --context 128k --kv int8 --vision off --tune skip --no-tui --yes` fetches the engine, picks the MTP and DFlash2 drafters and writes its run config to `~/.local/share/strata/install/strata-iq3_s.json`. Stop it with `strata launch --stop` and copy that file to `~/ai/strata-0228/flash-next-4080.json`, which the 4080 card's `engine_config` names.
   - Inkling: `strata launch --model-path /mnt/d/ai/models/strata/models/inkling-2-mini/Inkling-2-Mini-SQ-10.strata --data-dir /mnt/d/ai/models/strata --gpu 1 --context 128k --kv fp8 ...` fetches the engine (component `strata-inkling`, into `components/shapes/inkling2`); then stop it. The app writes Inkling's run config itself (the launcher's own config turns the drafter off). From 0.2.25 the Inkling engine keeps conversations on disk (up to 8 GB in `~/.local/state/strata/conversations/`); the 4080 card sets `"conversation_cache_gb": 0`, which turns that off.
