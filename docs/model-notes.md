@@ -417,6 +417,8 @@ Through the app on 0.7.3 (each started, three chats answered, stopped): Qwen4 NV
 - **Flash-Next's RAM** is larger than its 40 GiB estimate: with "RAM for overflow experts" on automatic, Basalt sized the tier to 55.4 GB and the engine held 55-56 GiB, on 0.7.1 as on 0.7.3 (same config). Basalt sizes the automatic tier from the RAM that is free, so it shrinks when less is free; the estimate was left as it is.
 - **DeepSeek's 96 GiB default** no longer fits with an ordinary desktop open: the estimate is 105 GiB (9 + 96), and with Firefox, KDE and two terminal sessions about 101.6 GiB was available after the host's 4 GiB headroom, so the host refused the start. It ran at 90 GiB (estimate 99, the engine held 91.5 GiB). Right after a stop the host briefly sees little free RAM (13 GiB a few seconds after DeepSeek stopped); a start a moment later fits.
 
+- **Pruned** once every card had been checked: `~/ai/basalt-main` (0.7.1), and in the model folders the Windows-era Basalt configs (`old-fork-configs`, `fn-main.json`, `ds41-main-b80.json` and their totals) and empty download caches. Kept: `basalt-ds41-win/build-notes`, which records how the DeepSeek pack was converted.
+
 ## Sprite sheet workflow (2026-12-06)
 
 - `sprite_sheet` (port 8188, `workers/sprite_sheet_worker.py` in the picture worker's environment; no card of its own): the job asks the host for a pixel-art picture model (`job.need("picture_model")`, answered by `PictureModelBroker`), sends Krea 2 turnaround jobs directly, then builds the sheet from the true-size pictures (`workers/sprite_sheet.py`) and deletes Krea's own copies. Standing only, 12 s with Krea running, about 21 s when it has to be started (from a warm file cache); walking, two pictures, 17-24 s with Krea running.

@@ -39,7 +39,7 @@ As in `docs/development.md` (First-time setup), with bash instead of PowerShell:
 
 ### Text models
 
-- **Basalt v0.7.3** (since 2026-12-12; Qwen4 35B-A3B, Flash-Next and DeepSeek V4.1 on the 5090 or both cards, Inkling Unbound on the 5090). Each release goes in its own folder, so the previous one stays for a rollback:
+- **Basalt v0.7.3** (since 2026-12-12; Qwen4 35B-A3B, Flash-Next and DeepSeek V4.1 on the 5090 or both cards, Inkling Unbound on the 5090). Each release goes in its own folder, so the previous one can be kept for a rollback until the new one has been checked through the app:
 
   ```bash
   git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-073 && cd ~/ai/basalt-073 && git checkout v0.7.3
