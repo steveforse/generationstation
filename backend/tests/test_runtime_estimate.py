@@ -34,6 +34,7 @@ def test_estimate_matches_what_a_start_would_ask_for_and_reports_headroom_and_re
         "ram_bytes": (8 + 20) * GIB, "gpu_vram_bytes_by_id": {"GPU-0": 24 * GIB},
         "ram_headroom_bytes": 4 * GIB, "gpu_headroom_bytes": 2 * GIB,
         "reserved_ram_bytes": 3 * GIB, "reserved_gpu_vram_bytes_by_id": {"GPU-0": 5 * GIB},
+        "ram_room": {},
     }
     assert store.writes == 0
 

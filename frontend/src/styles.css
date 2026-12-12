@@ -527,6 +527,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent) }
 .runtime-settings-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end }
 .field-problem, .field-warning { display: inline-flex; align-items: flex-start; gap: 6px; font-size: var(--fs-small); color: var(--danger) }
 .field-warning { color: var(--warning) }
+.field-note { display: block; font-size: var(--fs-small); color: var(--text-2) }
 .field-problem svg, .field-warning svg { flex: none; margin-top: 2px }
 .runtime-message { margin: 0; font-size: var(--fs-small); color: var(--text); white-space: pre-wrap }
 

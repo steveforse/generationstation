@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { AlertCircle, AlertTriangle, ArrowUpRight, Ban, Check, CheckCircle2, ChevronDown, Clock, Copy, Download, FileText, Film, HelpCircle, Hourglass, Image as ImageIcon, Loader2, Lock, MessageCircleMore, Music, Pencil, RotateCcw, Sparkles, Trash2, Unlock, X } from 'lucide-react'
 import { formatBytes } from '../api'
-import type { Generation, Host, InputField, Job, JobFile, JobOutput, Launch, Model, ModelMemory, Refusal, Runtime, RuntimeEstimate, RuntimeLicense, RuntimeSetting, SettingValue, UploadRecord } from '../types'
+import type { Generation, Host, InputField, Job, JobFile, JobOutput, Launch, Model, ModelMemory, Refusal, Runtime, RamRoom, RuntimeEstimate, RuntimeLicense, RuntimeSetting, SettingValue, UploadRecord } from '../types'
 import { FilePicker, type FileItem } from './FilePicker'
 import { CropEditor, shapeAspect } from './CropEditor'
 import { estimateFit, isUnified } from './Resources'
@@ -873,6 +873,21 @@ export function LicenseDetails({ license }: { license?: RuntimeLicense | null })
   </section>
 }
 
+/** What a setting sized from free RAM comes to now: the automatic size, or how much fits beside a chosen number. */
+export function roomText(room: RamRoom, value: SettingValue, unit: string | null): string {
+  const u = unit ? ` ${unit}` : ''
+  const most = room.most_useful
+  if (room.fits_up_to == null) return 'The free RAM is not known right now.'
+  if (value === null) {
+    const auto = room.automatic ?? 0
+    if (most != null && auto >= most) return `Automatic: ${auto}${u}, all the model can use.`
+    return `Automatic: ${auto}${u}, what is free now${most != null ? ` (it can use up to ${most}${u}; the rest is read from the SSD, which is slower)` : ''}. Stop other models or programs to give it more, or set a number to leave room for them.`
+  }
+  const chosen = typeof value === 'number' ? value : 0
+  const fits = `${room.fits_up_to}${u} fits now${most != null ? `; it can use up to ${most}${u}` : ''}.`
+  return chosen > room.fits_up_to ? `${chosen}${u} is more than is free: ${fits}` : fits
+}
+
 export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, message, onRun, openHref, aside, usage, color, estimate, onEstimate }: {
   runtime: Runtime; model?: Model; host?: Host; fresh: boolean; pending: boolean; refusal?: Refusal; message?: string
   onRun: (runtime: Runtime, action: 'start' | 'stop', launch?: Launch) => Promise<void>
@@ -905,6 +920,8 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
   const [needError, setNeedError] = useState('')
   const wantEstimate = !!estimate && stopped && valid && !pending
   const launchKey = JSON.stringify(launch)
+  // Whole GiB, so the estimate is asked again when free RAM moves but not on every telemetry sample.
+  const freeRamGib = Math.floor((host?.ram?.available_bytes ?? 0) / 2 ** 30)
   useEffect(() => {
     if (!wantEstimate || !estimate) { setNeed(null); setNeedError(''); onEstimate?.(null); return }
     const controller = new AbortController()
@@ -916,7 +933,7 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
     return () => { window.clearTimeout(timer); controller.abort() }
     // Re-ask when the choices change; the callbacks are recreated on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantEstimate, launchKey, runtime.id])
+  }, [wantEstimate, launchKey, runtime.id, freeRamGib])
   const fits = need ? estimateFit(host, need, fresh) : []
   const stateText = ({ unloaded: 'Stopped', loading: 'Loading', ready: 'Running', unloading: 'Stopping', error: 'Stopped after an error', cleanup_failed: 'Stop did not finish' } as Record<string, string>)[state] ?? state
   const setValue = (key: string, value: SettingValue) => setLaunch((current) => ({ ...current, settings: { ...current.settings, [key]: value } }))
@@ -931,13 +948,15 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
   const settingField = (setting: RuntimeSetting) => {
           const value = launch.settings[setting.key] ?? null
           const id = `${runtime.id}-${setting.key}`
+          const room = need?.ram_room?.[setting.key]
           return <div className="field" key={setting.key}>
             <FieldLabel htmlFor={id} label={setting.label} suffix={setting.unit ? ` (${setting.unit})` : ''} help={setting.help} />
             {setting.kind === 'bool' ? <input id={id} type="checkbox" disabled={!stopped || pending} checked={value === true} onChange={(event) => setValue(setting.key, event.target.checked)} />
               : setting.kind === 'choice' ? <select id={id} className="text-input" disabled={!stopped || pending} value={String(value ?? '')} onChange={(event) => setValue(setting.key, event.target.value)}>{(setting.options ?? []).map((option) => <option key={option} value={option}>{optionLabel(option, setting.option_labels)}</option>)}</select>
               : <input id={id} className="text-input" type="number" step={1} min={setting.minimum ?? undefined} max={setting.maximum ?? undefined} disabled={!stopped || pending}
-                  placeholder={setting.kind === 'optional_int' ? 'Automatic' : undefined} value={value === null ? '' : String(value)}
+                  placeholder={setting.kind === 'optional_int' ? (room?.automatic != null ? `Automatic (${room.automatic})` : 'Automatic') : undefined} value={value === null ? '' : String(value)}
                   onChange={(event) => setValue(setting.key, event.target.value === '' ? null : Number(event.target.value))} />}
+            {room && stopped && <small className="field-note">{roomText(room, value, setting.unit)}</small>}
             {problems[setting.key] && <small className="field-problem"><AlertCircle size={16} aria-hidden="true" />{problems[setting.key]}</small>}
             {setting.key === 'ram_reserve_mib' && value === 0 && <small className="field-warning"><AlertTriangle size={16} aria-hidden="true" />The RAM guard is off. Fine when this model is the only thing running; risky when other models need RAM.</small>}
           </div>
@@ -1008,6 +1027,8 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
             : <span className="fit-unknown"><HelpCircle size={16} />Unknown</span>}
       </div>)}
       {runtime.chat && !unified && <p className="runtime-fit-note">A text model then uses whatever VRAM is free beyond what you leave free.</p>}
+      {(preset?.settings ?? []).filter((setting) => need.ram_room?.[setting.key]).map((setting) =>
+        <p className="runtime-fit-note" key={setting.key}>{setting.label}: {roomText(need.ram_room![setting.key], launch.settings[setting.key] ?? null, setting.unit)} Change it under Advanced settings.</p>)}
     </div>}
     {stopped && needError && <p className="runtime-fit-error" role="status"><AlertCircle size={16} />{needError}</p>}
 

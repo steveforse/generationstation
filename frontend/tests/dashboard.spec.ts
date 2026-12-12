@@ -337,9 +337,12 @@ async function installM2Api(page: Page, options: { initialProfile?: boolean; ref
     const runtime = url.includes('/runtimes/basalt/') ? runtimeFixture() : url.includes('/runtimes/inkling2/') ? llmRuntimeFixture() : songRuntimeFixture()
     const presets = runtime.presets as Record<string, { estimate: { ram_gib: number; gpu_min_free_gib: Record<number, number> } }>
     const preset = presets[body.preset] ?? Object.values(presets)[0]  // a fixture model without its own key still gets an estimate
-    const budget = typeof body.settings.resident_budget_gib === 'number' ? body.settings.resident_budget_gib : 0
+    // The overflow RAM left empty takes what is free (12 GiB in this fixture), up to the 116 the model can use.
+    const sized = 'resident_budget_gib' in body.settings
+    const budget = typeof body.settings.resident_budget_gib === 'number' ? body.settings.resident_budget_gib : sized ? 12 : 0
     const ids = [gpuUuid, 'GPU-second']
     return route.fulfill({ json: {
+      ...(sized ? { ram_room: { resident_budget_gib: { fits_up_to: 12, automatic: 12, most_useful: 116 } } } : {}),
       ram_bytes: (preset.estimate.ram_gib + budget) * 1024 ** 3,
       gpu_vram_bytes_by_id: Object.fromEntries(body.gpus.map((index) => [ids[index], preset.estimate.gpu_min_free_gib[index] * 1024 ** 3])),
       ram_headroom_bytes: 4 * 1024 ** 3, gpu_headroom_bytes: 2 * 1024 ** 3, reserved_ram_bytes: 0, reserved_gpu_vram_bytes_by_id: {},
@@ -765,6 +768,22 @@ test('reconnects after a stream outage longer than the watchdog and accepts the 
   await expect.poll(() => pushFrame(page, recovered)).toBe(true)
   await expect(page.getByText('Recovered desktop').first()).toBeVisible()
   await expect(page.getByText('17 GiB')).toBeVisible()
+})
+
+test('says how much RAM the overflow can have now and what automatic takes', async ({ page }) => {
+  await connectFixtures(page, 'Fixture desktop', false, { runtime: true })
+  await keepFresh(page)
+  await go(page, '#/hosts/local/models')
+  await openCard(page, 'Basalt')
+  const fit = page.locator('.runtime-fit')
+  await expect(fit).toContainText('RAM for overflow experts: 48 GiB is more than is free: 12 GiB fits now; it can use up to 116 GiB. Change it under Advanced settings.')
+  await page.getByRole('button', { name: 'Advanced settings' }).click()
+  const field = page.getByLabel(/^ram for overflow experts/i)
+  await field.fill('')
+  await expect(field).toHaveAttribute('placeholder', 'Automatic (12)')
+  await expect(fit).toContainText('RAM for overflow experts: Automatic: 12 GiB, what is free now (it can use up to 116 GiB; the rest is read from the SSD, which is slower).')
+  await expect(page.locator('.field-note')).toContainText('Automatic: 12 GiB, what is free now')
+  await expect(fit.locator('.runtime-fit-row').filter({ hasText: 'RAM' }).first()).toContainText('28 GiB needed')
 })
 
 test('starts a model server with the chosen model, GPUs and advanced settings, then stops it', async ({ page }) => {

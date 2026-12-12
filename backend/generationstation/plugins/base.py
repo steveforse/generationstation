@@ -316,6 +316,13 @@ class RuntimePlugin:
         return preset.estimate.ram_gib, {i: preset.estimate.gpu_min_free_gib[i]
                                          for i in gpus if i in preset.estimate.gpu_min_free_gib}
 
+    def ram_room(self, runtime: BaseRuntime, preset: BasePreset, values: dict, gpus: list[int],
+                 free_ram_gib: float | None) -> dict[str, dict]:
+        """Settings sized from the RAM free for this start (`free_ram_gib`: available less headroom and reservations,
+        None when unknown): {key: {"fits_up_to", "automatic", "most_useful"}} in the setting's unit. An empty value
+        of such a setting starts with "automatic"; None there means the free RAM is unknown, and a start is refused."""
+        return {}
+
     # ----- process -----------------------------------------------------------------------
 
     def launch(self, runtime: BaseRuntime, preset: BasePreset, values: dict, gpus: list[int],

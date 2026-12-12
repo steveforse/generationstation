@@ -1014,7 +1014,7 @@
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
-                "ram_gib": 40,
+                "ram_gib": 5,
                 "gpu_min_free_gib": {
                   "0": 24,
                   "1": 10
@@ -1030,7 +1030,8 @@
                 "medium",
                 "xhigh"
               ],
-              "thinking_default": "xhigh"
+              "thinking_default": "xhigh",
+              "resident_budget_max_gib": 52
             },
             "0": {
               "engine": "basalt",
@@ -1039,7 +1040,7 @@
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
-                "ram_gib": 40,
+                "ram_gib": 5,
                 "gpu_min_free_gib": {
                   "0": 24
                 }
@@ -1053,7 +1054,8 @@
                 "medium",
                 "xhigh"
               ],
-              "thinking_default": "xhigh"
+              "thinking_default": "xhigh",
+              "resident_budget_max_gib": 52
             },
             "1": {
               "engine": "strata",
@@ -1357,7 +1359,7 @@
             "max_context": 262144,
             "vram_reserve_mib": 700,
             "peer_reserve_mib": 600,
-            "resident_budget_gib": 96,
+            "resident_budget_gib": null,
             "ram_reserve_mib": 0,
             "conversation_cache_mib": 4096,
             "vision": "off"
@@ -1391,7 +1393,8 @@
                 "high",
                 "max"
               ],
-              "thinking_default": "high"
+              "thinking_default": "high",
+              "resident_budget_max_gib": 116
             },
             "0": {
               "engine": "basalt",
@@ -1413,7 +1416,8 @@
               "thinking_default": "high",
               "fixed": {
                 "max-running": 4
-              }
+              },
+              "resident_budget_max_gib": 116
             }
           },
           "card_notes": {

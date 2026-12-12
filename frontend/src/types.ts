@@ -65,10 +65,13 @@ export class ApiError extends Error {
   }
 }
 /** What a start with the chosen preset, GPUs and settings would ask admission for (display only). */
+export type RamRoom = { fits_up_to: number | null; automatic: number | null; most_useful: number | null }
 export type RuntimeEstimate = {
   ram_bytes: number; gpu_vram_bytes_by_id: Record<string, number>
   ram_headroom_bytes: number; gpu_headroom_bytes: number
   reserved_ram_bytes: number; reserved_gpu_vram_bytes_by_id: Record<string, number>
+  /** Settings sized from the RAM free for this start, in the setting's unit: what fits now and what automatic takes. */
+  ram_room?: Record<string, RamRoom>
 }
 /** A conversation with a text model; `busy` while an answer is being written. */
 /** `kind` is 'assistant' for the help bubble's thread, else 'chat'. */

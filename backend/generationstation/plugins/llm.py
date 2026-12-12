@@ -35,6 +35,10 @@ class CardSetup(BaseModel):
     alias: str | None = None
     model_path: str | None = None
     fixed: dict[str, str | int | bool] = Field(default_factory=dict, description="Engine keys always written.")
+    # The most RAM Basalt's overflow (the experts that do not fit on the card) can use here: what all of them take, as
+    # Basalt's own automatic size measured it with RAM to spare. "RAM for the model's overflow" left empty is then sized
+    # by the host from the RAM free at the start, up to this. Unset: no limit.
+    resident_budget_max_gib: int | None = Field(default=None, ge=1)
     # oMLX: its `omlx` program, the folder holding the model's own folder (serve only what this entry names, so keep
     # one model per folder), and where it keeps its settings, logs and cache (default: inside the launch folder).
     model_dir: str | None = None
@@ -90,6 +94,8 @@ class CardSetup(BaseModel):
             raise ValueError("conversation_cache_gb only applies to a Strata card without engine_config.")
         if self.inkling_thinking and self.engine != "strata":
             raise ValueError("inkling_thinking only applies to Strata.")
+        if self.resident_budget_max_gib is not None and self.engine != "basalt":
+            raise ValueError("resident_budget_max_gib only applies to Basalt.")
         return self
 
 
@@ -160,7 +166,9 @@ class LLMPlugin(RuntimePlugin):
         "resident_budget_gib": SettingSpec(
             label="RAM for the model's overflow", target="resident_budget_gib", kind="optional_int", minimum=1,
             maximum=1024, unit="GiB", advanced=True,
-            help="Parts of the model that do not fit on the card are kept in RAM. Empty means automatic."),
+            help="Parts of the model that do not fit on the card are kept in RAM; what is left is read from the SSD, "
+                 "which is slower. Empty means automatic: what is free when you press Start, up to what the model "
+                 "can use. A number holds it there, to leave room for other models."),
         "resident_experts": SettingSpec(
             label="Keep the overflow in RAM", target="resident_experts", kind="bool", advanced=True,
             help="Off reads the overflow from the SSD instead, which is slower but saves RAM."),
@@ -203,6 +211,19 @@ class LLMPlugin(RuntimePlugin):
         if values.get("vision") not in (None, "off"):
             ram += 1  # the picture reader's pinned RAM
         return ram, {i: setup.estimate.gpu_min_free_gib[i] for i in gpus if i in setup.estimate.gpu_min_free_gib}
+
+    def ram_room(self, runtime, preset, values, gpus, free_ram_gib):
+        """Basalt's overflow RAM: the most that fits beside the rest of this start, and what automatic runs with."""
+        if "resident_budget_gib" not in values or values.get("resident_experts") is False:
+            return {}
+        setup = self.card(preset, gpus)
+        if setup.engine != "basalt":
+            return {}
+        rest, _ = self.estimate(runtime, preset, {**values, "resident_budget_gib": None}, gpus)
+        fits = None if free_ram_gib is None else max(0, int(free_ram_gib - rest))
+        most = setup.resident_budget_max_gib
+        automatic = None if fits is None else max(1, min(fits, most) if most else fits)
+        return {"resident_budget_gib": {"fits_up_to": fits, "automatic": automatic, "most_useful": most}}
 
     def reads_pictures(self, preset, values, gpus) -> bool:
         """Whether the model can be sent pictures as it was started. A card run from Strata's own run config reads them

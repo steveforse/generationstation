@@ -16,6 +16,7 @@ A plugin supplies only what is specific to its model server:
 | `settings` | The settings a user may change, each a `SettingSpec` with a label, bounds or options, unit, help text, and `target` (the server's own name for it). A preset lists which of these it exposes and their defaults. |
 | `choice_options()` | Optional: options for a choice setting that depend on the preset (Basalt's `kv`). |
 | `estimate()` | RAM and per-GPU free VRAM, in GiB, needed before a start. The default reads the preset's `estimate`; override it when a setting changes the need (Basalt adds `resident_budget_gib`). |
+| `ram_room()` | Optional: settings sized from the RAM free for this start. For each, `fits_up_to` (the most that fits beside the rest of the start), `automatic` (what an empty value starts with) and `most_useful` (where more no longer helps), in the setting's unit. The host computes the free RAM (available less headroom and other starts' reservations) and fills an empty value with `automatic` for the estimate and the launch; the launch remembers the empty choice and records the size under `automatic`. With telemetry not fresh, an empty value is refused (`CAPACITY_UNKNOWN`). The text models use it for Basalt's overflow RAM, up to the card's `resident_budget_max_gib`. |
 | `launch()` | Returns a `LaunchSpec`: the command line, environment, working folder, and any files (written into the start's own folder before the process starts). |
 | `probe()` | Asks the running server whether its model is `loaded`, `loading`, or `failed`; `None` means it is not answering yet. |
 
