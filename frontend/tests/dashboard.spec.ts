@@ -234,6 +234,24 @@ function musicRuntimeFixtures() {
   return [yue, ace, minimax]
 }
 
+/** The one sound model: MOSS-SoundEffect (a description, a length, a seamless loop and sounds to leave out). */
+function soundRuntimeFixture() {
+  const field = (key: string, label: string, kind: string, extra: Record<string, unknown> = {}) => ({
+    key, label, kind, required: false, default: null, minimum: null, maximum: null, max_length: null, options: [], placeholder: null, help: `${label} help`, advanced: false, ...extra,
+  })
+  return {
+    id: 'moss_soundeffect', kind: 'moss_soundeffect', plugin: 'MOSS-SoundEffect', name: 'MOSS-SoundEffect', description: 'Makes sound effects and ambience.', workload: 'sound', port: 8360,
+    default_preset: 'cuda', last_launch: { preset: 'cuda', settings: {}, gpus: [0] }, max_gpus: 1,
+    license: { use: 'work', weights: 'Apache-2.0', note: 'Fixture.' },
+    presets: { cuda: { name: 'MOSS-SoundEffect', gpus: [0], allowed_gpus: [{ index: 0, name: 'Fixture GPU' }], estimate: { ram_gib: 16, gpu_min_free_gib: {} }, settings: [] } },
+    generation: { output_kind: 'audio', modes: [], timings: [], make_label: 'Make a sound', result_noun: 'sound',
+      inputs: [field('prompt', 'Sound', 'textarea', { required: true, max_length: 1000 }), field('length', 'Length (seconds)', 'int', { minimum: 1, maximum: 30, default: 10 }),
+        field('loop', 'Seamless loop', 'choice', { options: ['no', 'yes'], default: 'no' }), field('negative', 'Leave out', 'text', { max_length: 300, advanced: true }),
+        field('seed', 'Seed', 'seed', { minimum: 0, maximum: 2147483647, advanced: true })],
+      sound: { guidance: 'MOSS: describe what can be heard and how far away.', create: '', roles: { '': { prompt: 'prompt', length: 'length', loop: 'loop', negative: 'negative', seed: 'seed' } } } },
+  }
+}
+
 /** The H3 video fixture with the capability its picture tab gives it on the Images page. */
 function videoWithPicturesFixture() {
   const base = videoRuntimeFixture()
@@ -317,7 +335,7 @@ function decideRuntimeFixture(pictures = true) {
   }
 }
 
-async function installM2Api(page: Page, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; music?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; speech2?: boolean; images?: boolean; h3images?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean; decide?: boolean } = {}) {
+async function installM2Api(page: Page, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; music?: boolean; sounds?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; speech2?: boolean; images?: boolean; h3images?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean; decide?: boolean } = {}) {
   const profiles = options.initialProfile ? [profileRecord()] : []
   const models: Array<Record<string, unknown>> = options.initialProfile ? [modelRecord(profiles[0], options.initialState ?? 'unloaded')] : []
   if (options.runtime) models.push({ id: 'basalt', name: 'Basalt', workload: 'text', state: options.chatReady ? 'ready' : 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
@@ -327,7 +345,7 @@ async function installM2Api(page: Page, options: { initialProfile?: boolean; ref
   let postProfileBody: Record<string, unknown> | null = null
   let loadProfileId: unknown = null
   let startBody: Record<string, unknown> | null = null
-  await page.route('**/api/runtimes', (route) => route.fulfill({ json: { runtimes: [...(options.runtime ? [{ ...runtimeFixture(), thinking: options.thinking ?? null }] : []), ...(options.songs ? [songRuntimeFixture()] : []), ...(options.music ? musicRuntimeFixtures() : []), ...(options.videos ? [options.h3images ? videoWithPicturesFixture() : videoRuntimeFixture()] : []), ...(options.clips ? [longcatFixture()] : []), ...(options.asr ? transcribeFixtures() : []), ...(options.speech ? [speechRuntimeFixture()] : []), ...(options.speech2 ? [styledSpeechFixture()] : []), ...(options.images ? imageRuntimeFixtures() : []), ...(options.rated ? ratedSpeechFixtures() : []), ...(options.llm ? [llmRuntimeFixture()] : []), ...(options.meeting ? [meetingRuntimeFixture()] : []), ...(options.decide ? [decideRuntimeFixture(), { ...decideRuntimeFixture(false), id: 'decide_small', name: 'Small decider', port: 8403 }] : [])], references: options.rated ? [{ name: 'Hosted Voice', workload: 'speech', scores: [{ metric: 'Speech arena Elo', score: 1310, estimated: false, source: 'https://example.com/arena', as_of: '2026-11-26', note: 'A hosted model.' }] }] : [] } }))
+  await page.route('**/api/runtimes', (route) => route.fulfill({ json: { runtimes: [...(options.runtime ? [{ ...runtimeFixture(), thinking: options.thinking ?? null }] : []), ...(options.songs ? [songRuntimeFixture()] : []), ...(options.music ? musicRuntimeFixtures() : []), ...(options.sounds ? [soundRuntimeFixture()] : []), ...(options.videos ? [options.h3images ? videoWithPicturesFixture() : videoRuntimeFixture()] : []), ...(options.clips ? [longcatFixture()] : []), ...(options.asr ? transcribeFixtures() : []), ...(options.speech ? [speechRuntimeFixture()] : []), ...(options.speech2 ? [styledSpeechFixture()] : []), ...(options.images ? imageRuntimeFixtures() : []), ...(options.rated ? ratedSpeechFixtures() : []), ...(options.llm ? [llmRuntimeFixture()] : []), ...(options.meeting ? [meetingRuntimeFixture()] : []), ...(options.decide ? [decideRuntimeFixture(), { ...decideRuntimeFixture(false), id: 'decide_small', name: 'Small decider', port: 8403 }] : [])], references: options.rated ? [{ name: 'Hosted Voice', workload: 'speech', scores: [{ metric: 'Speech arena Elo', score: 1310, estimated: false, source: 'https://example.com/arena', as_of: '2026-11-26', note: 'A hosted model.' }] }] : [] } }))
   if (options.rated) for (const runtime of ratedSpeechFixtures()) models.push({ id: runtime.id, name: runtime.name, workload: 'speech', state: 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.llm) models.push({ id: 'inkling2', name: 'Inkling 2 Mini', workload: 'text', state: options.chatReady ? 'ready' : 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
   await page.route('**/api/runtimes/*/connection', (route) => route.fulfill({ json: { bind: '127.0.0.1', port: 8000, model: route.request().url().includes('/inkling2/') ? 'inkling-2-mini' : null } }))
@@ -351,6 +369,7 @@ async function installM2Api(page: Page, options: { initialProfile?: boolean; ref
   if (options.asr) for (const [id, name] of [['whisper_asr', 'Whisper'], ['parakeet_asr', 'Parakeet']]) models.push({ id, name, workload: 'transcription', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.clips) models.push({ id: 'longcat_video', name: 'LongCat video', workload: 'video', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.videos) models.push({ id: 'minimax_h3', name: 'MiniMax H3 videos', workload: 'video', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
+  if (options.sounds) models.push({ id: 'moss_soundeffect', name: 'MOSS-SoundEffect', workload: 'sound', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.music) for (const [id, name] of [['yue2', 'YuE2 songs'], ['ace_step', 'ACE-Step'], ['minimax_music', 'MiniMax Music 3']]) models.push({ id, name, workload: 'music', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.images) for (const [id, name] of [['qwen_img', 'Qwen Image'], ['z_img', 'Z-Image Turbo']]) models.push({ id, name, workload: 'image', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.speech2) models.push({ id: 'styled', name: 'Styled speech', workload: 'speech', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
@@ -596,7 +615,7 @@ async function signIn(page: Page, value = token, address?: string) {
   await page.getByRole('button', { name: 'Save and connect' }).click()
 }
 
-async function connectFixtures(page: Page, label = 'Fixture desktop', stale = false, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean } = {}) {
+async function connectFixtures(page: Page, label = 'Fixture desktop', stale = false, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; sounds?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean } = {}) {
   await installSseMock(page)
   const api = await installM2Api(page, options)
   const host = fixtureHost(label, stale)
@@ -2278,6 +2297,23 @@ test('Music is one entry in the sidebar and one page over the running song model
   await picker.selectOption('ace_step')
   await expect(page.getByRole('spinbutton', { name: /^tempo/i })).toHaveValue('90')
   await page.screenshot({ path: 'test-results/screenshots/music.png', fullPage: true })
+})
+
+test('Sounds is one entry in the sidebar and one page for the sound models; an example fills the description', async ({ page }) => {
+  await connectFixtures(page, 'Fixture desktop', false, { sounds: true })
+  await go(page, '#/hosts/local/sounds')
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(nav.getByRole('link', { name: /^Sounds/ })).toHaveCount(1)
+  await expect(nav.getByRole('link', { name: /^MOSS-SoundEffect/ })).toHaveCount(0)  // not a sidebar entry of its own
+  await expect(page.getByRole('heading', { name: 'Sounds', level: 1 })).toBeVisible()
+  await expect(page.getByText('MOSS: describe what can be heard')).toBeVisible()
+  const make = page.getByRole('form', { name: 'Make a sound' }).getByRole('button', { name: 'Make a sound' })
+  await expect(make).toBeDisabled()
+  await page.getByRole('button', { name: 'Ocean waves' }).click()
+  await expect(page.getByRole('textbox', { name: /^sound/i })).toHaveValue(/Waves rolling onto a sandy beach/)
+  await expect(make).toBeEnabled()
+  await expect(page.getByLabel(/^seamless loop/i)).toHaveValue('no')
+  await page.screenshot({ path: 'test-results/screenshots/sounds.png', fullPage: true })
 })
 
 test('ACE-Step makes a new version of a song or redoes a section of it, starting from a song made here', async ({ page }) => {

@@ -472,7 +472,7 @@ class WebTools:
 ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 LOG_LINES = 80
 LOG_CHARS = 8_000
-WORKLOAD_WORDS = {"image": "picture", "video": "video", "music": "song", "speech": "speech", "text": "text"}
+WORKLOAD_WORDS = {"image": "picture", "video": "video", "music": "song", "sound": "sound", "speech": "speech", "text": "text"}
 
 
 def _when(value):

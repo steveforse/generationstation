@@ -10,6 +10,9 @@ from pydantic import Field
 
 from .base import BasePreset, BaseRuntime, LaunchSpec, RuntimePlugin, SettingSpec
 
+# Basalt 0.8.0 removed `--kv q4_0` (it was another name for the same 4-bit cache); the setting keeps its stored value.
+BASALT_KV = {"q4_0": "nvfp4"}
+
 
 class BasaltPreset(BasePreset):
     alias: str = Field(min_length=1, max_length=200)
@@ -95,7 +98,7 @@ class BasaltPlugin(RuntimePlugin):
         entry.update(preset.fixed)
         for key, value in values.items():
             if value is not None:  # None means automatic: let Basalt choose
-                entry[self.settings[key].target] = value
+                entry[self.settings[key].target] = BASALT_KV.get(value, value) if key == "kv" else value
         return {"version": 2, "server": {"host": "127.0.0.1", "port": runtime.port}, "models": [entry]}
 
     def environment(self, runtime: BasaltRuntime, preset: BasaltPreset, base_env: dict) -> dict:

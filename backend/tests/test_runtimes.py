@@ -139,6 +139,15 @@ def test_basalt_config_matches_its_format():
     assert "resident-budget-gib" not in entry  # automatic
 
 
+def test_basalt_config_names_the_4bit_cache_nvfp4():
+    runtime = catalog(8160).runtimes["basalt"]
+    preset = runtime.presets["fn"]
+    values, gpus = resolve_settings(BASALT, preset, {"kv": "q4_0"}, [0])
+    assert BASALT.config(runtime, preset, values, gpus)["models"][0]["kv"] == "nvfp4"
+    values, gpus = resolve_settings(BASALT, preset, {"kv": "int8"}, [0])
+    assert BASALT.config(runtime, preset, values, gpus)["models"][0]["kv"] == "int8"
+
+
 def test_basalt_launch_orders_gpus_like_nvml(tmp_path):
     runtime = catalog(8160).runtimes["basalt"]
     runtime.path_prepend = ["C:/cuda/bin"]

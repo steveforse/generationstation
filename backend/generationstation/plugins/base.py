@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .images import ImageInfo
 from .music import MusicInfo
+from .sound import SoundInfo
 from .speech import SpeechInfo
 from .transcribe import TranscribeInfo
 from .video import VideoInfo
@@ -244,6 +245,7 @@ class RuntimePlugin:
     modes: ClassVar[dict[str, ModeSpec]] = {}
     image: ClassVar[ImageInfo | None] = None  # a picture model's capabilities (plugins/images.py), for the shared Images page
     music: ClassVar[MusicInfo | None] = None  # a song model's capabilities (plugins/music.py), for the shared Music page
+    sound: ClassVar[SoundInfo | None] = None  # a sound model's capabilities (plugins/sound.py), for the shared Sounds page
     video: ClassVar[VideoInfo | None] = None  # a video model's capabilities (plugins/video.py), for the shared Video page
     transcribe: ClassVar[TranscribeInfo | None] = None  # a transcription model's capabilities (plugins/transcribe.py), for the shared Transcribe page
     speech: ClassVar[SpeechInfo | None] = None  # a speech model's capabilities (plugins/speech.py), for the shared Speech page

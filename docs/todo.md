@@ -27,6 +27,7 @@ What is still open, as of 2026-12-05. Finished work is in the git history and th
 
 - **Transcription:** Cohere Transcribe (gated repository, waits for approval on the owner's Hugging Face account); a real recording to check speaker detection and long-form quality (everything was measured on synthetic speech); the NVIDIA NVFP4 Nemotron checkpoint (24 to 27 GB, word times and speaker tags; never tried); translation; a live run of the `transcribe` chat tool. Recheck Parakeet's leaderboard figure (5.66 word error here, 6.32 on NVIDIA's card).
 - **Video:** LTX extend and retake (need the dev transformer); LongCat continuations still show artifacts at the join on some seeds; a look by eye at each model's clips.
+- **Sounds:** a second sound model (Stable Audio Open as a non-commercial option, or a 2026 release once its weights and licence are confirmed); a listening check of MOSS-SoundEffect's quality beyond the level and seam measurements.
 - **Music:** HeartMuLa 3B as a fourth model (Apache-2.0, Llama tokenizer caveat, PyTorch only); a listening check per model.
 - **Speech:** a listening check per model on the Mac.
 - **Images:** Qwen Image 2.1 full and Qwen-Image 2512 have not been looked at by eye; instruction editing (Qwen-Image-Edit-2511, Apache-2.0, about 34 GB) was skipped.

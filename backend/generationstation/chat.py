@@ -19,6 +19,7 @@ from .chatfiles import MAX_DOC_CHARS, ChatFileError, ChatFiles
 from .lifecycle import LifecycleError
 from .make_image import ImageTool
 from .make_song import SongTool
+from .make_sound import SoundTool
 from .make_video import VideoTool
 from .providers import THINKING, HostedTarget
 from .speak import SpeakTool
@@ -44,7 +45,7 @@ WORDS = {"image": "picture", "video": "video clip", "audio": "sound recording"}
 ASSISTANT_TITLE = "Assistant"
 GUIDE = (Path(__file__).with_name("assistant_guide.md")).read_text(encoding="utf-8").strip()
 # Where each kind of model is in the menu on the left: models that serve several of a kind share one entry; a text tool that is not a chat model has its own.
-GROUPS = {"text": "Chat", "decision": "Decision", "transcription": "Transcription", "workflow": "Workflows", "speech": "Speech", "image": "Images", "video": "Video", "music": "Music"}
+GROUPS = {"text": "Chat", "decision": "Decision", "transcription": "Transcription", "workflow": "Workflows", "speech": "Speech", "image": "Images", "video": "Video", "music": "Music", "sound": "Sounds"}
 
 # What every chat is told it can do. Only the help assistant's own conversation is told it is "the assistant" (INTRO_ASSISTANT);
 # the general chat is just a model running on the user's computer and does not call itself the assistant.
@@ -129,6 +130,7 @@ class ChatManager:
         self.speak_tool = SpeakTool(voices)
         self.image_tool = ImageTool()
         self.song_tool = SongTool()
+        self.sound_tool = SoundTool()
         self.video_tool = VideoTool()
         self.transcribe_tool = TranscribeTool()
         self.host_tools = host_tools
@@ -696,6 +698,9 @@ class ChatManager:
             if plugin.music:
                 lines.append("  - Used from the **Music** page, shared by every song model. " + plugin.music.guidance)
                 continue
+            if plugin.sound:
+                lines.append("  - Used from the **Sounds** page, shared by every sound model. " + plugin.sound.guidance)
+                continue
             if plugin.transcribe:
                 lines.append("  - Used from the **Transcription** page, shared by every speech-to-text model. " + plugin.transcribe.guidance)
                 continue
@@ -742,7 +747,7 @@ class ChatManager:
         """One tool per way of making something on each running generator."""
         states = self.store.runtime_states()
         tools, handlers = [], {}
-        speaking, picturing, composing, filming, listening = [], [], [], [], []
+        speaking, picturing, composing, filming, listening, sounding = [], [], [], [], [], []
         for model_id, runtime in self.catalog.runtimes.items():
             plugin = self.catalog.plugin(model_id)
             if not plugin.generates or states.get(model_id, {}).get("state") != "ready":
@@ -755,6 +760,9 @@ class ChatManager:
                 continue
             if plugin.music:  # every song model is reached through the one make_song tool
                 composing.append((model_id, runtime, plugin))
+                continue
+            if plugin.sound:  # every sound model is reached through the one make_sound tool
+                sounding.append((model_id, runtime, plugin))
                 continue
             modes = [(key, mode.label, mode.help, mode.inputs) for key, mode in plugin.modes.items() if mode.chat] or \
                 [(None, None, None, plugin.inputs)]
@@ -801,6 +809,10 @@ class ChatManager:
         if make_song:
             tools.append(make_song)
             handlers["make_song"] = {"song": composing}
+        make_sound = self.sound_tool.schema(sounding)
+        if make_sound:
+            tools.append(make_sound)
+            handlers["make_sound"] = {"sound": sounding}
         speak = self.speak_tool.schema(speaking)
         if speak:
             tools.append(speak)
@@ -898,6 +910,14 @@ class ChatManager:
                 for field, refs in references.items():
                     spec = self.song_tool.fields_of(plugin, runtime, mode)[field]
                     inputs[field] = [self._upload_result(ref, spec) for ref in refs]
+                job = self.generation.create(model_id, inputs)
+            except (LifecycleError, UploadError, ValueError) as exc:
+                return {"text": f"Not started: {getattr(exc, 'message', None) or exc}"}
+            left = f" Left out: {'; '.join(notes)}." if notes else ""
+            return {"text": f"Started job {job['id'][:8]} on {runtime.name}. It will appear in the chat when it is done.{left}", "job_id": job["id"], "job": job}
+        if handler.get("sound"):
+            try:
+                model_id, runtime, plugin, mode, inputs, _, notes = self.sound_tool.plan(arguments, handler["sound"])
                 job = self.generation.create(model_id, inputs)
             except (LifecycleError, UploadError, ValueError) as exc:
                 return {"text": f"Not started: {getattr(exc, 'message', None) or exc}"}

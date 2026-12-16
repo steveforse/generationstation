@@ -8,7 +8,7 @@ The desktop (RTX 5090 at index 0, RTX 4080 at index 1, Ryzen 9 9950X3D, about 12
 |---|---|
 | Model weights, generated files | `/mnt/d/ai/models`, `/mnt/d/ai/outputs` (the old Windows `D:` drive, NTFS) |
 | Worker Python environments | `~/ai/envs/<name>` (on ext4, not on the NTFS disk) |
-| Engines and tools | `~/ai/basalt-073`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
+| Engines and tools | `~/ai/basalt-080`, `~/ai/ace-music`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
 | Former WSL environments | `~/ai/asr-bench`, `~/ai/fish-speech`, `~/ai/sglang-omni`, `~/ai/breeze-tts`, `~/ai/h2o-vllm`, `~/ai/unlimited-svg` |
 
 The former WSL workers (`*_linux_worker.py`, `h2o_linux.py`, `fish_drama3_worker.py`, `meeting_notes_worker.py`) start their Linux step directly through `workers/linux_step.py`; on Windows the same code goes through `wsl.exe`. Their `distro` options only matter on Windows.
@@ -39,17 +39,17 @@ As in `docs/development.md` (First-time setup), with bash instead of PowerShell:
 
 ### Text models
 
-- **Basalt v0.7.3** (since 2026-12-12; Qwen4 35B-A3B, Flash-Next and DeepSeek V4.1 on the 5090 or both cards, Inkling Unbound on the 5090). Each release goes in its own folder, so the previous one can be kept for a rollback until the new one has been checked through the app:
+- **Basalt v0.8.0** (since 2026-12-15 for every Basalt card: Qwen4 35B-A3B, Flash-Next and DeepSeek V4.1 on the 5090 or both cards, Inkling Unbound on the 5090; 0.7.3 before). Each release goes in its own folder, so the previous one can be kept for a rollback until the new one has been checked through the app:
 
   ```bash
-  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-073 && cd ~/ai/basalt-073 && git checkout v0.7.3
+  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-080 && cd ~/ai/basalt-080 && git checkout v0.8.0
   export PATH=/usr/local/cuda/bin:$PATH CUDACXX=/usr/local/cuda/bin/nvcc
   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all -DPEER_ADA=ON && cmake --build build -j 28
-  python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
   ```
 
-  About 3 minutes at `-j 28`. 0.7.0 renamed the `parallel` key to `max-running`; 0.7.2 made `max-running` default to 1 on every model (it was the model's most), so every Basalt card sets `"max-running": 4` in `fixed`. No other flag or key was renamed through 0.7.3.
-  Qwen4 35B-A3B runs Basalt's packs from `jesdga/Qwen4-35B-A3B-Basalt` (revision fde27ca), `*.basalt` into `/mnt/d/ai/models/qwen4-35b-a3b-v2`: `Qwen4-35B-A3B-NVFP4.basalt` (34 GB, the default version) and `Qwen4-35B-A3B-MXFP8.basalt` (62 GB, the 8-bit version; needs 0.7.2 or later). Check each file's SHA-256 against the model card. The first 46 GB NVFP4 upload was deleted.
+  About 3 minutes at `-j 28`. 0.7.0 renamed the `parallel` key to `max-running`; 0.7.2 made `max-running` default to 1 on every model (it was the model's most), so every Basalt card sets `"max-running": 4` in `fixed`. 0.8.0 reads `.basalt` version 3 (packs in parts, and Basalt's 1214 DeepSeek pack) and removed `--kv q4_0` (now `nvfp4`; the app translates the Flash-Next setting), `--kv-pool off` and `--pool-affinity pcores`, none of which the other cards use. `~/ai/basalt-073` (0.7.3) is kept for a rollback.
+  - Qwen4 35B-A3B: the main version runs AtomicChat's uncensored pack, `Qwen4-35B-A3B-Uncensored-v6-Repair-NVFP4.basalt` from `AtomicChat/Qwen4-35B-A3B-Uncensored-Basalt` (revision c060f14, 35 GB) in `/mnt/d/ai/models/qwen4-35b-a3b-uncensored`; the 8-bit version runs Basalt's official `Qwen4-35B-A3B-MXFP8.basalt` from `jesdga/Qwen4-35B-A3B-Basalt` (revision fde27ca, 62 GB) in `/mnt/d/ai/models/qwen4-35b-a3b-v2`. Check each file's SHA-256 against the Hub.
+  - DeepSeek V4.1: `DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt` from `jesdga/DeepSeek-V4.1-Flash-1214-Basalt` (revision 2370588, 260 GB) in `/mnt/d/ai/models/basalt-ds41-1214-ud`; check its SHA-256 against the Hub.
 - **Strata 0.2.28** (Flash-Next and Inkling 2 Mini on the 4080; since 2026-12-06, 0.2.23 before). Download the release's `install.sh` from `https://github.com/Niko1221/Strata/releases/download/v0.2.28/`, read it, and run it with `STRATA_FEED=<that folder> STRATA_DATA_DIR=$HOME/ai/strata-0228 STRATA_BIN_DIR=$HOME/ai/strata-0228/bin sh install.sh` (it checks the checksum and the signed feed and changes no shell profile; the Terminal is 0.1.75.2). Run the `strata launch` commands below with `STRATA_DATA_DIR=$HOME/ai/strata-0228 STRATA_COMPONENTS_DIR=$HOME/ai/strata-0228/components`, so both engines (0.1.73) are fetched into `~/ai/strata-0228/components`, the folder both 4080 cards name.
   - Flash-Next: `strata launch --model-path /mnt/d/ai/models/strata/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf --model iq3_s --data-dir /mnt/d/ai/models/strata --gpu 1 --context 128k --kv int8 --vision off --tune skip --no-tui --yes` fetches the engine, picks the MTP and DFlash2 drafters and writes its run config to `~/.local/share/strata/install/strata-iq3_s.json`. Stop it with `strata launch --stop` and copy that file to `~/ai/strata-0228/flash-next-4080.json`, which the 4080 card's `engine_config` names.
   - Inkling: `strata launch --model-path /mnt/d/ai/models/strata/models/inkling-2-mini/Inkling-2-Mini-SQ-10.strata --data-dir /mnt/d/ai/models/strata --gpu 1 --context 128k --kv fp8 ...` fetches the engine (component `strata-inkling`, into `components/shapes/inkling2`); then stop it. The app writes Inkling's run config itself (the launcher's own config turns the drafter off). From 0.2.25 the Inkling engine keeps conversations on disk (up to 8 GB in `~/.local/state/strata/conversations/`); the 4080 card sets `"conversation_cache_gb": 0`, which turns that off.
@@ -62,6 +62,8 @@ As in `docs/development.md` (First-time setup), with bash instead of PowerShell:
 - `~/ai/envs/flashvsr-worker` (H3's 1080p upscale): FlashVSR_Plus at b515ffc in `~/ai/tools/FlashVSR_Plus` with `ckpts` a link to `/mnt/d/ai/models/flashvsr-plus`; torch 2.14.1 and torchvision 0.29.1 from `$CU130`, its `requirements.txt` without torch, then `uv pip install --no-deps -e ~/ai/tools/FlashVSR_Plus` and `--no-deps --no-build-isolation -e .../operators/flashvsr_attn` (without it: "triton_block_sparse unavailable").
 - `~/ai/envs/yue2-worker` and `~/ai/envs/sheetsage2-worker`, and the five music-tools files in `~/ai/tools/yue2-music-tools`: as in `docs/development.md` (YuE2), with Linux paths.
 - ACE-Step 1.5 at ca1e85f in `~/ai/tools/ACE-Step-1.5`, `checkpoints` a link to `/mnt/d/ai/models/ace-step-1.5`, then `uv sync --python 3.12`.
+- ACE Music V1 Flash (since 2026-12-15): `git clone https://github.com/ACE-Music/ACE-Music-V1-Flash.git ~/ai/ace-music && cd ~/ai/ace-music && git checkout v0.2.2 && uv sync --locked --extra pytorch --extra vllm` (torch 2.14 with CUDA 13.0, vLLM 0.34; the Rust `acemusic` program is not needed, the worker drives the Python pipeline). Weights: `ACE-Music/ACE-Music-V1-Flash` (revision 24af681, without `lm-mlx-*` and `assets`, 22 GB) in `/mnt/d/ai/models/ace-music-v1-flash`.
+- MOSS-SoundEffect v2.0 (2026-12-12): the MOSS-TTS repository at 6d24d68 in `~/ai/tools/MOSS-TTS`; `uv venv --python 3.12 ~/ai/envs/moss-soundeffect-v2`, then in `MOSS-TTS/moss_soundeffect_v2` with that environment active `uv pip install --extra-index-url https://download.pytorch.org/whl/cu128 --index-strategy unsafe-best-match -e ".[torch-cu128]"` (torch 2.9.0+cu128; its own pins, not compatible with the rest of MOSS-TTS) and `uv pip install huggingface_hub`. Weights: `OpenMOSS-Team/MOSS-SoundEffect-v2.0` with `snapshot_download` into `/mnt/d/ai/models/moss-soundeffect-v2` (11 GB: Qwen3 text encoder, 1.3B DiT, DAC VAE). The denoising step is compiled with torch.compile and CUDA graphs; the worker makes a short warm-up sound at start so the compile happens before the first job (`TORCHDYNAMO_DISABLE=1` in the environment turns the compile off if it ever fails).
 
 ### Speech
 

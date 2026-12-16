@@ -114,6 +114,8 @@ A video plugin declares `video: ClassVar[VideoInfo]` (`plugins/video.py`) so the
 
 A song plugin declares `music: ClassVar[MusicInfo]` (`plugins/music.py`) so the Music page can serve it: `guidance`, `create` (the tab that makes a song from a style and lyrics; "" for a plugin with no tabs), optional `cover` and `repaint` tabs (a new version of a song, and a redone section of one), and `roles` (tab, then role, then the field: style, lyrics, length, language, tempo, key, time_signature, steps, seed, source, strength, start, end). `MusicInfo.check(plugin)` reports a declaration that names a missing tab or field; a test runs it for every song plugin. `describe_runtime` narrows the roles to the fields the model's form has.
 
+A sound plugin (sound effects and ambience) declares `sound: ClassVar[SoundInfo]` (`plugins/sound.py`) so the Sounds page and the chat's one `make_sound` tool can serve it: `guidance`, `create` (the tab that makes a sound from a description; "" for a plugin with no tabs) and `roles` (tab, then role, then the field: prompt, length, loop, negative, steps, guidance, seed). `SoundInfo.check(plugin)` reports a declaration that names a missing tab or field; a test runs it for every sound plugin. Its runtime's `workload` is `sound`.
+
 ## A worker's own API
 
 `gs_worker.serve(load, generate, api=fn)` lets a worker answer a public API on its port besides the job protocol (the decision worker serves `POST /v1/systemone` this way). `fn(model, method, path, body)` returns `(status, payload)` for a path it handles and `None` for any other; `model` is `None` until the model has loaded. A runtime's `"host"` (`127.0.0.1`, the default, or `0.0.0.0`) is passed to the worker as `config["host"]` and used for the listening address.

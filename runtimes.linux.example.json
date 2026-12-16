@@ -3,7 +3,7 @@
     "qwen4_35b_a3b": {
       "kind": "llm",
       "name": "Qwen4 35B-A3B",
-      "description": "Qwen4 35B-A3B, Qwen's official release (not abliterated), as Basalt's NVFP4 build or, slower and closer to the original, its 8-bit MXFP8 build. A small, very fast mixture-of-experts model (3B active) with picture and video reading. Runs on the RTX 5090 alone: about 420-480 tok/s in chat, 1,000 for structured output. Leaves the RTX 4080 free.",
+      "description": "Qwen4 35B-A3B, a small, very fast mixture-of-experts model (3B active) with picture and video reading. The main version is AtomicChat's uncensored NVFP4 build; the 8-bit MXFP8 version is Qwen's official release (not uncensored), slower and closer to the original. Runs on the RTX 5090 alone. Leaves the RTX 4080 free.",
       "workload": "text",
       "port": 8164,
       "ready_timeout_seconds": 900,
@@ -11,7 +11,7 @@
       "default_preset": "main",
       "presets": {
         "main": {
-          "name": "Qwen4 35B-A3B (NVFP4)",
+          "name": "Qwen4 35B-A3B Uncensored (NVFP4)",
           "gpus": [
             0
           ],
@@ -42,10 +42,10 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-073",
-              "alias": "Qwen4-35B-A3B NVFP4",
-              "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-v2/Qwen4-35B-A3B-NVFP4.basalt",
+              "executable": "/home/YOU/ai/basalt-080/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-080",
+              "alias": "Qwen4-35B-A3B-Uncensored v6-Repair NVFP4",
+              "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-Uncensored-v6-Repair-NVFP4.basalt",
               "estimate": {
                 "ram_gib": 32,
                 "gpu_min_free_gib": {
@@ -64,8 +64,9 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone (Basalt 0.7.3 on Linux with the 34 GB pack, DFlash 2 drafter, 4 requests at once, measured 2026-12-12): ready in 16 s; about 565 tok/s in chat, 1,300 for structured output, 460 for prose; 16K-token prompts read at about 34,000 tok/s; three chats at once about 810 tok/s between them; 21.5 GiB of the card and about 23 GiB of RAM."
-          }
+            "0": "On the RTX 5090 alone (Basalt 0.8.0, AtomicChat's uncensored v6 + Repair pack, measured 2026-12-15): ready in 28 s; about 470-515 tok/s in chat and 630 for structured output with thinking on low; 21.6 GiB of the card."
+          },
+          "description": "AtomicChat's uncensored Qwen4 (v6 with its Repair fix merged, 35 GB NVFP4 pack with the MTP drafter and vision): it does not refuse requests and its output is not filtered. AtomicChat measured 266 of 300 questions right against 272 for their earlier 1.8 build, with 20% less time per answer."
         },
         "mxfp8": {
           "name": "Qwen4 35B-A3B (MXFP8)",
@@ -99,8 +100,8 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-073",
+              "executable": "/home/YOU/ai/basalt-080/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-080",
               "alias": "Qwen4-35B-A3B MXFP8",
               "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-v2/Qwen4-35B-A3B-MXFP8.basalt",
               "estimate": {
@@ -121,7 +122,7 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone (Basalt 0.7.3, DFlash 2 drafter, 4 requests at once, measured 2026-12-12): ready in 22 s; about 460 tok/s in chat, 930 for structured output, 400 for prose; 16K-token prompts read at about 23,000 tok/s; fills the card (30.5 GiB) and holds about 38 GiB of RAM (31.6 GB of experts). The RTX 4080 as a peer card and the n-gram table in RAM measured no faster, so it leaves the 4080 free."
+            "0": "On the RTX 5090 alone (Basalt 0.7.3, DFlash 2 drafter, 4 requests at once, measured 2026-12-12): ready in 22 s; about 460 tok/s in chat, 930 for structured output, 400 for prose; 16K-token prompts read at about 23,000 tok/s; fills the card (30.5 GiB) and holds about 38 GiB of RAM (31.6 GB of experts). The RTX 4080 as a peer card and the n-gram table in RAM measured no faster, so it leaves the 4080 free. On Basalt 0.8.0 (2026-12-15, the app's own chat test): ready in 28 s, 415-420 tok/s in chat, 600 for structured output."
           },
           "description": "The 8-bit pack (62 GB): closer to the original model than NVFP4 (Basalt's quality suite: KLD 0.039 and 95.4% top-1 against 0.071 and 93.7%), about 20% slower, and it needs about 40 GiB of RAM for the experts that do not fit on the card."
         }
@@ -130,8 +131,8 @@
         "use": "work",
         "weights": "Apache-2.0",
         "code": "Basalt: MIT",
-        "note": "Qwen's official weights under Apache-2.0, converted to NVFP4 by Basalt's author (jesdga/Qwen4-35B-A3B-Basalt); the DFlash 2 drafter is RadixArk's (Apache-2.0). Not an official Qwen release of this file.",
-        "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+        "note": "Qwen's weights under Apache-2.0. The main version is AtomicChat's uncensored edit and NVFP4 pack (AtomicChat/Qwen4-35B-A3B-Uncensored-Basalt, Apache-2.0); the MXFP8 version is Basalt's author's conversion of the official weights (jesdga/Qwen4-35B-A3B-Basalt) with RadixArk's DFlash 2 drafter (Apache-2.0). Neither is an official Qwen file.",
+        "url": "https://huggingface.co/AtomicChat/Qwen4-35B-A3B-Uncensored-Basalt"
       },
       "quality": {
         "metric": "Intelligence Index v5 (Artificial Analysis)",
@@ -1009,8 +1010,8 @@
           "cards": {
             "0,1": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-073",
+              "executable": "/home/YOU/ai/basalt-080/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-080",
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
@@ -1035,8 +1036,8 @@
             },
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-073",
+              "executable": "/home/YOU/ai/basalt-080/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-080",
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
@@ -1079,8 +1080,8 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone: about 286 tok/s in chat, 601 for structured output, 279 for prose.",
-            "0,1": "On both cards: 140-182 tok/s, slower than the 5090 alone.",
+            "0": "On the RTX 5090 alone: about 286 tok/s in chat, 601 for structured output, 279 for prose. On Basalt 0.8.0 (2026-12-15): ready in 32 s, 300-325 tok/s in chat.",
+            "0,1": "On both cards: 140-182 tok/s, slower than the 5090 alone. On Basalt 0.8.0 (2026-12-15): ready in 36 s, 205-230 tok/s in chat.",
             "1": "On the RTX 4080 alone (Strata, its own settings: 128K context, DFlash2 drafting): 63-78 tok/s, with about 75 GiB of the model locked in RAM. Leaves the RTX 5090 free."
           }
         }
@@ -1185,14 +1186,14 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090: an uncensored version that does not refuse requests, about 300 tokens a second.",
+            "0": "On the RTX 5090: an uncensored version that does not refuse requests, about 300 tokens a second. On Basalt 0.8.0 (2026-12-15): ready in 28 s, 360-385 tok/s in chat, 19.3 GiB of the card.",
             "1": "On the RTX 4080: the standard model, about 80 to 120 tokens a second."
           },
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-073",
+              "executable": "/home/YOU/ai/basalt-080/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-080",
               "alias": "Inkling-2-Mini-Unbound-v3",
               "model_path": "/mnt/d/ai/models/basalt-inkling2-mini-unbound/Inkling-2-Mini-Unbound-v3-NVFP4-MX8-DFlash2.basalt",
               "fixed": {
@@ -1334,7 +1335,7 @@
     "deepseek41": {
       "kind": "llm",
       "name": "DeepSeek V4.1 Flash",
-      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1017). Runs on both cards with most of it in RAM (about 55 tok/s in chat, 125 for structured output), or on the RTX 5090 alone (about 42 and 108). Not offered on the RTX 4080 alone: its engine needs the 5090, and llama.cpp there gave about 11 tok/s while taking all the RAM.",
+      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1214). Runs on both cards or on the RTX 5090 alone with most of it in RAM (about 50-70 tok/s in chat either way). Not offered on the RTX 4080 alone: its engine needs the 5090, and llama.cpp there gave about 11 tok/s while taking all the RAM.",
       "workload": "text",
       "port": 8160,
       "ready_timeout_seconds": 1500,
@@ -1373,10 +1374,10 @@
           "cards": {
             "0,1": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-073",
-              "alias": "DeepSeek-V4.1-Flash-1017 GSQ-RCO-IQ2_XXS",
-              "model_path": "/mnt/d/ai/models/basalt-ds41-win/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS.basalt",
+              "executable": "/home/YOU/ai/basalt-080/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-080",
+              "alias": "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
+              "model_path": "/mnt/d/ai/models/basalt-ds41-1214-ud/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
               "estimate": {
                 "ram_gib": 9,
                 "gpu_min_free_gib": {
@@ -1398,10 +1399,10 @@
             },
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-073/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-073",
-              "alias": "DeepSeek-V4.1-Flash-1017 GSQ-RCO-IQ2_XXS",
-              "model_path": "/mnt/d/ai/models/basalt-ds41-win/DeepSeek-V4.1-Flash-1017-GSQ-RCO-IQ2_XXS.basalt",
+              "executable": "/home/YOU/ai/basalt-080/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-080",
+              "alias": "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
+              "model_path": "/mnt/d/ai/models/basalt-ds41-1214-ud/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
               "estimate": {
                 "ram_gib": 9,
                 "gpu_min_free_gib": {
@@ -1421,8 +1422,8 @@
             }
           },
           "card_notes": {
-            "0,1": "On both cards (Basalt 0.7.0 on Linux, 96 GiB of RAM for the overflow): about 61 tok/s in chat, 130 for structured output, 61 for prose. Several chats at once share that speed. Fills the 4080. Leaves about 12 GiB of RAM free; 100 GiB is the most that fits beside the desktop.",
-            "0": "On the RTX 5090 alone (Basalt 0.7.0 on Linux): about 38 tok/s in chat, 104 for structured output, 42 for prose with 80 GiB of RAM; 44, 111, 45 with 90 GiB; 49, 112, 49 with 100 GiB. Leaves the 4080 free for other models."
+            "0,1": "On both cards (Basalt 0.8.0, Basalt's published 1214 UD-IQ1_M pack, 88 GiB of RAM for the overflow): ready in 45 s; about 52-71 tok/s in chat and 75 for structured output with thinking on low, first token under 1 s once warm. Several chats at once share that speed. Fills the 4080.",
+            "0": "On the RTX 5090 alone (Basalt 0.8.0, the 1214 UD-IQ1_M pack, measured 2026-12-15): ready in 42 s; about 49-58 tok/s in chat and 63 for structured output with thinking on low, first token 1.1-1.4 s; 28.8 GiB of the card and about 90 GiB of RAM. Nearly as fast as on both cards, and it leaves the 4080 free for other models."
           }
         }
       },
@@ -1430,8 +1431,8 @@
         "use": "work",
         "weights": "MIT",
         "code": "Basalt: MIT",
-        "note": "Run here as ISTA-DASLab's 2-bit GSQ-RCO quantisation of DeepSeek's MIT weights.",
-        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        "note": "Run here as Basalt's published pack of Unsloth's UD-IQ1_M quantisation (mostly 2-bit experts, some 1-bit) of DeepSeek's MIT weights.",
+        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"
       },
       "quality": {
         "metric": "Intelligence Index v5 (Artificial Analysis)",
@@ -1439,7 +1440,7 @@
         "estimated": true,
         "source": "https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017",
         "as_of": "2026-11-29",
-        "note": "ESTIMATE for the 2-bit build run here: Artificial Analysis scores the full-precision hosted model at its max effort (29 at high, 19 without reasoning), and no score has been published for this quant. ISTA-DASLab reports that its IQ2_XXS build matches the original on three reasoning tests (read second hand, not checked here), so the loss may be small, but a 2-bit build can score lower."
+        "note": "ESTIMATE carried over from the 1017 model: Artificial Analysis scores the full-precision hosted 1017 at its max effort (29 at high, 19 without reasoning); 1214 is not yet scored, and DeepSeek reports large gains over 1017 on agent benchmarks. The quantised build loses some quality: on 1017, Basalt measured UD-IQ1_M at KLD 0.28 and 83.9% top-1 agreement against full precision."
       },
       "rankings": [
         {
@@ -1864,6 +1865,143 @@
           "note": "How well the song matches its description (MuLan). WildSongBench's 2026-09-12 comparison (192 prompts), run by M-A-P, who also made YuE2, so it is not independent of YuE2. Automatic scores from models, not listener votes. Rated on the full-precision model, not the build run here."
         }
       ]
+    },
+    "ace_music": {
+      "kind": "ace_music",
+      "name": "ACE Music songs",
+      "workload": "music",
+      "license": {
+        "use": "work",
+        "weights": "ACE Music v1 Flash Community License",
+        "code": "ACE Music: Apache-2.0",
+        "note": "Free for personal and work use, commercial use included, while the yearly revenue of you and your affiliates stays under USD 500,000. Offering it to other people (a website, an app, a hosted service) needs the \"ACE Music\" credit linked to acemusic.ai on the screen where music is made, and a service whose main purpose is making music needs a separate licence. Its outputs may not be used to train other AI models. Fine as it runs here, for the owner alone.",
+        "url": "https://huggingface.co/ACE-Music/ACE-Music-V1-Flash"
+      },
+      "quality": {
+        "metric": "SongBench average (WildSongBench)",
+        "score": 6.5823,
+        "estimated": false,
+        "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/RESULTS.md",
+        "as_of": "2026-12-15",
+        "note": "Scored by ACE Music's makers on the same 192 prompts and rule as the YuE2 paper (ACE-Step 1.5 scores 6.01 there). WildSongBench (192 prompts), run by ACE Music's makers on their Mac release (4-bit language model), not independently; same prompts and rule as the YuE2 paper's tables. Automatic scores from models, not listener votes."
+      },
+      "description": "ACE Music V1 Flash (Apache-2.0 code; community-licence weights, fine for work under USD 500,000 a year): a looped 2B language model plans the song and writes it, a diffusion model renders 48 kHz stereo. Songs up to 5 minutes, sung in 30 languages or instrumental; a 2-minute song in about 23 s on the RTX 5090.",
+      "python": "/home/YOU/ai/ace-music/.venv/bin/python",
+      "worker_script": "ace_music_worker.py",
+      "output_dir": "/mnt/d/ai/outputs/ace-music",
+      "port": 8370,
+      "ready_timeout_seconds": 600,
+      "stop_timeout_seconds": 60,
+      "default_preset": "cuda",
+      "presets": {
+        "cuda": {
+          "name": "ACE Music V1 Flash (vLLM and PyTorch, CUDA)",
+          "description": "Stays loaded on the RTX 5090: 16.7 GiB of the card (it does not grow while a song is made) and about 14 GiB of RAM. Starting takes about 3 minutes (loading, then a short warm-up song). A 2-minute song takes about 23 s, 5 minutes about 57 s.",
+          "gpus": [
+            0
+          ],
+          "allowed_gpus": [
+            0
+          ],
+          "options": {
+            "repo_dir": "/home/YOU/ai/ace-music",
+            "models_dir": "/mnt/d/ai/models/ace-music-v1-flash"
+          },
+          "settings": {},
+          "estimate": {
+            "ram_gib": 16,
+            "gpu_min_free_gib": {
+              "0": 17.5
+            }
+          }
+        }
+      },
+      "rankings": [
+        {
+          "metric": "SongEval average (WildSongBench)",
+          "score": 4.2908,
+          "estimated": false,
+          "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/RESULTS.md",
+          "as_of": "2026-12-15",
+          "note": "WildSongBench (192 prompts), run by ACE Music's makers on their Mac release (4-bit language model), not independently; same prompts and rule as the YuE2 paper's tables. Automatic scores from models, not listener votes."
+        },
+        {
+          "metric": "AudioBox production quality (WildSongBench)",
+          "score": 8.2045,
+          "estimated": false,
+          "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/RESULTS.md",
+          "as_of": "2026-12-15",
+          "note": "WildSongBench (192 prompts), run by ACE Music's makers on their Mac release (4-bit language model), not independently; same prompts and rule as the YuE2 paper's tables. Automatic scores from models, not listener votes."
+        },
+        {
+          "metric": "Lyric accuracy (100 minus phoneme error, WildSongBench)",
+          "score": 90.51,
+          "estimated": false,
+          "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/RESULTS.md",
+          "as_of": "2026-12-15",
+          "note": "100 minus the phoneme error rate of the sung lyrics (9.49%). WildSongBench (192 prompts), run by ACE Music's makers on their Mac release (4-bit language model), not independently; same prompts and rule as the YuE2 paper's tables. Automatic scores from models, not listener votes."
+        },
+        {
+          "metric": "SongBench musicality (WildSongBench)",
+          "score": 5.743,
+          "estimated": false,
+          "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/RESULTS.md",
+          "as_of": "2026-12-15",
+          "note": "WildSongBench (192 prompts), run by ACE Music's makers on their Mac release (4-bit language model), not independently; same prompts and rule as the YuE2 paper's tables. Automatic scores from models, not listener votes."
+        },
+        {
+          "metric": "MuLan match to the description (WildSongBench)",
+          "score": 0.4486,
+          "estimated": false,
+          "source": "https://github.com/ACE-Music/ACE-Music-V1-Flash/blob/main/docs/RESULTS.md",
+          "as_of": "2026-12-15",
+          "note": "How well the song matches its description (MuLan). WildSongBench (192 prompts), run by ACE Music's makers on their Mac release (4-bit language model), not independently; same prompts and rule as the YuE2 paper's tables. Automatic scores from models, not listener votes."
+        }
+      ]
+    },
+    "moss_soundeffect": {
+      "kind": "moss_soundeffect",
+      "name": "MOSS-SoundEffect",
+      "workload": "sound",
+      "license": {
+        "use": "work",
+        "weights": "Apache-2.0",
+        "code": "MOSS-TTS (moss_soundeffect_v2): Apache-2.0",
+        "note": "Apache-2.0 weights and code: commercial use allowed with the licence notice kept; no territory, revenue or use clause found. The training data is not described on the card.",
+        "url": "https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0"
+      },
+      "description": "MOSS-SoundEffect v2.0 (Apache-2.0, fine for work): sound effects and ambience such as waves, birdsong, rain, a waterfall or a busy street, from a description. Up to 30 seconds at 48 kHz mono, optionally as a seamless loop.",
+      "python": "/home/YOU/ai/envs/moss-soundeffect-v2/bin/python",
+      "worker_script": "moss_soundeffect_worker.py",
+      "output_dir": "/mnt/d/ai/outputs/moss-soundeffect",
+      "port": 8360,
+      "ready_timeout_seconds": 600,
+      "stop_timeout_seconds": 30,
+      "default_preset": "cuda",
+      "presets": {
+        "cuda": {
+          "name": "MOSS-SoundEffect v2.0 (PyTorch, bf16)",
+          "description": "Measured 2026-12-13 on the RTX 5090: ready in about 90 s (71 s of it compiling the model), 11.6 GiB held, 14.7 GiB at the peak, 5.1 GiB of RAM. Every sound takes about 6 s whatever its length, because the model always works on 30 seconds. Its peak plus the host's headroom does not fit the RTX 4080 beside the display, so it is 5090 only.",
+          "gpus": [
+            0
+          ],
+          "allowed_gpus": [
+            0
+          ],
+          "options": {
+            "model_dir": "/mnt/d/ai/models/moss-soundeffect-v2",
+            "steps": 100,
+            "sigma_shift": 5.0
+          },
+          "settings": {},
+          "estimate": {
+            "ram_gib": 8,
+            "gpu_min_free_gib": {
+              "0": 15.5
+            }
+          }
+        }
+      }
     },
     "fish_drama3": {
       "kind": "fish_drama3",

@@ -13,7 +13,7 @@ MAC = parse_catalog(json.loads((ROOT / "runtimes.mac.example.json").read_text())
 WINDOWS = parse_catalog(json.loads((ROOT / "runtimes.example.json").read_text()))
 
 
-@pytest.mark.parametrize("kind", ["yue2", "ace_step", "minimax_music"])
+@pytest.mark.parametrize("kind", ["yue2", "ace_step", "minimax_music", "ace_music"])
 def test_each_song_plugin_declares_capabilities_that_match_its_fields(kind):
     plugin = get_plugin(kind)
     assert plugin.music is not None and plugin.music.check(plugin) == []

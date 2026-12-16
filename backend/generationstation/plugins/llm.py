@@ -18,6 +18,7 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .basalt import BASALT_KV
 from .base import BasePreset, BaseRuntime, Estimate, LaunchSpec, RuntimePlugin, SettingSpec
 from .worker import WORKERS_DIR
 
@@ -317,6 +318,8 @@ class LLMPlugin(RuntimePlugin):
                 continue
             if key == "vision":
                 entry["vision"] = BASALT_VISION.get(value, "off")
+            elif key == "kv":
+                entry["kv"] = BASALT_KV.get(value, value)
             elif key in BASALT_KEYS:
                 entry[BASALT_KEYS[key]] = value
         return {"version": 2, "server": {"host": runtime.host, "port": runtime.port}, "models": [entry]}
