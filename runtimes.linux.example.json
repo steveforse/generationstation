@@ -1470,11 +1470,11 @@
         },
         {
           "metric": "GPQA Diamond",
-          "score": 90.9,
+          "score": 90.4,
           "estimated": true,
-          "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
-          "as_of": "2026-11-29",
-          "note": "Reported by DeepSeek for the original V4.1 Flash at max reasoning effort (pass@1); the 1017 card lists none. OpenRouter measured 90.1 for 1017 through real endpoints. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
+          "source": "https://huggingface.co/aliasocracy/DeepSeek-V4.1-Flash-1214-EXL3-v3-2.9bpw-Flare-GB10-TP2",
+          "as_of": "2026-12-15",
+          "note": "Community run on 1214, not official: a 2.9-bit EXL3 build, high effort, one seed, all 198 questions; 85.9 with a 16K-token cap, 90.4 after rerunning the 16 cut-off answers at 32K. The uploader says scores vary 1-2 points between seeds. For comparison Epoch AI measured 93.2 for 1017 and 89.8 for the original at max; DeepSeek reported 90.9 for the original."
         },
         {
           "metric": "Terminal-Bench 4",
