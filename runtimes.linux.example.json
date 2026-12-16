@@ -1437,11 +1437,11 @@
       },
       "quality": {
         "metric": "Intelligence Index v5 (Artificial Analysis)",
-        "score": 32,
+        "score": 41,
         "estimated": true,
-        "source": "https://artificialanalysis.ai/models/deepseek-v4-1-flash-1017",
-        "as_of": "2026-11-29",
-        "note": "ESTIMATE carried over from the 1017 model: Artificial Analysis scores the full-precision hosted 1017 at its max effort (29 at high, 19 without reasoning); 1214 is not yet scored, and DeepSeek reports large gains over 1017 on agent benchmarks. The quantised build loses some quality: on 1017, Basalt measured UD-IQ1_M at KLD 0.28 and 83.9% top-1 agreement against full precision."
+        "source": "https://artificialanalysis.ai/models/deepseek-v4-1-flash",
+        "as_of": "2026-12-15",
+        "note": "DeepSeek V4.1 Flash 1214 at Max effort, index v5.0.2 (#2 of 38 open-weights models; 1017 scored 32). The chat here defaults to high thinking. Scores the hosted full-precision model, not the mostly 2-bit build run here: against the 1017 reference, Basalt measured this pack at KLD 0.40 and 80.2% top-1, part of it the version change. AA's individual 1214 scores: Terminal-Bench 4.1 53.0, FrontierCode-AA 2.0 28.4, HLE-Diamond 33.1."
       },
       "rankings": [
         {
@@ -1450,7 +1450,7 @@
           "estimated": true,
           "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
           "as_of": "2026-11-29",
-          "note": "DeepSeek-V4.1-Flash-1017. An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "DeepSeek-V4.1-Flash-1017. An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         },
         {
           "metric": "DeepSWE v1.1",
@@ -1458,7 +1458,7 @@
           "estimated": true,
           "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
           "as_of": "2026-11-29",
-          "note": "Agentic coding, reported by DeepSeek on the 1017 card (Mini-SWE-V2 harness; effort not stated). The original V4.1 Flash scores 74.2 on its card and on deepswe.dev at max effort, and Mercor's independent run gives 71.7. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "Agentic coding, reported by DeepSeek on the 1017 card (Mini-SWE-V2 harness; effort not stated). The original V4.1 Flash scores 74.2 on its card and on deepswe.dev at max effort, and Mercor's independent run gives 71.7. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         },
         {
           "metric": "LiveBench coding (release 2026-11-06)",
@@ -1466,7 +1466,7 @@
           "estimated": true,
           "source": "https://livebench.ai/data/20261106/table.csv",
           "as_of": "2026-11-29",
-          "note": "Row deepseek-v4.1-flash-1017; the coding category of LiveBench 2.0, run by the LiveBench team (independent). Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "Row deepseek-v4.1-flash-1017; the coding category of LiveBench 2.0, run by the LiveBench team (independent). Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         },
         {
           "metric": "GPQA Diamond",
@@ -1474,15 +1474,15 @@
           "estimated": true,
           "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
           "as_of": "2026-11-29",
-          "note": "Reported by DeepSeek for the original V4.1 Flash at max reasoning effort (pass@1); the 1017 card lists none. OpenRouter measured 90.1 for 1017 through real endpoints. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "Reported by DeepSeek for the original V4.1 Flash at max reasoning effort (pass@1); the 1017 card lists none. OpenRouter measured 90.1 for 1017 through real endpoints. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         },
         {
           "metric": "Terminal-Bench 4",
-          "score": 31.82,
+          "score": 44.95,
           "estimated": true,
-          "source": "https://www.vals.ai/benchmarks/terminal-bench-4",
-          "as_of": "2026-11-29",
-          "note": "Terminal-Bench 4.0 on Vals (4.1 only re-grades the same runs with stricter checks, within about 3 points). Vals AI, mini-swe-agent, average of 3 runs, snapshot 2026-11-19, DeepSeek V4.1 Flash 1017 (the original scores 19.70). DeepSeek reports 42.3 for 1017 with Claude Code. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "source": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
+          "as_of": "2026-12-15",
+          "note": "DeepSeek V4.1 Flash 1214 on Vals' Terminal-Bench 4.1 board (mini-swe-agent, average of 3 runs, 2026-12-14); 1214 is not on the archived 4.0 board, where the other models' scores come from. 4.1 re-grades with stricter checks: 1017 scores 30.30 on 4.1 against 31.82 on 4.0. DeepSeek reports 61.1 with Claude Code and Artificial Analysis 53.0. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -1490,7 +1490,7 @@
           "estimated": true,
           "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
           "as_of": "2026-11-29",
-          "note": "Reported by DeepSeek for the original V4.1 Flash at max effort with its own harness (Minimal mode; 85.8-90.6 across its harnesses, 88.0 with Claude Code); the 1017 card lists none, and BenchLM shows 74.5 from Vals. Terminal-Bench 2.1 has no official board and sources differ widely, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "Reported by DeepSeek for the original V4.1 Flash at max effort with its own harness (Minimal mode; 85.8-90.6 across its harnesses, 88.0 with Claude Code); the 1017 card lists none, and BenchLM shows 74.5 from Vals. Terminal-Bench 2.1 has no official board and sources differ widely, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         }
       ]
     },
