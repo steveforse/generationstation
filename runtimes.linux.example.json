@@ -1354,6 +1354,7 @@
           ],
           "kv_options": [],
           "vision_options": [
+            "card",
             "off"
           ],
           "settings": {
@@ -1363,7 +1364,7 @@
             "resident_budget_gib": null,
             "ram_reserve_mib": 0,
             "conversation_cache_mib": 4096,
-            "vision": "off"
+            "vision": "card"
           },
           "estimate": {
             "ram_gib": 9,
@@ -1423,7 +1424,7 @@
           },
           "card_notes": {
             "0,1": "On both cards (Basalt 0.8.0, Basalt's published 1214 UD-IQ1_M pack, 88 GiB of RAM for the overflow): ready in 45 s; about 52-71 tok/s in chat and 75 for structured output with thinking on low, first token under 1 s once warm. Several chats at once share that speed. Fills the 4080.",
-            "0": "On the RTX 5090 alone (Basalt 0.8.0, the 1214 UD-IQ1_M pack, measured 2026-12-15): ready in 42 s; about 49-58 tok/s in chat and 63 for structured output with thinking on low, first token 1.1-1.4 s; 28.8 GiB of the card and about 90 GiB of RAM. Nearly as fast as on both cards, and it leaves the 4080 free for other models."
+            "0": "On the RTX 5090 alone (Basalt 0.8.0, the 1214 UD-IQ1_M pack, measured 2026-12-15): ready in 42 s; about 49-58 tok/s in chat and 63 for structured output with thinking on low, first token 1.1-1.4 s; 28.8 GiB of the card and about 90 GiB of RAM. Nearly as fast as on both cards, and it leaves the 4080 free for other models. Reads pictures (a test picture with shapes and text was described correctly in 11 s); pictures on did not change the card or RAM use."
           }
         }
       },
