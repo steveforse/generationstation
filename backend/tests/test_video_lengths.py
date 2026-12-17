@@ -9,7 +9,7 @@ from generationstation.plugins.worker import WORKERS_DIR
 from generationstation.runtimes import SettingsError, load_catalog, validate_inputs
 
 ROOT = Path(__file__).resolve().parents[2]
-LINUX = load_catalog(str(ROOT / "runtimes.linux.example.json"))
+WINDOWS = load_catalog(str(ROOT / "runtimes.example.json"))  # Wan and LTX left the Linux desktop on 2026-12-17
 MAC = load_catalog(str(ROOT / "runtimes.mac.example.json"))
 
 
@@ -19,16 +19,24 @@ def length(kind, catalog, mode="text"):
 
 
 def test_wan_takes_seconds_on_the_desktop_and_keeps_the_macs_short_choices():
-    desktop = length("wan_video", LINUX)
+    desktop = length("wan_video", WINDOWS)
     assert (desktop.kind, desktop.minimum, desktop.maximum, desktop.default) == ("int", 1, 5, 2)
     assert "2 s about 2.7 min" in desktop.help
     mac = length("wan_video", MAC)
     assert mac.kind == "choice" and mac.options == ("short", "very short")
 
 
-def test_ltx_goes_to_20_seconds_where_the_model_says_so_and_5_on_a_mac():
-    assert (length("ltx_video", LINUX).maximum, length("ltx_video", MAC).maximum) == (20, 5)
-    plugin, runtime = get_plugin("ltx_video"), LINUX.runtimes["ltx_video"]
+def with_max_seconds(runtime, seconds):
+    preset = runtime.presets[runtime.default_preset]
+    preset = preset.model_copy(update={"options": {**preset.options, "max_seconds": seconds}})
+    return runtime.model_copy(update={"presets": {**runtime.presets, runtime.default_preset: preset}})
+
+
+def test_ltx_goes_to_20_seconds_where_the_model_says_so_and_5_without():
+    plugin = get_plugin("ltx_video")
+    runtime = with_max_seconds(WINDOWS.runtimes["ltx_video"], 20)
+    assert (plugin.mode_inputs("text", runtime)["length"].maximum, length("ltx_video", MAC).maximum) == (20, 5)
+    assert length("ltx_video", WINDOWS).maximum == 5
     assert validate_inputs(plugin, {"prompt": "x", "length": 20}, None, runtime)["length"] == 20
     with pytest.raises(SettingsError):
         validate_inputs(plugin, {"prompt": "x", "length": 21}, None, runtime)
