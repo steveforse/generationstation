@@ -582,14 +582,6 @@
           "note": "DeepSeek-V4.1-Flash-1017. An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 77.0,
-          "estimated": true,
-          "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1017",
-          "as_of": "2026-11-29",
-          "note": "Agentic coding, reported by DeepSeek on the 1017 card (Mini-SWE-V2 harness; effort not stated). The original V4.1 Flash scores 74.2 on its card and on deepswe.dev at max effort, and Mercor's independent run gives 71.7. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
-        },
-        {
           "metric": "LiveBench coding (release 2026-11-06)",
           "score": 80.4,
           "estimated": true,
@@ -776,14 +768,6 @@
           "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 58.7,
-          "estimated": true,
-          "source": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next",
-          "as_of": "2026-11-26",
-          "note": "Agentic coding, reported by the vendor. Best of two harnesses (Claude Code, mini-SWE-agent) at xhigh reasoning. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
-        },
-        {
           "metric": "GPQA Diamond",
           "score": 91.7,
           "estimated": true,
@@ -951,14 +935,6 @@
           "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 48.2,
-          "estimated": true,
-          "source": "https://thinkingmachines.ai/model-card/inkling-2-mini",
-          "as_of": "2026-11-26",
-          "note": "Agentic coding, reported by the vendor. mini-swe-agent v2.4.6 only, so not like-for-like with the Qwen figures. Scores the hosted full-precision official model, not the packs run here (the RTX 5090 runs the Unbound fine-tune), so they may score differently."
-        },
-        {
           "metric": "Arena text Elo (arena.ai)",
           "score": 1343.7,
           "estimated": true,
@@ -1017,14 +993,6 @@
         "url": "https://huggingface.co/zai-org/GLM-5.3-Flash"
       },
       "rankings": [
-        {
-          "metric": "DeepSWE v1.1",
-          "score": 63.4,
-          "estimated": true,
-          "source": "https://huggingface.co/zai-org/GLM-5.3-Flash",
-          "as_of": "2026-11-29",
-          "note": "Agentic coding (datacurve/deep-swe), reported by Z.ai on its card. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
-        },
         {
           "metric": "Terminal-Bench 4",
           "score": 37.37,
@@ -1266,14 +1234,6 @@
         "note": "ESTIMATE for the build run here: Artificial Analysis scores the full-precision hosted model at its xhigh reasoning effort (index v5.0.2). Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
       },
       "rankings": [
-        {
-          "metric": "DeepSWE v1.1",
-          "score": 61.8,
-          "estimated": true,
-          "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
-          "as_of": "2026-12-05",
-          "note": "Agentic coding, reported by Qwen on its model card (mini-swe-agent harness per LLM Stats). Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
-        },
         {
           "metric": "LiveBench coding (release 2026-11-06)",
           "score": 77.8,
@@ -2658,14 +2618,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 59.9,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-26",
-          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
-        {
           "metric": "Arena text Elo (arena.ai)",
           "score": 1398,
           "estimated": false,
@@ -2718,14 +2670,6 @@
           "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
           "as_of": "2026-11-26",
           "note": "The LLM Stats composite index. A hosted model that is not run here."
-        },
-        {
-          "metric": "DeepSWE v1.1",
-          "score": 70.5,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-26",
-          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
         },
         {
           "metric": "Arena text Elo (arena.ai)",
@@ -2790,14 +2734,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 72.3,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-26",
-          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
-        {
           "metric": "Arena text Elo (arena.ai)",
           "score": 1514,
           "estimated": false,
@@ -2860,14 +2796,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 71.4,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-29",
-          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. Anthropic reports 68.8. A hosted model that is not run here."
-        },
-        {
           "metric": "GPQA Diamond",
           "score": 88.7,
           "estimated": false,
@@ -2906,14 +2834,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 59.6,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-29",
-          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
-        {
           "metric": "GPQA Diamond",
           "score": 89.8,
           "estimated": false,
@@ -2943,14 +2863,6 @@
       "name": "Claude Opus 4.7",
       "workload": "text",
       "scores": [
-        {
-          "metric": "DeepSWE v1.1",
-          "score": 49.3,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-29",
-          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
         {
           "metric": "GPQA Diamond",
           "score": 89.7,
