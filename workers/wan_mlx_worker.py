@@ -49,7 +49,9 @@ def generate(model, inputs, job):
     from PIL import Image
 
     width, height = SHAPES[inputs.get("shape") or "landscape"]
-    frames = FRAMES[inputs.get("length") or "short"]
+    length = inputs.get("length") or "short"
+    # an older named length, or whole seconds (the form since 2026-12-16) as the nearest 4n + 1 frames at 24 fps
+    frames = FRAMES[length] if length in FRAMES else min(4 * max(round(float(length) * 24 / 4), 1) + 1, 33)
     seed = inputs.get("seed")
     seed = seed if isinstance(seed, int) else random.randrange(1, 2**31)
     out = job.output(f"video-{seed}.mp4", "video/mp4")

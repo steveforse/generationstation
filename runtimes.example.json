@@ -2395,7 +2395,7 @@
             "model_dir": "D:\\ai\\models\\wan\\wan22-ti2v-5b-diffusers",
             "offload": true,
             "vae_tiling": true,
-            "lengths": "2 seconds,3 seconds,5 seconds",
+            "max_seconds": 5,
             "shapes": "720p"
           },
           "settings": {},

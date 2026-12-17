@@ -117,9 +117,12 @@ class SongTool:
                     notes.append(f"{WORDS.get(role, role)} (this model has no place for it)")
                 continue
             spec = form[field]
-            if role == "length" and spec.options:  # the nearest length the model offers
+            if role == "length":  # the nearest length the model offers, or whole seconds within its limits
                 try:
-                    value = min(spec.options, key=lambda option: abs(int(option) - int(value)))
+                    if spec.options:
+                        value = min(spec.options, key=lambda option: abs(int(option) - int(value)))
+                    else:
+                        value = min(max(round(float(value)), spec.minimum), spec.maximum)
                 except (TypeError, ValueError):
                     notes.append("the length (it was not a number of seconds)")
                     continue

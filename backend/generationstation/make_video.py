@@ -46,7 +46,8 @@ class VideoTool:
             _, shape = self._spec(item, info.create, "shape")
             parts = []
             if length is not None:
-                parts.append("length in seconds: " + ", ".join(f"{info.seconds[option]:g}" for option in length.options if option in info.seconds))
+                parts.append("length in seconds: " + (", ".join(f"{info.seconds[option]:g}" for option in length.options if option in info.seconds)
+                                                      if length.options else f"{length.minimum} to {length.maximum}"))
             if shape is not None and shape.options:
                 parts.append("shape: " + ", ".join(shape.options))
             parts += [text for role, text in (("quality", "quality"), ("speed", "speed"), ("resolution", "resolution"), ("negative", "things to avoid"),
@@ -118,9 +119,12 @@ class VideoTool:
                     notes.append(f"{WORDS.get(role, role)} (this model has no place for it)")
                 continue
             spec = form[field]
-            if role == "length" and spec.options:  # the nearest length the model offers
+            if role == "length":  # the nearest length the model offers, or whole seconds within its limits
                 try:
-                    value = min((option for option in spec.options if option in info.seconds), key=lambda option: abs(info.seconds[option] - float(value)))
+                    if spec.options:
+                        value = min((option for option in spec.options if option in info.seconds), key=lambda option: abs(info.seconds[option] - float(value)))
+                    else:
+                        value = min(max(round(float(value)), spec.minimum), spec.maximum)
                 except (TypeError, ValueError):
                     notes.append("the length (it was not a number of seconds)")
                     continue

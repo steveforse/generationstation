@@ -38,8 +38,9 @@ class MiniMaxMusicPlugin(WorkerPlugin):
             label="Lyrics", kind="textarea", max_length=4000,
             placeholder="[Verse]\nMorning light across the quiet street\n\n[Chorus]\nSing it out loud, we're moving on",
             help="Put each part under a tag: [Verse], [Chorus], [Bridge], [Outro]. Leave this empty for an instrumental."),
-        "length": InputSpec(label="Length", kind="choice", options=("30", "60", "120", "180"), default="60",
-                            help="The most seconds of music to make; the song may end sooner."),
+        "length": InputSpec(label="Length (seconds)", kind="int", minimum=10, maximum=300, default=60,
+                            help="The most seconds of music to make, 10 to 300 (MiniMax Music 3 makes songs of up to five "
+                                 "minutes); the song may end sooner."),
         "steps": InputSpec(label="Steps", kind="int", minimum=1, maximum=30, placeholder="30", advanced=True,
                            help="How many refinement steps the sound takes (30 if empty). Fewer is faster and rougher."),
         "seed": InputSpec(label="Seed", kind="seed", minimum=0, maximum=2**31 - 1, advanced=True,

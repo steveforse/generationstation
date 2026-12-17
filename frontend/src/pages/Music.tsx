@@ -19,7 +19,7 @@ const insert = (tag: string) => (current: string, start: number | null, end: num
 
 const memberOf = (runtime: Runtime): Member | undefined => {
   const music = runtime.generation?.music
-  return music ? { kit: musicKit(music), modes: (runtime.generation?.modes ?? []).map((item) => item.key).concat(runtime.generation?.modes?.length ? [] : Object.keys(music.roles)) } : undefined
+  return music ? { kit: musicKit(runtime, music), modes: (runtime.generation?.modes ?? []).map((item) => item.key).concat(runtime.generation?.modes?.length ? [] : Object.keys(music.roles)) } : undefined
 }
 
 /** One page for every song model, like Speech for speech models: what is typed (style, lyrics, length, tempo, a song to start from) is kept

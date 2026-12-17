@@ -27,7 +27,7 @@
             "off"
           ],
           "settings": {
-            "max_context": 262144,
+            "max_context": 1048576,
             "kv": "int8",
             "vram_reserve_mib": 700,
             "ram_reserve_mib": 2048,
@@ -64,7 +64,7 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone (Basalt 0.8.0, AtomicChat's uncensored v6 + Repair pack, measured 2026-12-15): ready in 28 s; about 470-515 tok/s in chat and 630 for structured output with thinking on low; 21.6 GiB of the card."
+            "0": "On the RTX 5090 alone (Basalt 0.8.0, AtomicChat's uncensored v6 + Repair pack, measured 2026-12-15): ready in 28 s; about 470-515 tok/s in chat and 630 for structured output with thinking on low; 21.6 GiB of the card. At 1M context (2026-12-16): a 979,826-token prompt read in 57 s (17,000 tok/s) and all 5 hidden codes found; the cache fills the card (31.4 GiB), 98% of experts stay on it; short chats unchanged (440-480 tok/s for a story)."
           },
           "description": "AtomicChat's uncensored Qwen4 (v6 with its Repair fix merged, 35 GB NVFP4 pack with the MTP drafter and vision): it does not refuse requests and its output is not filtered. AtomicChat measured 266 of 300 questions right against 272 for their earlier 1.8 build, with 20% less time per answer."
         },
@@ -85,7 +85,7 @@
             "off"
           ],
           "settings": {
-            "max_context": 262144,
+            "max_context": 1048576,
             "kv": "int8",
             "vram_reserve_mib": 700,
             "ram_reserve_mib": 2048,
@@ -122,7 +122,7 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone (Basalt 0.7.3, DFlash 2 drafter, 4 requests at once, measured 2026-12-12): ready in 22 s; about 460 tok/s in chat, 930 for structured output, 400 for prose; 16K-token prompts read at about 23,000 tok/s; fills the card (30.5 GiB) and holds about 38 GiB of RAM (31.6 GB of experts). The RTX 4080 as a peer card and the n-gram table in RAM measured no faster, so it leaves the 4080 free. On Basalt 0.8.0 (2026-12-15, the app's own chat test): ready in 28 s, 415-420 tok/s in chat, 600 for structured output."
+            "0": "On the RTX 5090 alone (Basalt 0.7.3, DFlash 2 drafter, 4 requests at once, measured 2026-12-12): ready in 22 s; about 460 tok/s in chat, 930 for structured output, 400 for prose; 16K-token prompts read at about 23,000 tok/s; fills the card (30.5 GiB) and holds about 38 GiB of RAM (31.6 GB of experts). The RTX 4080 as a peer card and the n-gram table in RAM measured no faster, so it leaves the 4080 free. On Basalt 0.8.0 (2026-12-15, the app's own chat test): ready in 28 s, 415-420 tok/s in chat, 600 for structured output. At 1M context (2026-12-16): the 979,826-token prompt read in 55 s (17,900 tok/s), all 5 codes found, answers at about 200 tok/s with 87% of experts on the card; 59 GiB of RAM left free."
           },
           "description": "The 8-bit pack (62 GB): closer to the original model than NVFP4 (Basalt's quality suite: KLD 0.039 and 95.4% top-1 against 0.071 and 93.7%), about 20% slower, and it needs about 40 GiB of RAM for the experts that do not fit on the card."
         }
@@ -810,7 +810,7 @@
             "model_dir": "/mnt/d/ai/models/wan/wan22-ti2v-5b-diffusers",
             "offload": true,
             "vae_tiling": true,
-            "lengths": "2 seconds,3 seconds,5 seconds",
+            "max_seconds": 5,
             "shapes": "720p"
           },
           "settings": {},
@@ -873,7 +873,8 @@
           "options": {
             "family": "ltx",
             "model_dir": "/mnt/d/ai/models/video/ltx-2.5-diffusers",
-            "transformer_nvfp4": "/mnt/d/ai/models/video/ltx-2.5-nvfp4/diffusion_models/ltx-2.5-22b-distilled-transformer-nvfp4.safetensors"
+            "transformer_nvfp4": "/mnt/d/ai/models/video/ltx-2.5-nvfp4/diffusion_models/ltx-2.5-22b-distilled-transformer-nvfp4.safetensors",
+            "max_seconds": 20
           },
           "settings": {},
           "estimate": {

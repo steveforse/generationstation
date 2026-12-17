@@ -51,8 +51,8 @@ class AceMusicPlugin(WorkerPlugin):
             placeholder="[Verse]\nMorning light across the quiet street\n\n[Chorus]\nSing it out loud, we're moving on",
             help="Put each part under a tag: [Verse], [Chorus], [Bridge], [Outro]. Leave this empty for an instrumental. "
                  "Description and lyrics together can be at most 4,000 characters."),
-        "length": InputSpec(label="Length", kind="choice", options=("120", "30", "60", "180", "240", "300"), default="120",
-                            help="Seconds of music, at most."),
+        "length": InputSpec(label="Length (seconds)", kind="int", minimum=10, maximum=600, default=120,
+                            help="The most seconds of music to make, 10 to 600 (ACE Music's limit, 10 minutes)."),
         "language": InputSpec(label="Language", kind="choice", options=LANGUAGES, default="auto", advanced=True,
                               help="The language the lyrics are sung in. Auto tells it from the lyrics."),
         "tempo": InputSpec(label="Tempo (BPM)", kind="int", minimum=30, maximum=300, placeholder="auto", advanced=True,

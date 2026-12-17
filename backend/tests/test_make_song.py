@@ -18,7 +18,7 @@ def running(*model_ids):
 def test_the_description_lists_each_running_model_and_what_it_takes():
     schema = SongTool().schema(running("yue2", "ace_step", "minimax_music"))
     text = schema["function"]["description"]
-    assert "no length setting" in text and "length in seconds: 60, 30, 120" in text and "tempo" in text and "redo a section" in text
+    assert "no length setting" in text and "length in seconds: 10 to 600" in text and "tempo" in text and "redo a section" in text
     properties = schema["function"]["parameters"]["properties"]
     assert schema["function"]["parameters"]["required"] == ["style"] and "source_song" in properties
     assert properties["model"]["enum"] == ["yue2", "ace_step", "minimax_music"]
@@ -30,10 +30,11 @@ def test_the_description_lists_each_running_model_and_what_it_takes():
 def test_a_style_fills_the_models_own_fields_and_says_what_it_left_out():
     tool = SongTool()
     model_id, _, plugin, mode, inputs, refs, notes = tool.plan(
-        {"style": "folk", "lyrics": "[Verse]\nla", "length": 100, "tempo": 90, "seed": 5}, running("ace_step"))
+        {"style": "folk", "lyrics": "[Verse]\nla", "length": 700, "tempo": 90, "seed": 5}, running("ace_step"))
     assert (model_id, mode, refs) == ("ace_step", "song", {})
-    assert inputs == {"mode": "song", "style": "folk", "lyrics": "[Verse]\nla", "length": "120", "tempo": 90, "seed": 5}  # the nearest length offered
-    assert validate_inputs(plugin, inputs, None, MAC.runtimes["ace_step"])["length"] == "120"
+    assert inputs == {"mode": "song", "style": "folk", "lyrics": "[Verse]\nla", "length": 600, "tempo": 90, "seed": 5}  # held to the model's limit
+    assert validate_inputs(plugin, inputs, None, MAC.runtimes["ace_step"])["length"] == 600
+    assert tool.plan({"style": "folk", "length": 95.6}, running("ace_step"))[4]["length"] == 96  # whole seconds
     _, _, _, mode, inputs, _, notes = tool.plan({"style": "folk", "length": 60, "tempo": 90, "key": "A minor"}, running("yue2"))
     assert mode == "" and "mode" not in inputs and inputs == {"style": "folk"}
     assert any("length" in note for note in notes) and any("tempo" in note for note in notes) and any("key" in note for note in notes)

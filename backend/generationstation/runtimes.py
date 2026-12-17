@@ -298,6 +298,8 @@ def validate_inputs(plugin: RuntimePlugin, inputs: dict, uploads=None, runtime=N
                 errors.append(f"{spec.label} must be one of {', '.join(spec.options)}.")
                 continue
         else:  # int, seed
+            if spec.kind == "int" and isinstance(value, str) and re.fullmatch(r"\d+( seconds?)?", value.strip()):
+                value = int(value.split()[0])  # a value saved while the field was a choice ("30", "4 seconds")
             if type(value) is not int:
                 errors.append(f"{spec.label} must be a whole number.")
                 continue

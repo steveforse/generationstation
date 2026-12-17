@@ -66,12 +66,19 @@ HEIGHT = InputSpec(
          "multiple of 32.")
 MAX_PIXELS = 1280 * 720
 LENGTH = InputSpec(
-    label="Length", kind="choice", options=("5", "10", "15"), default="5",
-    option_labels={"5": "5 seconds", "10": "10 seconds", "15": "14.4 seconds (longest)"},
-    help="Longer clips take more than proportionally longer and need more of the card, so they are limited to "
-         "smaller sizes: 10 seconds up to 540p, 15 seconds up to 480p. A 10 s clip takes about 2.5 times as long "
-         "as a 5 s one.")
-FRAMES = {"5": 124, "10": 243, "15": 345}
+    label="Length (seconds)", kind="int", minimum=5, maximum=15, default=5,
+    help="5 to 15 seconds, H3's own limits (15 makes its longest clip, 14.4 seconds). Longer clips take more than "
+         "proportionally longer and need more of the card, so they are limited to smaller sizes: 10 seconds up to "
+         "540p, 15 seconds up to 480p. A 10 s clip takes about 2.5 times as long as a 5 s one.")
+
+
+def clip_frames(seconds) -> int:
+    """The frame count H3 makes for a length in seconds: the nearest 17n + 5 at 24 fps, from 124 (5.2 s) to 345 (14.4 s,
+    H3 takes at most 360). The worker has the same rule."""
+    n = round((float(seconds) * 24 - 5) / 17)
+    return 17 * min(max(n, 7), 20) + 5
+
+
 # Largest frames x pixels allowed for longer clips (15 s at 480p; 10 s at 540p is smaller), with the decoder and
 # transformer taking turns on the RTX 5090.
 MAX_FRAME_PIXELS = 345 * 864 * 480
@@ -306,10 +313,10 @@ class MiniMaxH3Plugin(WorkerPlugin):
     def check_inputs(self, mode, values, files):
         if mode == "frames" and not (files.get("first") or files.get("last")):
             return ["Add a first frame, a last frame, or both."]
-        frames = FRAMES.get(values.get("length") or "5", 124)
+        frames = clip_frames(values.get("length") or 5)
         if frames > 124 and frames * _render_pixels(values) > MAX_FRAME_PIXELS:
-            return [(f"{values['length']}-second clips are limited to smaller sizes: choose a lower resolution "
-                     "(10 seconds up to 540p, 15 seconds up to 480p) or 5 seconds.")]
+            return [(f"A {values['length']}-second clip at this size needs more of the card than it has: choose a lower "
+                     "resolution or a shorter clip (10 seconds fits up to 540p, 15 seconds up to 480p).")]
         if values.get("resolution") == "custom":
             width, height = values.get("width"), values.get("height")
             if not width or not height:
@@ -331,7 +338,7 @@ class MiniMaxH3Plugin(WorkerPlugin):
                   "the sounds and music fields for what is heard. It can start from a first picture, end on a last one, or both, "
                   "and can use pictures, clips and audio as references."),
         sound="prompted", create="text", picture="frames", references="reference",
-        seconds={"5": 5, "10": 10, "15": 15},
+        seconds={},
         roles={"text": {"prompt": "prompt", "sounds": "sounds", "music": "music", "shape": "shape", "resolution": "resolution",
                         "length": "length", "quality": "quality", "seed": "seed"},
                "frames": {"prompt": "prompt", "sounds": "sounds", "music": "music", "shape": "shape", "resolution": "resolution",
