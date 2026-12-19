@@ -518,3 +518,13 @@ Mistral 5 Nano Preview (`mistralai/NemoChonk-Nano-95B-A7B-Preview`, 95B, about 7
 - **Benchmarks**, the release as hosted: Intelligence Index v5.0.2 35.7 (DeepSeek V4.1 Flash 1214 40.6, Qwen4 35B 24.7); on Artificial Analysis's newer v5.1, 33 (DeepSeek 38, Qwen4 24). LiveBench coding, release 2026-12-16: 61.5 (DeepSeek 67.3, Qwen4 53.1). Terminal-Bench 4.1 (Artificial Analysis): 32.8 (DeepSeek 53.0, Qwen4 21.2). No GPQA Diamond figure published yet. So it sits between Qwen4 and DeepSeek, much nearer DeepSeek on reasoning and coding than on agent work.
 
 The model that scores level with DeepSeek is the larger **Mistral 5 Flash** (422B, 24B active; Intelligence Index 40.4 against DeepSeek's 40.6). It was not run: Basalt does not support it (feature request jesdga95/basalt#3204, opened 2026-12-18); the quants that fit 170 GiB of cards and RAM are 1-2 bit GGUFs for llama.cpp (105-144 GB), an EXL3 at 1.9 bpw (119 GB) or a Strata pack for an unreleased engine branch (150 GiB, KLD 0.14 overall), none of which the app runs; and with 24B active against DeepSeek's 16B it would decode slower than DeepSeek's UD-Q2_K_XL, already too slow (21-26 tok/s). Revisit if Basalt adds it.
+
+## Muse Glimmer 1.5 on a local Basalt port (2026-12-18)
+
+Meta's Muse Glimmer 1.5 (30B dense, Apache-2.0) launched without Basalt support (jesdga95/basalt#3232: "Working on it"). It runs here on a local port until Basalt adds it: branch `glimmer` in `~/ai/basalt-glimmer` (Basalt 0.9.0 plus four local commits, never pushed), from Meta's own NVFP4 release converted to a 16.4 GiB pack. Switch to Basalt's own support when it ships.
+
+- **Accuracy:** against a PyTorch reference of the release's exact NVFP4 weights in FP32, over 5 chats and 1,079 reply tokens to position 3,223 (past the 2,048-token sliding window): KLD 0.00017 and 99.5% top-1 agreement with the fp16 cache; 0.00044 and 99.7% with int8.
+- **Speed** (5090 alone): 83 tok/s decode, first token 0.1-0.2 s. Prompts read at about 1,950 tok/s, because the port reads them through its decode path, so a 250K-token prompt takes about 2 minutes.
+- **Limits of the port:** one card, one chat at a time, no pictures, no drafter (Meta's DFlash 2 drafter is downloaded but not used). Every layer keeps its whole context, so 262K is the most that fits (int8 cache; fp16 about 196K); keeping only the last 2,048 positions in the 39 sliding-window layers would fit 1M.
+- **Benchmarks**, the release as Meta reports it: Intelligence Index v5.0.2 34 (Mistral 5 Nano 35.7, Qwen4 35B 24.7), Terminal-Bench 4.1 34.9 (Meta's own run). It thinks long at xhigh: about 66K output tokens a task.
+
