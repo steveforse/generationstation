@@ -503,3 +503,18 @@ Installed beside 0.2.23 in `~/ai/strata-0228` (engines 0.1.73 for both models; 0
 
 - To free space on `/mnt/d` (owner's choice, after a usage check: none had been used since the 2026-12-06 setup test except Wan and LTX, last used 2026-12-07): GLM-5.3 Flash (80 GB), Inkling 2 Mini (Basalt Unbound pack, Strata packs and the DFlash2 drafter, about 45 GB), the decision models Torchcast 4B and 31B, pplx-decider and H2O-Lightning (130 GB; the Decision page goes with them), ACE-Step 1.5 (10 GB; ACE Music V1 Flash replaces it), MiniMax Music 3 (54 GB), LTX-2.5 (50 GB) and Wan 2.2 (32 GB). Their notes above stay as history; the Mac and Windows catalogs still list the ones they had.
 
+## DeepSeek UD-Q2_K_XL tried and dropped (2026-12-17)
+
+- Unsloth's 1214 UD-Q2_K_XL (KLD 0.150 against 0.278 for UD-IQ1_M on Basalt's 1017 figures) converted with Basalt 0.8.0 to a 344 GB pack (experts 178 GiB, Engram 126 GiB, Q8_0 DSpark drafter, BF16 projector; 12 minutes). The same three chats (conversation, code, prose; thinking low): on both cards 21-26 tok/s and 5-6 s to the first token against 46-57 tok/s and about 1 s for UD-IQ1_M; on the RTX 5090 alone 17-22 tok/s, with no gain over three rounds as the cache warmed (1.3-5.3% of experts read from the SSD every round). It also left about 5 GiB of RAM free. Too slow for the owner's use: the pack was deleted and UD-IQ1_M stays.
+
+## Mistral 5 Nano added; Mistral 5 Flash not run (2026-12-18)
+
+Mistral 5 Nano Preview (`mistralai/NemoChonk-Nano-95B-A7B-Preview`, 95B, about 7B active a token) runs on Basalt 0.9.0 from Basalt's official 59 GB pack, on the 5090 alone.
+
+- **Speed** (the same three chats as the DeepSeek tests, low thinking, 262K context, fp8 cache): 249-291 tok/s, first token 0.1-0.2 s, about five times DeepSeek's. Basalt's own figures for a 5090 are 268-283.
+- **1M context:** a 1,012,597-token prompt with five hidden codes found all five, but the read took 270 s (3,746 tok/s; Qwen4 reads about 17,000 tok/s at 1M) and the answer came at 135 tok/s. The catalog keeps 262K as the default.
+- **Pictures:** shapes, colours, printed text and a bar chart read correctly.
+- **Second card:** refused. Basalt runs Mistral 5 Nano's peer on sm_120 (Blackwell) cards only, and the 4080 is sm_89.
+- **Benchmarks**, the release as hosted: Intelligence Index v5.0.2 35.7 (DeepSeek V4.1 Flash 1214 40.6, Qwen4 35B 24.7); on Artificial Analysis's newer v5.1, 33 (DeepSeek 38, Qwen4 24). LiveBench coding, release 2026-12-16: 61.5 (DeepSeek 67.3, Qwen4 53.1). Terminal-Bench 4.1 (Artificial Analysis): 32.8 (DeepSeek 53.0, Qwen4 21.2). No GPQA Diamond figure published yet. So it sits between Qwen4 and DeepSeek, much nearer DeepSeek on reasoning and coding than on agent work.
+
+The model that scores level with DeepSeek is the larger **Mistral 5 Flash** (422B, 24B active; Intelligence Index 40.4 against DeepSeek's 40.6). It was not run: Basalt does not support it (feature request jesdga95/basalt#3204, opened 2026-12-18); the quants that fit 170 GiB of cards and RAM are 1-2 bit GGUFs for llama.cpp (105-144 GB), an EXL3 at 1.9 bpw (119 GB) or a Strata pack for an unreleased engine branch (150 GiB, KLD 0.14 overall), none of which the app runs; and with 24B active against DeepSeek's 16B it would decode slower than DeepSeek's UD-Q2_K_XL, already too slow (21-26 tok/s). Revisit if Basalt adds it.

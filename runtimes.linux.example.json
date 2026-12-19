@@ -152,6 +152,14 @@
           "note": "LiveBench's own measurement. The release predates Qwen4-35B-A3B's public release (2026-12-04), so it was likely run on pre-release access. Scores the hosted full-precision model, not the NVFP4 build run here; Basalt measures that build at KLD 0.023 and 95.2% top-1 agreement against BF16, so the loss should be small."
         },
         {
+          "metric": "LiveBench coding (release 2026-12-16)",
+          "score": 53.1,
+          "estimated": true,
+          "source": "https://livebench.ai/data/20261216/table.csv",
+          "as_of": "2026-12-18",
+          "note": "LiveBench's own run on the hosted full-precision model, not the pack run here."
+        },
+        {
           "metric": "GPQA Diamond",
           "score": 86.9,
           "estimated": true,
@@ -833,6 +841,14 @@
           "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
           "as_of": "2026-11-29",
           "note": "DeepSeek-V4.1-Flash-1017. An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
+        },
+        {
+          "metric": "LiveBench coding (release 2026-12-16)",
+          "score": 67.3,
+          "estimated": true,
+          "source": "https://livebench.ai/data/20261216/table.csv",
+          "as_of": "2026-12-18",
+          "note": "LiveBench's own run on the hosted full-precision model, not the pack run here."
         },
         {
           "metric": "LiveBench coding (release 2026-11-06)",
@@ -1925,6 +1941,108 @@
           }
         }
       }
+    },
+    "mistral5_nano": {
+      "kind": "llm",
+      "name": "Mistral 5 Nano",
+      "description": "Mistral 5 Nano Preview (95B, about 7B active a token; NemoChonk-Nano-95B-A7B-Preview, jointly pretrained with NVIDIA): text and pictures, tools, thinking at low, high or max. Basalt's official pack of Mistral's own MXFP4 release. Not the larger Mistral 5 Flash (422B), which is the one that scores beside DeepSeek V4.1 and which Basalt does not run.",
+      "workload": "text",
+      "port": 8166,
+      "ready_timeout_seconds": 900,
+      "stop_timeout_seconds": 30,
+      "default_preset": "main",
+      "presets": {
+        "main": {
+          "name": "Mistral 5 Nano Preview (MXFP4)",
+          "gpus": [
+            0
+          ],
+          "allowed_gpus": [
+            0
+          ],
+          "kv_options": [
+            "fp8",
+            "int8"
+          ],
+          "vision_options": [
+            "card",
+            "off"
+          ],
+          "settings": {
+            "max_context": 262144,
+            "kv": "fp8",
+            "vram_reserve_mib": 700,
+            "ram_reserve_mib": 2048,
+            "vision": "card"
+          },
+          "estimate": {
+            "ram_gib": 40,
+            "gpu_min_free_gib": {
+              "0": 26
+            }
+          },
+          "cards": {
+            "0": {
+              "engine": "basalt",
+              "executable": "/home/YOU/ai/basalt-090/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-090",
+              "alias": "Mistral-5-Nano-Preview MXFP4",
+              "model_path": "/mnt/d/ai/models/mistral-5-nano/Mistral-5-Nano-Preview-MXFP4.basalt",
+              "estimate": {
+                "ram_gib": 40,
+                "gpu_min_free_gib": {
+                  "0": 26
+                }
+              },
+              "thinking_levels": [
+                "low",
+                "high",
+                "max"
+              ],
+              "thinking_default": "high",
+              "fixed": {
+                "max-running": 4
+              }
+            }
+          },
+          "card_notes": {
+            "0": "Measured 2026-12-18 on Basalt 0.9.0, 5090 alone, fp8 cache, 262K context: three chats (conversation, code, prose) at low thinking decode at 249-291 tok/s (the MTP drafter on), first token 0.1-0.2 s, expert-cache hits 90-97%, 49.6 GB of experts in RAM. Pictures: shapes, colours, printed text and a bar chart all read correctly. At 1,048,576 context a 1,012,597-token prompt with five hidden codes found all five, but the read took 270 s (3,746 tok/s, a fifth of Qwen4's speed) and the answer came at 135 tok/s. The 4080 cannot help: Basalt runs Mistral 5 Nano's second card on Blackwell (sm_120) cards only."
+          }
+        }
+      },
+      "license": {
+        "use": "work",
+        "weights": "Mistral 5 Ecosystem Open-Weight License (modified MIT)",
+        "code": "Basalt: MIT",
+        "note": "A modified MIT: keep its notice; a commercial licence from Mistral is needed for Model-as-a-Service businesses and for organisations above US$1 billion revenue. The pack is Basalt's author's conversion of Mistral's checkpoint (jesdga/Mistral-5-Nano-Basalt, revision dfade87).",
+        "url": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview"
+      },
+      "quality": {
+        "metric": "Intelligence Index v5 (Artificial Analysis)",
+        "score": 36,
+        "estimated": true,
+        "source": "https://huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview",
+        "as_of": "2026-12-18",
+        "note": "ESTIMATE: 35.7 on index v5.0.2 at max effort, from Mistral's model card citing Artificial Analysis (the same version as the other models' scores here). Artificial Analysis's page now shows 33 on index v5.1, where DeepSeek V4.1 Flash 1214 shows 38 and Qwen4 35B 24. Scores the release, not this pack; Basalt measures this pack at KLD 0.006 and 97.3% top-1 agreement against it."
+      },
+      "rankings": [
+        {
+          "metric": "LiveBench coding (release 2026-12-16)",
+          "score": 61.5,
+          "estimated": true,
+          "source": "https://livebench.ai/data/20261216/table.csv",
+          "as_of": "2026-12-18",
+          "note": "LiveBench's own run on the hosted model. A newer release than the other models' LiveBench rows (2026-11-06); in this same release DeepSeek V4.1 Flash 1214 scores 67.3 and Qwen4 35B 53.1."
+        },
+        {
+          "metric": "Terminal-Bench 4",
+          "score": 32.8,
+          "estimated": true,
+          "source": "https://artificialanalysis.ai/models/mistral-5-0-nano",
+          "as_of": "2026-12-18",
+          "note": "Terminal-Bench 4.1 from Artificial Analysis (its own agent harness), max effort, as for the other models here. In Mistral's own Vibe harness it scores 25.8."
+        }
+      ]
     }
   },
   "references": [
