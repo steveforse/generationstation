@@ -7,7 +7,8 @@ model's own field names.
 """
 from pydantic import BaseModel, ConfigDict
 
-ROLES = ("prompt", "shape", "size", "width", "height", "quality", "negative", "steps", "seed", "pictures", "start", "strength", "notes")
+ROLES = ("prompt", "shape", "size", "width", "height", "quality", "negative", "steps", "seed", "pictures", "start", "strength", "notes",
+         "pixel", "colors")
 
 
 class ImageInfo(BaseModel):

@@ -14,6 +14,9 @@ PARAMETERS = {
 }
 
 
+ROLE_WORDS = {"negative": "things to avoid", "pixel": "pixel art", "colors": "pixel-art colours"}
+
+
 class ImageTool:
     def __init__(self, fields_of=None):
         # fields_of(plugin, runtime, mode) -> {field key: InputSpec}; the chat gives the runtime's own (narrowed) form.
@@ -45,7 +48,8 @@ class ImageTool:
                      f"size: {', '.join(self._options(item, 'size'))}" if self._options(item, "size") else None,
                      "quality choice" if self._has(item, "quality") else None, "negative prompt" if self._has(item, "negative") else None,
                      "custom size" if self._has(item, "width") else None, "start from a picture (`start_picture`)" if self._has(item, "start") else None,
-                     "can edit the pictures given in `pictures`" if info.edit is not None else None]
+                     "can edit the pictures given in `pictures`" if info.edit is not None else None,
+                     "pixel art (`pixel_art`)" if self._has(item, "pixel") else None]
             lines.append(f"- {runtime.name} (id {model_id}): {info.guidance}" + (" Takes: " + "; ".join(p for p in parts if p) + "." if any(parts) else ""))
         properties = {
             "prompt": {"type": "string", "maxLength": 3000, "description": "What the picture shows: subject, setting, light, style."},
@@ -61,6 +65,10 @@ class ImageTool:
         if any(self._has(item, "start") for item in running):
             properties["start_picture"] = {"type": "string", "description": "Reference (8 characters, such as 1a2b3c4d) of an earlier picture to begin from, for models that can; the new picture is a variation of it, so describe the whole picture."}
             properties["strength"] = {"type": "integer", "description": "With start_picture: percent (5 to 95), how closely the result follows it. Default 20. About 10 to 20 changes the style (a drawing, a painting) while keeping the layout; 40 and up gives a close variation that keeps the look."}
+        if any(self._has(item, "pixel") for item in running):
+            properties["pixel_art"] = {"type": "string", "enum": ["off", "32", "64", "128"],
+                                       "description": "Clean pixel art with this many pixels across a square picture (32 chunky, 128 fine), for models that draw it. Describe the subject plainly, e.g. 'sprite, a small fox, white background'."}
+            properties["colors"] = {"type": "integer", "description": "With pixel_art: how many colours to keep (2 to 256, default 24; 48 to 64 for a busy picture or a sheet of icons)."}
         if any(item[2].image.edit is not None for item in running):
             properties["pictures"] = {"type": "array", "items": {"type": "string"}, "maxItems": 4,
                                       "description": "References (8 characters, such as 1a2b3c4d) of earlier pictures to start from; the prompt then says what to make with them."}
@@ -100,7 +108,8 @@ class ImageTool:
         shape = arguments.get("shape") or ("custom" if width and height and "width" in roles else None)
         values = {"prompt": prompt.strip(), "shape": shape, "size": arguments.get("size"), "quality": arguments.get("quality"),
                   "negative": arguments.get("negative_prompt"), "seed": arguments.get("seed"), "width": width, "height": height,
-                  "steps": arguments.get("steps"), "strength": arguments.get("strength") if start else None}
+                  "steps": arguments.get("steps"), "strength": arguments.get("strength") if start else None,
+                  "pixel": arguments.get("pixel_art"), "colors": arguments.get("colors") if arguments.get("pixel_art") not in (None, "", "off") else None}
         inputs = {"mode": mode} if plugin.modes else {}
         notes = []
         for role, value in values.items():
@@ -109,7 +118,7 @@ class ImageTool:
             if role in roles and roles[role] in form:
                 inputs[roles[role]] = value
             elif role != "prompt":
-                notes.append(f"the {'things to avoid' if role == 'negative' else role} (this model has no place for it)")
+                notes.append(f"the {ROLE_WORDS.get(role, role)} (this model has no place for it)")
         references = {roles["pictures"]: pictures} if pictures else {}
         if start:
             if not isinstance(start, str):

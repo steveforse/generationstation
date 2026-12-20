@@ -9,6 +9,7 @@ export type Route =
   | { page: 'speech'; hostId: string }
   | { page: 'images'; hostId: string }
   | { page: 'music'; hostId: string }
+  | { page: 'sounds'; hostId: string }
   | { page: 'video'; hostId: string }
   | { page: 'transcribe'; hostId: string }
   | { page: 'chat'; hostId: string; conversationId?: string }
@@ -23,6 +24,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === 'hosts' && parts[1] && parts[2] === 'decide') return { page: 'decide', hostId: parts[1] }
   if (parts[0] === 'hosts' && parts[1] && parts[2] === 'images') return { page: 'images', hostId: parts[1] }
   if (parts[0] === 'hosts' && parts[1] && parts[2] === 'music') return { page: 'music', hostId: parts[1] }
+  if (parts[0] === 'hosts' && parts[1] && parts[2] === 'sounds') return { page: 'sounds', hostId: parts[1] }
   if (parts[0] === 'hosts' && parts[1] && parts[2] === 'video') return { page: 'video', hostId: parts[1] }
   if (parts[0] === 'hosts' && parts[1] && parts[2] === 'transcribe') return { page: 'transcribe', hostId: parts[1] }
   if (parts[0] === 'hosts' && parts[1] && parts[2] === 'speech') return { page: 'speech', hostId: parts[1] }
@@ -39,6 +41,7 @@ export function href(route: Route) {
     case 'decide': return `#/hosts/${encodeURIComponent(route.hostId)}/decide`
     case 'images': return `#/hosts/${encodeURIComponent(route.hostId)}/images`
     case 'music': return `#/hosts/${encodeURIComponent(route.hostId)}/music`
+    case 'sounds': return `#/hosts/${encodeURIComponent(route.hostId)}/sounds`
     case 'video': return `#/hosts/${encodeURIComponent(route.hostId)}/video`
     case 'transcribe': return `#/hosts/${encodeURIComponent(route.hostId)}/transcribe`
     case 'speech': return `#/hosts/${encodeURIComponent(route.hostId)}/speech`
@@ -50,10 +53,10 @@ export function href(route: Route) {
   }
 }
 
-/** Where a model's own page is: decision models share the Decide page, speech models the Speech page, picture models the Images page, any other has a page of its own. */
+/** Where a model's own page is: decision models share the Decide page, speech models the Speech page, picture models the Images page, sound models the Sounds page, any other has a page of its own. */
 export function modelRoute(hostId: string, modelId: string, runtimes?: { id: string; workload: string }[] | null): Route {
   const workload = runtimes?.find((runtime) => runtime.id === modelId)?.workload
-  return workload === 'decision' ? { page: 'decide', hostId } : workload === 'speech' ? { page: 'speech', hostId } : workload === 'image' ? { page: 'images', hostId } : workload === 'music' ? { page: 'music', hostId } : workload === 'video' ? { page: 'video', hostId } : workload === 'transcription' ? { page: 'transcribe', hostId } : { page: 'service', hostId, modelId }
+  return workload === 'decision' ? { page: 'decide', hostId } : workload === 'speech' ? { page: 'speech', hostId } : workload === 'image' ? { page: 'images', hostId } : workload === 'music' ? { page: 'music', hostId } : workload === 'sound' ? { page: 'sounds', hostId } : workload === 'video' ? { page: 'video', hostId } : workload === 'transcription' ? { page: 'transcribe', hostId } : { page: 'service', hostId, modelId }
 }
 
 export function useRoute() {

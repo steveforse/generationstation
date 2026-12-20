@@ -1,16 +1,16 @@
-"""H2O-Lightning 4B on the Windows desktop: H2O's own serve.sh (stock vLLM 0.30.0 and H2O's standard-library shim) in WSL,
-which vLLM needs. Used by decide_worker.py's "h2o_wsl" engine.
+"""H2O-Lightning 4B on the desktop: H2O's own serve.sh (stock vLLM 0.30.0 and H2O's standard-library shim), run directly on
+Linux or in WSL on Windows, since vLLM needs Linux. Used by decide_worker.py's "h2o_linux" engine.
 
 It reads one-way (causal attention, TWO_WAY=0), the reading stock vLLM gives: H2O's v1.4.4 figures put it a little below
 two-way (JevBench 202 against 206 of 231; Decision Index text 60.85 against 63.21). Two-way needs H2O's vLLM fork and waits
 for per-request attention to reach mainline vLLM.
 
 The server runs under the meeting notes' heartbeat watchdog, so it stops when the worker is stopped (the app terminates
-workers, which a WSL process does not notice). vLLM starts through workers/wsl_bin/vllm, which makes its port listen as soon
+workers, which a WSL process does not notice). vLLM starts through workers/linux_bin/vllm, which makes its port listen as soon
 as it is bound: under WSL's mirrored networking a port bound but not listening for more than about a minute never receives
 a connection, and vLLM binds minutes before it listens.
 
-Config options (from runtimes.json, per preset; engine "h2o_wsl"):
+Config options (from runtimes.json, per preset; engine "h2o_linux"):
     distro         WSL distribution ("Ubuntu").
     model_dir      The h2o-lightning-4b folder (a Windows path; its serve.sh is run from WSL).
     vllm_env       The vLLM environment, as a WSL path ("~/ai/h2o-vllm/.venv").
@@ -31,9 +31,10 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from meeting_notes_worker import WATCHDOG, Heartbeat, wsl_path
+from meeting_notes_worker import WATCHDOG, Heartbeat, linux_path
+from linux_step import WHERE, step_argv, step_env
 
-WSL_BIN = Path(__file__).resolve().parent / "wsl_bin"
+LINUX_BIN = Path(__file__).resolve().parent / "linux_bin"
 
 
 def quote(value):
@@ -67,19 +68,19 @@ class H2OServer:
         self.heart = Heartbeat(self.heartbeat).__enter__()
         env = options.get("vllm_env", "~/ai/h2o-vllm/.venv")
         command = (f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={gpu} HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1; "
-                   f"export VIRTUAL_ENV={quote(env)}; export PATH={quote(wsl_path(WSL_BIN))}:\"$VIRTUAL_ENV/bin:$PATH\"; "
+                   f"export VIRTUAL_ENV={quote(env)}; export PATH={quote(linux_path(LINUX_BIN))}:\"$VIRTUAL_ENV/bin:$PATH\"; "
                    f"TWO_WAY=0 GPU_UTIL={card_share(gpu, float(options.get('gpu_gib', 11.2)))} MAX_LEN={int(options.get('max_len', 40960))} "
                    f"CUDA_GRAPH_MAX_TOKENS={int(options.get('graph_tokens', 512))} "
                    f"VLLM_ARGS=\"--max-num-seqs {int(options.get('max_seqs', 16))}\" "
-                   f"VLLM_PORT={self.vllm_port} PORT={self.shim_port} exec bash {quote(wsl_path(Path(options['model_dir']) / 'serve.sh'))}")
+                   f"VLLM_PORT={self.vllm_port} PORT={self.shim_port} exec bash {quote(linux_path(Path(options['model_dir']) / 'serve.sh'))}")
         # a script file, not `bash -lc COMMAND`: wsl.exe has the command line expanded once more on the way in, which
         # empties $VIRTUAL_ENV and the like before the script sets them
         start = launch_dir / "h2o-start.sh"
         start.write_text("#!/usr/bin/env bash\n" + command + "\n", encoding="utf-8", newline="\n")
-        argv = ["wsl.exe", "-d", options.get("distro", "Ubuntu"), "--", "bash", wsl_path(watchdog), wsl_path(self.heartbeat),
-                "bash", "-l", wsl_path(start)]
+        argv = step_argv(options.get("distro", "Ubuntu"), "bash", linux_path(watchdog), linux_path(self.heartbeat),
+                         "bash", "-l", linux_path(start))
         self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        text=True, encoding="utf-8", errors="replace", bufsize=1)
+                                        text=True, encoding="utf-8", errors="replace", bufsize=1, env=step_env())
         threading.Thread(target=self._forward, daemon=True).start()
         started, deadline = time.perf_counter(), time.time() + float(options.get("ready_seconds", 900))
         while not (self._ok(self.vllm_port, "/health") and self._ok(self.shim_port, "/v1/models")):
@@ -88,13 +89,13 @@ class H2OServer:
             if time.time() > deadline:
                 raise TimeoutError("H2O-Lightning's server did not start in time.")
             time.sleep(3)
-        log(f"[worker] H2O-Lightning ready in WSL in {time.perf_counter() - started:.0f} s (one-way)")
+        log(f"[worker] H2O-Lightning ready{WHERE} in {time.perf_counter() - started:.0f} s (one-way)")
 
     def _forward(self):
         for raw in self.process.stdout:
             line = raw.strip()
             if line and "\r" not in line and "it/s]" not in line and "Route:" not in line:
-                self.log("[wsl] " + line[:300].encode("ascii", "replace").decode("ascii"))
+                self.log("[server] " + line[:300].encode("ascii", "replace").decode("ascii"))
 
     @staticmethod
     def _ok(port, path):

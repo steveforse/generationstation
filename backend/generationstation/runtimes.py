@@ -169,6 +169,9 @@ def estimate_requirements(plugin: RuntimePlugin, runtime: BaseRuntime, preset: B
         if gpu is None or not gpu.get("id"):
             raise SettingsError([f"GPU {index} is not reported by this host."])
     ram_gib, gpu_gib = plugin.estimate(runtime, preset, values, gpus)
+    for index in gpu_gib:  # a part on another card (a picture reader) needs that card reported too
+        if index not in by_index or not by_index[index].get("id"):
+            raise SettingsError([f"GPU {index} is not reported by this host."])
     return int(ram_gib * GIB), {by_index[index]["id"]: int(need * GIB) for index, need in gpu_gib.items()}
 
 
@@ -204,6 +207,7 @@ def describe_runtime(model_id: str, runtime: BaseRuntime, host_gpus: list[dict])
                       "speech": plugin.speech.model_dump() if plugin.speech else None,
                       "image": plugin.image.for_runtime(lambda mode: plugin.mode_inputs(mode or None, runtime)).model_dump() if plugin.image else None,
                       "music": plugin.music.for_runtime(lambda mode: plugin.mode_inputs(mode or None, runtime)).model_dump() if plugin.music else None,
+                      "sound": plugin.sound.for_runtime(lambda mode: plugin.mode_inputs(mode or None, runtime)).model_dump() if plugin.sound else None,
                       "video": plugin.video.for_runtime(lambda mode: plugin.mode_inputs(mode or None, runtime)).model_dump() if plugin.video else None,
                       "transcribe": plugin.transcribe.for_runtime(lambda mode: plugin.mode_inputs(mode or None, runtime)).model_dump() if plugin.transcribe else None}
     return {"id": model_id, "kind": runtime.kind, "plugin": plugin.title, "name": runtime.name,
@@ -297,6 +301,8 @@ def validate_inputs(plugin: RuntimePlugin, inputs: dict, uploads=None, runtime=N
                 errors.append(f"{spec.label} must be one of {', '.join(spec.options)}.")
                 continue
         else:  # int, seed
+            if spec.kind == "int" and isinstance(value, str) and re.fullmatch(r"\d+( seconds?)?", value.strip()):
+                value = int(value.split()[0])  # a value saved while the field was a choice ("30", "4 seconds")
             if type(value) is not int:
                 errors.append(f"{spec.label} must be a whole number.")
                 continue

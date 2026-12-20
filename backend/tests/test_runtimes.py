@@ -1,4 +1,5 @@
 import json
+import os
 from copy import deepcopy
 
 import pytest
@@ -19,6 +20,31 @@ from generationstation.runtimes import (
 from tests.runtime_fixtures import catalog, catalog_data, free_port, host
 
 BASALT = get_plugin("basalt")
+EXAMPLE_CATALOGS = ("runtimes.example.json", "runtimes.linux.example.json", "runtimes.mac.example.json")
+
+
+def _fits(spec, value):
+    """Whether a timing's value is one the field takes: a choice, or a whole number within an "int" field's bounds."""
+    if spec.kind == "choice":
+        return value in spec.options
+    return spec.kind == "int" and value.isdigit() and spec.minimum <= int(value) <= spec.maximum
+
+
+def _timing_value_fits(plugin, timing, key, value, specs):
+    """A timing names a value the form takes: on the plugin's own form, or on the form of an example catalog's model that
+    runs the timing's preset (a model's options can reshape a field, as Wan's `max_seconds` does)."""
+    if key in specs and _fits(specs[key], value):
+        return True
+    root = os.path.join(os.path.dirname(__file__), "..", "..")
+    for name in EXAMPLE_CATALOGS:
+        for runtime in load_catalog(os.path.join(root, name)).runtimes.values():
+            if runtime.kind != plugin.kind or (timing.preset and timing.preset not in runtime.presets):
+                continue
+            shaped = runtime.model_copy(update={"default_preset": timing.preset or runtime.default_preset})
+            fields = plugin.mode_inputs(timing.when.get("mode") or next(iter(plugin.modes), None), shaped) or {}
+            if key in fields and _fits(fields[key], value):
+                return True
+    return False
 
 
 # ----- plugin contract: every registered plugin must satisfy these -------------------------
@@ -44,7 +70,7 @@ def test_plugin_contract(kind):
         assert specs is not None, (kind, timing.when)
         for key, value in timing.when.items():
             if key != "mode":
-                assert specs[key].kind == "choice" and value in specs[key].options, (kind, key, value)
+                assert _timing_value_fits(plugin, timing, key, value, specs), (kind, key, value)
     for mode in plugin.modes.values():
         assert mode.label and mode.help and mode.inputs
     for spec in [*plugin.inputs.values(), *(s for m in plugin.modes.values() for s in m.inputs.values())]:
@@ -138,6 +164,15 @@ def test_basalt_config_matches_its_format():
     assert "resident-budget-gib" not in entry  # automatic
 
 
+def test_basalt_config_names_the_4bit_cache_nvfp4():
+    runtime = catalog(8160).runtimes["basalt"]
+    preset = runtime.presets["fn"]
+    values, gpus = resolve_settings(BASALT, preset, {"kv": "q4_0"}, [0])
+    assert BASALT.config(runtime, preset, values, gpus)["models"][0]["kv"] == "nvfp4"
+    values, gpus = resolve_settings(BASALT, preset, {"kv": "int8"}, [0])
+    assert BASALT.config(runtime, preset, values, gpus)["models"][0]["kv"] == "int8"
+
+
 def test_basalt_launch_orders_gpus_like_nvml(tmp_path):
     runtime = catalog(8160).runtimes["basalt"]
     runtime.path_prepend = ["C:/cuda/bin"]
@@ -145,7 +180,7 @@ def test_basalt_launch_orders_gpus_like_nvml(tmp_path):
     values, gpus = resolve_settings(BASALT, preset, {}, None)
     spec = BASALT.launch(runtime, preset, values, gpus, {"PATH": "C:/Windows"}, tmp_path)
     assert spec.env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
-    assert spec.env["PATH"].startswith("C:/cuda/bin;") and spec.env["BASALT_ENGRAM_OFFSET"] == "416"
+    assert spec.env["PATH"].startswith("C:/cuda/bin" + os.pathsep) and spec.env["BASALT_ENGRAM_OFFSET"] == "416"
     assert spec.argv[-3:] == ["serve", "--config", str(tmp_path / "basalt-config.json")]
     assert set(spec.files) == {"basalt-config.json"}
 
@@ -239,3 +274,13 @@ def test_description_comes_from_the_plugin_unless_the_catalog_overrides_it():
 @pytest.mark.parametrize("kind", plugin_kinds())
 def test_every_plugin_describes_itself(kind):
     assert get_plugin(kind).description.strip()
+
+
+def test_a_part_on_a_card_the_host_does_not_report_is_refused():
+    class TwoCards(RuntimePlugin):
+        def estimate(self, runtime, preset, values, gpus):
+            return 1, {0: 1, 7: 1}
+    runtime = catalog(8160).runtimes["basalt"]
+    preset = runtime.presets["fn"]
+    with pytest.raises(SettingsError, match="GPU 7 is not reported"):
+        estimate_requirements(TwoCards(), runtime, preset, {}, [0], [{"index": 0, "id": "GPU-a"}])

@@ -67,7 +67,6 @@ Claude Haiku, Sonnet and Opus 5.5 appear on the text rankings as outlined "refer
 | --- | --- | --- |
 | Text | Intelligence Index v5 | Artificial Analysis (independent; no score for Hy4-Flash) |
 | Text | LLM Stats score | llm-stats.com, an aggregate of mostly vendor-reported benchmarks (all four models) |
-| Text | DeepSWE v1.1 | Vendor-reported agentic coding scores (all four; harnesses differ, Hy4-Flash's is second-hand) |
 | Text | Arena text Elo | LMArena human votes, read through its Hugging Face dataset because arena.ai blocks scripts (Qwen3.8 27B and Inkling 2 Mini only) |
 | Text | GPQA Diamond | The vendors' model cards (Qwen3.8 27B, Flash-Next, Inkling); Hy4-Flash only has an indicative OpenRouter figure. Claude references are OpenRouter measurements, which score lower than card figures |
 | Text | Terminal-Bench 4.0 | Vals AI, mini-swe-agent (independent; Qwen3.8 27B and Flash-Next are not on it) |

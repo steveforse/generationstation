@@ -42,6 +42,7 @@ from .providers import EnvFileEnviron, ProviderRegistry, launcher_action, launch
 from .runtimes import load_catalog
 from .storage import Store
 from .telemetry import Monitor
+from .picture_models import PictureModelBroker
 from .text_models import TextModelBroker
 from .transcribe import TranscribeError, Transcriber
 from .uploads import UploadError, UploadStore
@@ -350,6 +351,8 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
                        job_tools=JobTools(store, catalog, generation, logs), voices=voices, providers=providers)
     # Text models for worker jobs that ask for one (meeting notes); polls only plugins that declare text_model_jobs.
     broker = TextModelBroker(store, catalog, host_tools, chat)
+    # Picture models for workflow jobs that ask for one (the sprite sheet); polls only plugins that declare picture_model_jobs.
+    picture_broker = PictureModelBroker(store, catalog, host_tools)
     access_logger = _access_logger()
     instance_id = None
 
@@ -367,9 +370,12 @@ def create_app(settings=None, store=None, monitor=None, worker=None, catalog=Non
             monitor.start()
             if any(getattr(catalog.plugin(m), "text_model_jobs", False) for m in catalog.runtimes):
                 broker.start()
+            if any(getattr(catalog.plugin(m), "picture_model_jobs", False) for m in catalog.runtimes):
+                picture_broker.start()
             yield
         finally:
             broker.close()
+            picture_broker.close()
             try:
                 lifecycle.shutdown()
             finally:

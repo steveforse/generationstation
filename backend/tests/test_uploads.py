@@ -57,3 +57,14 @@ def test_a_transcript_is_kept_as_text_and_a_binary_one_is_refused(tmp_path):
     assert store.save("notes.md", [b"# Notes\nAnna: hi"])["kind"] == "transcript"
     with pytest.raises(UploadError):
         store.save("call.txt", [b"\xff\xfe\x00\x00binary"])
+
+
+def test_palettes_are_kept_as_text_or_microsofts_riff_and_other_binaries_are_refused(tmp_path):
+    store = UploadStore(tmp_path)
+    assert store.save("Game.GPL", [b"GIMP Palette\nName: Game\n0 0 0 Black\n"])["kind"] == "palette"
+    assert store.save("game.hex", [b"000000\nff8000\n"])["kind"] == "palette"
+    assert store.save("jasc.pal", [b"JASC-PAL\n0100\n1\n0 0 0\n"])["kind"] == "palette"
+    assert store.save("riff.pal", [b"RIFF\x10\x00\x00\x00PAL data\x08\x00\x00\x00\x00\x03\x01\x00\x00\x00\x00\x00"])["kind"] == "palette"
+    for name, data in (("other.pal", b"RIFF\x10\x00\x00\x00WAVEfmt "), ("game.gpl", b"\x00\x01\x02binary")):
+        with pytest.raises(UploadError):
+            store.save(name, [data])

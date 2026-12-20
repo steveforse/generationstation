@@ -1,11 +1,12 @@
-import { AudioLines, Clapperboard, Image, MessageSquare, Music, Scale, Server, Volume2, Workflow } from 'lucide-react'
+import { AudioLines, Clapperboard, Image, MessageSquare, Music, Scale, Server, Volume2, Waves, Workflow } from 'lucide-react'
 
-/** The icon for a model by what it makes, from the host's `workload` (text, decision, music, image, video, speech). */
+/** The icon for a model by what it makes, from the host's `workload` (text, decision, music, sound, image, video, speech). */
 export function WorkloadIcon({ workload, size = 20 }: { workload: string; size?: number }) {
   switch (workload) {
     case 'text': return <MessageSquare size={size} aria-hidden="true" />
     case 'decision': return <Scale size={size} aria-hidden="true" />
     case 'music': return <Music size={size} aria-hidden="true" />
+    case 'sound': return <Waves size={size} aria-hidden="true" />
     case 'image': return <Image size={size} aria-hidden="true" />
     case 'video': return <Clapperboard size={size} aria-hidden="true" />
     case 'transcription': return <AudioLines size={size} aria-hidden="true" />
@@ -17,7 +18,7 @@ export function WorkloadIcon({ workload, size = 20 }: { workload: string; size?:
 
 /** The Models page and the Overview group by what a model makes, named and ordered as the sidebar names its entries (text models, which
  * chat, first as Chat, then alphabetical, then workflows); anything else goes under "Other", last. */
-export const WORKLOAD_GROUPS: ReadonlyArray<readonly [string, string]> = [['text', 'Chat'], ['decision', 'Decision'], ['image', 'Images'], ['music', 'Music'], ['speech', 'Speech'], ['transcription', 'Transcription'], ['video', 'Video'], ['workflow', 'Workflows']]
+export const WORKLOAD_GROUPS: ReadonlyArray<readonly [string, string]> = [['text', 'Chat'], ['decision', 'Decision'], ['image', 'Images'], ['music', 'Music'], ['sound', 'Sounds'], ['speech', 'Speech'], ['transcription', 'Transcription'], ['video', 'Video'], ['workflow', 'Workflows']]
 
 /** Items grouped by workload in WORKLOAD_GROUPS order, keeping their order within a group; empty groups are left out. */
 export function groupByWorkload<T>(items: T[], workloadOf: (item: T) => string, nameOf?: (item: T) => string) {

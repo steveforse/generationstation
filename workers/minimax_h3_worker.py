@@ -14,7 +14,7 @@ Inputs: mode ("text" | "frames"), prompt, sounds, music, style ("none" | "cinema
     first / last (frames mode: [{"path", ...}] uploaded pictures the clip starts from / ends on),
     shape ("landscape 16:9" | "portrait 9:16" | "square 1:1" | "portrait 4:5" | "classic 4:3", and
     "match picture" with pictures), resolution ("240p" ... "720p", "1080p" = 720p resized | "custom" with width, height),
-    first_crop / last_crop ("x,y,w,h" framing), length (seconds, "5" | "10" | "15"), quality ("turbo" | "standard" | "high" | "extreme"), seed.
+    first_crop / last_crop ("x,y,w,h" framing), length (seconds, 5 to 15), quality ("turbo" | "standard" | "high" | "extreme"), seed.
 
 Needs an RTX 50-series card: the transformer runs as real 4-bit maths (torchao NVFP4).
 The text encoder stays in system RAM and runs on the processor (about 2 s per prompt).
@@ -45,9 +45,14 @@ UPSCALED = {"1080p (fast resize)": 1080, "1080p (AI upscale)": 1080}
 RESOLUTION_ALIASES = {"1080p (upscaled)": "1080p (fast resize)"}  # jobs saved before the AI upscale existed
 MAX_PIXELS = 1280 * 720  # measured to fit on the RTX 5090 for 5 s; H3's own canvas limit is 768 x 1344
 SHAPE_ALIASES = {"landscape": "landscape 16:9", "portrait": "portrait 9:16", "square": "square 1:1"}  # older jobs
-# H3 takes 17n + 5 frames: 5.2 s and 10.1 s at 24 fps. The plugin offers only 5 s: on the RTX 5090 a
-# 10 s clip peaked at 29.7 GiB, more than admission allows the card (2026-11-21).
 LENGTHS = {"5": 124, "10": 243, "15": 345}  # 17n+5 frames at 24 fps; H3 takes at most 360
+
+
+def clip_frames(seconds) -> int:
+    """The frame count for a length in seconds (5 to 15): the nearest 17n + 5 at 24 fps, from 124 (5.2 s) to 345 (14.4 s).
+    The same rule as the plugin's clip_frames."""
+    n = round((float(seconds) * 24 - 5) / 17)
+    return 17 * min(max(n, 7), 20) + 5
 # Above this many video pixels per clip (frames x width x height) the decoder and transformer take turns on the
 # card (see _take_turns): a 5 s 720p clip is about 109 million, a 10 s 540p clip about 127 million.
 TAKE_TURNS_ABOVE = 100_000_000
@@ -731,7 +736,7 @@ def render(model, inputs, on_step=None):
     if on_step:
         on_step(0, 0)  # a cancel requested while the job waited takes effect before a model swap
     _use_transformer(model, TRANSFORMER_OF[workflow])
-    frames = LENGTHS[str(inputs.get("length") or "5")]
+    frames = clip_frames(inputs.get("length") or 5)
     first = last = None
     extra, pictures, videos, audios = {}, [], [], []
     if workflow == "fl2va":

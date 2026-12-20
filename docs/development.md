@@ -1,6 +1,6 @@
 # Development and desktop operation
 
-This guide covers the initial layout: FastAPI runs natively on Windows so host memory monitoring sees the physical machine; Docker runs PostgreSQL only. Model runtimes are not installed by these steps. The target desktop is Windows 11 with 32 GB system RAM and an RTX 5090 with 32 GB VRAM. Native Windows telemetry confirmed those devices on 2026-10-09; one RAM/VRAM baseline sample and other verified host details are recorded in `docs/context.md`. These measurements change over time and do not establish a real model's memory needs.
+This guide covers the layout: the host API runs natively on the desktop so host memory monitoring sees the physical machine; Docker runs PostgreSQL only. The desktop runs Kubuntu since 2026-12-05 (`docs/setup-linux.md` has its system set-up, every model environment and its catalog, `runtimes.linux.example.json`); before that it ran Windows 11, and the PowerShell commands and `C:\`/`D:\` paths below are from then. On Linux use the same steps in bash, with `~/ai/envs/<name>/bin/python` for `C:\ai\envs\<name>\Scripts\python.exe` and `/mnt/d/ai/` for `D:\ai\`. Measured hardware and memory figures are in `docs/context.md` and `docs/model-notes.md`; they change over time and do not establish a real model's memory needs.
 
 ## Prerequisites
 
@@ -46,9 +46,11 @@ If Docker reports that the database is unhealthy, inspect `docker compose logs d
 
 Real model servers are listed in a local, machine-specific catalog. Copy the example and adjust paths:
 
-```powershell
-Copy-Item runtimes.example.json runtimes.json
+```bash
+cp runtimes.linux.example.json runtimes.json   # then replace /home/YOU
 ```
+
+(On the old Windows desktop: `Copy-Item runtimes.example.json runtimes.json`.)
 
 `runtimes.json` is ignored by Git. Set `GS_RUNTIMES_FILE` to use another path; without a file, only simulation profiles are available. A broken file stops the API from starting, so mistakes are not silently ignored. Each runtime defines its executable, port, extra `PATH` entries and environment, and one or more presets. Each preset names its model file, default GPUs (NVML/`nvidia-smi` index order; the service starts Basalt with `CUDA_DEVICE_ORDER=PCI_BUS_ID` so the indices match), Basalt keys that are always written (`fixed`), the user-adjustable `settings` with defaults, and a start `estimate`. The browser can only choose a preset, choose among `allowed_gpus`, and change the preset's listed settings within fixed bounds; it never supplies paths, commands, or other flags.
 
@@ -58,7 +60,7 @@ Estimates are conservative start requirements: free VRAM per GPU index and RAM (
 - `POST /api/runtimes/{id}/start` with `{"preset": "ds41", "settings": {...}, "gpus": [0, 1]}` and an `Idempotency-Key` header starts a load. Invalid settings return 422 `SETTINGS_INVALID`; a server already listening on the runtime's port (for example Basalt started with `basalt-start`) returns 409 `PORT_IN_USE`; capacity refusals return 409 as above.
 - Stop with `POST /api/models/{id}/unload`.
 
-Each runtime's `kind` selects a model plugin; see [plugins.md](plugins.md) for the plugin contract and how to add one. For each start the service writes the plugin's files (for Basalt, `basalt-config.json`) to `runtime/launch/<operation>/` and the server output to `runtime/logs/<kind>-<operation>.log`. It runs `basalt.exe serve --config <file>` directly (no `.bat` or WSL), waits until `/v1/models` reports `loaded`, and records `ready`. If Basalt exits during the load, the operation fails with the last log lines. Once ready, the capacity reservation is released because telemetry now shows the real memory. Stopping ends only the process tree this service started, after checking the process start time so a reused PID is never touched. A ready Basalt keeps running when the API restarts and is re-adopted on the next start; a process left from an interrupted load is stopped. If a ready Basalt exits on its own, the model is marked failed with `WORKER_EXITED`.
+Each runtime's `kind` selects a model plugin; see [plugins.md](plugins.md) for the plugin contract and how to add one. For each start the service writes the plugin's files (for Basalt, `basalt-config.json`) to `runtime/launch/<operation>/` and the server output to `runtime/logs/<kind>-<operation>.log`. It runs `basalt serve --config <file>` (`basalt.exe` on Windows) directly, waits until `/v1/models` reports `loaded`, and records `ready`. If Basalt exits during the load, the operation fails with the last log lines. Once ready, the capacity reservation is released because telemetry now shows the real memory. Stopping ends only the process tree this service started, after checking the process start time so a reused PID is never touched. A ready Basalt keeps running when the API restarts and is re-adopted on the next start; a process left from an interrupted load is stopped. If a ready Basalt exits on its own, the model is marked failed with `WORKER_EXITED`.
 
 ## YuE2 (songs)
 

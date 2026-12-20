@@ -442,6 +442,12 @@ def stop_app(settings, *, keep_models: bool, dry_run: bool) -> int:
 
     if found["api"] and not keep_models:
         unload_models(settings, data["api_port"])
+    if keep_models and found["api"]:
+        # The API first, and gone before anything else: a launcher that sees Vite exit while its API still runs stops
+        # the API's whole tree, the models included. Once the API has exited, its models no longer sit under it.
+        first = [p for p in procs if p.pid in {q.pid for q in api_processes(found["api"])}]
+        terminate(first)
+        procs = [p for p in procs if p not in first]
     terminate(procs)
     if keep_models and found["launcher"] and found["launcher"].pid not in mine:
         # Only now: a launcher that outlived its API has nothing left to clean up, so its own

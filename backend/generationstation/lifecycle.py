@@ -7,7 +7,7 @@ from hashlib import sha256
 
 from .plugins import get_plugin
 from .process_worker import WorkerFailed, port_in_use
-from .runtimes import Catalog, SettingsError, describe_runtime, estimate_requirements, resolve_settings
+from .runtimes import GIB, Catalog, SettingsError, describe_runtime, estimate_requirements, resolve_settings
 
 
 class IdempotencyConflict(Exception):
@@ -189,8 +189,28 @@ class LifecycleManager:
                 self.store.update_operation(operation_id, status="failed", error_code="WORKER_EXITED",
                                             error_message="The runtime process exited while it was ready.")
 
-    def _runtime_requirement(self, model_id, preset_key, overrides, gpus, host):
-        """Resolve a start request to (runtime, preset key, preset, values, gpus, ram bytes, {gpu id: bytes})."""
+    def _reserved(self):
+        """RAM and {gpu id: VRAM} held by reservations of starts still in progress."""
+        reserved_ram, reserved_gpu = 0, {}
+        reservations = self.store.active_reservations() if hasattr(self.store, "active_reservations") else []
+        for reservation in reservations:
+            reserved_ram += reservation.get("ram_bytes") or 0
+            for device_id, amount in (reservation.get("gpu_vram_bytes_by_id") or {}).items():
+                reserved_gpu[device_id] = reserved_gpu.get(device_id, 0) + amount
+        return reserved_ram, reserved_gpu
+
+    def _free_ram_gib(self, host, reserved_ram):
+        """RAM a start may take now (available less headroom and reservations), or None when telemetry is not fresh."""
+        available = (host.get("ram") or {}).get("available_bytes")
+        if host.get("stale") is not False or host.get("ram_error") is not None or not isinstance(available, int):
+            return None
+        return max(0, available - self.settings.ram_headroom_bytes - reserved_ram) / GIB
+
+    def _runtime_requirement(self, model_id, preset_key, overrides, gpus, host, reserved_ram=0):
+        """Resolve a start request to (runtime, preset key, preset, values, gpus, ram bytes, {gpu id: bytes}, room).
+
+        `values` are the choices as made (None for automatic); a setting sized from free RAM is filled in from `room`
+        for the estimate and the launch (see `_launch_values`)."""
         runtime = self.catalog.runtimes.get(model_id)
         if runtime is None or self.runtime_adapter is None:
             raise LifecycleError("MODEL_NOT_FOUND", "No configured runtime has that ID.", 404)
@@ -201,36 +221,49 @@ class LifecycleManager:
         plugin = self.catalog.plugin(model_id)
         try:
             values, chosen_gpus = resolve_settings(plugin, preset, overrides, gpus)
-            requirement_ram, requirement_gpu = estimate_requirements(plugin, runtime, preset, values, chosen_gpus,
+            room = plugin.ram_room(runtime, preset, values, chosen_gpus, self._free_ram_gib(host, reserved_ram))
+            requirement_ram, requirement_gpu = estimate_requirements(plugin, runtime, preset,
+                                                                     self._launch_values(values, room), chosen_gpus,
                                                                      host.get("gpus") or [])
         except SettingsError as exc:
             raise LifecycleError("SETTINGS_INVALID", " ".join(exc.errors), 422,
                                  resources=[{"error": e} for e in exc.errors]) from exc
-        return runtime, preset_key, preset, values, chosen_gpus, requirement_ram, requirement_gpu
+        return runtime, preset_key, preset, values, chosen_gpus, requirement_ram, requirement_gpu, room
+
+    @staticmethod
+    def _launch_values(values, room):
+        """The values a start runs with: an empty setting sized from free RAM takes its automatic size."""
+        return {**values, **{key: item["automatic"] for key, item in room.items()
+                             if values.get(key) is None and item.get("automatic") is not None}}
 
     def estimate_runtime(self, model_id, preset_key, overrides, gpus, host):
         """What a start with these choices would ask admission for. Changes nothing; display only.
 
         The browser compares this with live telemetry; the start request is still checked independently.
+        `ram_room` says, for settings sized from free RAM, how much fits now and what automatic would take.
         """
-        _, _, _, _, _, requirement_ram, requirement_gpu = self._runtime_requirement(model_id, preset_key, overrides,
-                                                                                   gpus, host)
-        reserved_ram, reserved_gpu = 0, {}
-        reservations = self.store.active_reservations() if hasattr(self.store, "active_reservations") else []
-        for reservation in reservations:
-            reserved_ram += reservation.get("ram_bytes") or 0
-            for device_id, amount in (reservation.get("gpu_vram_bytes_by_id") or {}).items():
-                reserved_gpu[device_id] = reserved_gpu.get(device_id, 0) + amount
+        reserved_ram, reserved_gpu = self._reserved()
+        *_, requirement_ram, requirement_gpu, room = self._runtime_requirement(model_id, preset_key, overrides, gpus,
+                                                                              host, reserved_ram)
         return {"ram_bytes": requirement_ram, "gpu_vram_bytes_by_id": requirement_gpu,
                 "ram_headroom_bytes": self.settings.ram_headroom_bytes,
                 "gpu_headroom_bytes": self.settings.gpu_headroom_bytes,
-                "reserved_ram_bytes": reserved_ram, "reserved_gpu_vram_bytes_by_id": reserved_gpu}
+                "reserved_ram_bytes": reserved_ram, "reserved_gpu_vram_bytes_by_id": reserved_gpu,
+                "ram_room": room}
 
     def create_runtime_load(self, model_id, preset_key, overrides, gpus, idempotency_key, host):
-        runtime, preset_key, preset, values, chosen_gpus, requirement_ram, requirement_gpu = \
-            self._runtime_requirement(model_id, preset_key, overrides, gpus, host)
+        runtime, preset_key, preset, values, chosen_gpus, requirement_ram, requirement_gpu, room = \
+            self._runtime_requirement(model_id, preset_key, overrides, gpus, host, self._reserved()[0])
+        unknown = [key for key, item in room.items() if values.get(key) is None and item.get("automatic") is None]
+        if unknown:
+            raise LifecycleError("CAPACITY_UNKNOWN", "The free RAM is not known right now, so an automatic size cannot "
+                                 "be chosen. Try again in a moment, or set a number.", 409)
         launch = {"preset": preset_key, "settings": values, "gpus": chosen_gpus}
+        # The fingerprint is the request as made, so a retry with the same key matches even if free RAM moved.
         fingerprint = request_fingerprint("load", model_id, launch)
+        launch_values = self._launch_values(values, room)
+        if launch_values != values:
+            launch["automatic"] = {key: launch_values[key] for key in launch_values if launch_values[key] != values[key]}
         with self.lock:
             self._ensure_open()
             existing = self.store.find_idempotent_operation(idempotency_key) \
@@ -260,7 +293,7 @@ class LifecycleManager:
             if not result.get("existing"):
                 try:
                     self.runtime_executor.submit(self._run_runtime_load, operation["id"], model_id,
-                                                 runtime, preset, values, chosen_gpus)
+                                                 runtime, preset, launch_values, chosen_gpus)
                 except RuntimeError:
                     self.store.update_operation(operation["id"], status="failed", error_code="WORKER_START_FAILED",
                                                 error_message="The runtime could not be scheduled.")

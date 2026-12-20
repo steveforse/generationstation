@@ -26,7 +26,7 @@ export type ReferenceModel = { name: string; workload: string; scores: RuntimeQu
 export type RuntimePreset = { license?: RuntimeLicense | null; quality?: RuntimeQuality | null; rankings?: RuntimeQuality[]; name: string; description?: string | null; gpus: number[]; allowed_gpus: { index: number; name: string }[]; settings: RuntimeSetting[]; estimate: { ram_gib: number; gpu_min_free_gib: Record<string, number> }
   /** GPUs one start may use (overrides the runtime's), and a note per card choice ("0", "1", "0,1") on how the model behaves there. */
   max_gpus?: number | null; card_notes?: Record<string, string> }
-export type InputField = { key: string; label: string; kind: 'text' | 'textarea' | 'int' | 'choice' | 'seed' | 'files' | 'crop' | 'column'; required: boolean; default: string | number | null; minimum: number | null; maximum: number | null; max_length: number | null; options: string[]; placeholder: string | null; help: string; advanced: boolean; accept?: ('image' | 'video' | 'audio' | 'transcript' | 'spreadsheet')[]; formats?: string[]; extra_options?: 'hosted_meetings' | null; max_count?: number | null; slider?: boolean; step?: number | null; scale?: number | null; target?: string | null; source?: string | null; shape_field?: string | null; show_when?: Record<string, string>; option_labels?: Record<string, string>; ratio_partner?: string | null; ratio_role?: 'width' | 'height' | null; guide?: string[] }
+export type InputField = { key: string; label: string; kind: 'text' | 'textarea' | 'int' | 'choice' | 'seed' | 'files' | 'crop' | 'column'; required: boolean; default: string | number | null; minimum: number | null; maximum: number | null; max_length: number | null; options: string[]; placeholder: string | null; help: string; advanced: boolean; accept?: ('image' | 'video' | 'audio' | 'transcript' | 'spreadsheet' | 'palette')[]; formats?: string[]; extra_options?: 'hosted_meetings' | null; max_count?: number | null; slider?: boolean; step?: number | null; scale?: number | null; target?: string | null; source?: string | null; shape_field?: string | null; show_when?: Record<string, string>; option_labels?: Record<string, string>; ratio_partner?: string | null; ratio_role?: 'width' | 'height' | null; guide?: string[] }
 /** A way of making something, shown as a tab with its own form. */
 export type GenerationMode = { key: string; label: string; help: string; inputs: InputField[]; output_kind?: 'audio' | 'image' | 'video' | 'document' }
 /** A file uploaded for a request, before a job uses it. */
@@ -46,9 +46,10 @@ export type SpeechInfo = {
 /** What a picture model can do: its guidance, the tabs that make a picture from words and that edit pictures, and which field plays which role on each tab. */
 export type ImageInfo = { guidance: string; create: string | null; edit: string | null; roles: Record<string, Record<string, string>>; traces?: boolean }
 export type MusicInfo = { guidance: string; create: string; cover: string | null; repaint: string | null; roles: Record<string, Record<string, string>> }
+export type SoundInfo = { guidance: string; create: string; roles: Record<string, Record<string, string>> }
 export type VideoInfo = { guidance: string; sound: 'none' | 'automatic' | 'prompted'; create: string; picture: string | null; references: string | null; extend: string | null; seconds: Record<string, number>; roles: Record<string, Record<string, string>> }
 export type TranscribeInfo = { guidance: string; times: 'none' | 'lines'; speakers: 'none' | 'turns'; checked_minutes: number; roles: Record<string, Record<string, string>> }
-export type Generation = { output_kind: 'audio' | 'image' | 'video' | 'document'; inputs: InputField[]; modes?: GenerationMode[]; timings?: Timing[]; make_label?: string | null; result_noun?: string | null; speech?: SpeechInfo | null; image?: ImageInfo | null; music?: MusicInfo | null; video?: VideoInfo | null; transcribe?: TranscribeInfo | null }
+export type Generation = { output_kind: 'audio' | 'image' | 'video' | 'document'; inputs: InputField[]; modes?: GenerationMode[]; timings?: Timing[]; make_label?: string | null; result_noun?: string | null; speech?: SpeechInfo | null; image?: ImageInfo | null; music?: MusicInfo | null; sound?: SoundInfo | null; video?: VideoInfo | null; transcribe?: TranscribeInfo | null }
 /** What a model may be used for: free for company use, free with limits to check, or personal/non-commercial/territory-limited. */
 export type RuntimeLicense = { use: 'work' | 'conditions' | 'personal'; weights: string; code?: string | null; note?: string | null; url?: string | null }
 export type Runtime = { id: string; kind: string; name: string; description?: string | null; workload: string; port: number; /** Where the model's own server listens: this computer only, or every interface. */ bind?: string; default_preset: string; presets: Record<string, RuntimePreset>; last_launch: Launch | null; max_gpus?: number | null; generation?: Generation | null; license?: RuntimeLicense | null; quality?: RuntimeQuality | null; rankings?: RuntimeQuality[]; chat?: boolean; /** The help assistant runs on this model. */ assistant?: boolean; /** Thinking levels the chat may ask for where the model last started (lowest first). */ thinking?: Thinking | null; /** A hosted model (kind "hosted"): the provider it runs on. */ provider?: string }
@@ -65,10 +66,13 @@ export class ApiError extends Error {
   }
 }
 /** What a start with the chosen preset, GPUs and settings would ask admission for (display only). */
+export type RamRoom = { fits_up_to: number | null; automatic: number | null; most_useful: number | null }
 export type RuntimeEstimate = {
   ram_bytes: number; gpu_vram_bytes_by_id: Record<string, number>
   ram_headroom_bytes: number; gpu_headroom_bytes: number
   reserved_ram_bytes: number; reserved_gpu_vram_bytes_by_id: Record<string, number>
+  /** Settings sized from the RAM free for this start, in the setting's unit: what fits now and what automatic takes. */
+  ram_room?: Record<string, RamRoom>
 }
 /** A conversation with a text model; `busy` while an answer is being written. */
 /** `kind` is 'assistant' for the help bubble's thread, else 'chat'. */

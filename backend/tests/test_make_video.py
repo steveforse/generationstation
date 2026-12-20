@@ -18,7 +18,7 @@ def running(*model_ids):
 def test_the_description_lists_each_running_model_and_what_it_takes():
     schema = VideoTool().schema(running("ltx_video", "longcat_video", "fastmetal_video"))
     text = schema["function"]["description"]
-    assert "length in seconds: 2, 4, 5" in text and "continue an earlier clip" in text and "sound it makes itself" in text
+    assert "length in seconds: 1 to 5" in text and "continue an earlier clip" in text and "sound it makes itself" in text
     properties = schema["function"]["parameters"]["properties"]
     assert schema["function"]["parameters"]["required"] == ["prompt"]
     assert {"first_picture", "last_picture", "source_clip"} <= set(properties)
@@ -32,8 +32,9 @@ def test_a_description_fills_the_models_own_fields_with_the_nearest_length_and_s
     model_id, _, plugin, mode, inputs, refs, notes = tool.plan(
         {"prompt": "a fox", "length": 3.4, "shape": "portrait video", "quality": "sharp", "seed": 5}, running("ltx_video"))
     assert (model_id, mode, refs) == ("ltx_video", "text", {})
-    assert inputs == {"mode": "text", "prompt": "a fox", "length": "4 seconds", "shape": "portrait", "quality": "sharp", "seed": 5}
-    assert notes == [] and validate_inputs(plugin, inputs, None, MAC.runtimes["ltx_video"])["length"] == "4 seconds"
+    assert inputs == {"mode": "text", "prompt": "a fox", "length": 3, "shape": "portrait", "quality": "sharp", "seed": 5}
+    assert notes == [] and validate_inputs(plugin, inputs, None, MAC.runtimes["ltx_video"])["length"] == 3
+    assert tool.plan({"prompt": "a fox", "length": 30}, running("ltx_video"))[4]["length"] == 5  # held to the Mac's limit
     _, _, _, mode, inputs, _, notes = tool.plan({"prompt": "a fox", "length": 3, "quality": "sharp", "sounds": "wind"}, running("fastmetal_video"))
     assert mode == "" and "mode" not in inputs and inputs["length"] == "medium"
     assert any("quality" in note for note in notes) and any("sounds" in note for note in notes)

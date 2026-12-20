@@ -256,7 +256,7 @@ function ChatWelcome({ runtimes, models }: { runtimes: Runtime[]; models: { id: 
     <h2>What would you like to talk about?</h2>
     <p>Ask anything. Attach a picture, PDF or text file with the paperclip, or add something made here earlier (a picture, a meeting, a decision) from the library.</p>
     <p>{running.length ? <>It can also make things with the models running now: <strong>{running.map((runtime) => runtime.name).join(', ')}</strong>. Ask for a picture, a song, a clip or speech.</>
-      : 'Start a picture, video, music or speech model on the Models page and it can make things for you too.'}</p>
+      : 'Start a picture, video, music, sound or speech model on the Models page and it can make things for you too.'}</p>
   </div>
 }
 

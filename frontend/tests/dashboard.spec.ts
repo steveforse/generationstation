@@ -38,7 +38,7 @@ function runtimeFixture() {
       ds41: { name: 'DeepSeek V4.1 Flash', gpus: [0, 1], allowed_gpus: gpus, estimate: { ram_gib: 16, gpu_min_free_gib: { 0: 24, 1: 10 } }, settings: [
         setting('vram_reserve_mib', 'VRAM left free on the main card', 'int', 700, { minimum: 256, maximum: 32768, unit: 'MiB' }),
         setting('resident_budget_gib', 'RAM for overflow experts', 'optional_int', 48, { minimum: 1, maximum: 1024, unit: 'GiB' }),
-        setting('ram_reserve_mib', 'RAM left for Windows', 'int', 0, { minimum: 0, maximum: 262144, unit: 'MiB' }),
+        setting('ram_reserve_mib', 'RAM left for the system', 'int', 0, { minimum: 0, maximum: 262144, unit: 'MiB' }),
       ] },
       fn: { name: 'Qwen3.8 Flash-Next', description: 'Fixture note about Flash-Next.', gpus: [0, 1], allowed_gpus: gpus, estimate: { ram_gib: 40, gpu_min_free_gib: { 0: 24, 1: 10 } }, settings: [
         setting('kv', 'KV cache precision', 'choice', 'int8', { options: ['int8', 'q4_0'] }),
@@ -234,6 +234,24 @@ function musicRuntimeFixtures() {
   return [yue, ace, minimax]
 }
 
+/** The one sound model: MOSS-SoundEffect (a description, a length, a seamless loop and sounds to leave out). */
+function soundRuntimeFixture() {
+  const field = (key: string, label: string, kind: string, extra: Record<string, unknown> = {}) => ({
+    key, label, kind, required: false, default: null, minimum: null, maximum: null, max_length: null, options: [], placeholder: null, help: `${label} help`, advanced: false, ...extra,
+  })
+  return {
+    id: 'moss_soundeffect', kind: 'moss_soundeffect', plugin: 'MOSS-SoundEffect', name: 'MOSS-SoundEffect', description: 'Makes sound effects and ambience.', workload: 'sound', port: 8360,
+    default_preset: 'cuda', last_launch: { preset: 'cuda', settings: {}, gpus: [0] }, max_gpus: 1,
+    license: { use: 'work', weights: 'Apache-2.0', note: 'Fixture.' },
+    presets: { cuda: { name: 'MOSS-SoundEffect', gpus: [0], allowed_gpus: [{ index: 0, name: 'Fixture GPU' }], estimate: { ram_gib: 16, gpu_min_free_gib: {} }, settings: [] } },
+    generation: { output_kind: 'audio', modes: [], timings: [], make_label: 'Make a sound', result_noun: 'sound',
+      inputs: [field('prompt', 'Sound', 'textarea', { required: true, max_length: 1000 }), field('length', 'Length (seconds)', 'int', { minimum: 1, maximum: 30, default: 10 }),
+        field('loop', 'Seamless loop', 'choice', { options: ['no', 'yes'], default: 'no' }), field('negative', 'Leave out', 'text', { max_length: 300, advanced: true }),
+        field('seed', 'Seed', 'seed', { minimum: 0, maximum: 2147483647, advanced: true })],
+      sound: { guidance: 'MOSS: describe what can be heard and how far away.', create: '', roles: { '': { prompt: 'prompt', length: 'length', loop: 'loop', negative: 'negative', seed: 'seed' } } } },
+  }
+}
+
 /** The H3 video fixture with the capability its picture tab gives it on the Images page. */
 function videoWithPicturesFixture() {
   const base = videoRuntimeFixture()
@@ -317,7 +335,7 @@ function decideRuntimeFixture(pictures = true) {
   }
 }
 
-async function installM2Api(page: Page, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; music?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; speech2?: boolean; images?: boolean; h3images?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean; decide?: boolean } = {}) {
+async function installM2Api(page: Page, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; music?: boolean; sounds?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; speech2?: boolean; images?: boolean; h3images?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean; decide?: boolean } = {}) {
   const profiles = options.initialProfile ? [profileRecord()] : []
   const models: Array<Record<string, unknown>> = options.initialProfile ? [modelRecord(profiles[0], options.initialState ?? 'unloaded')] : []
   if (options.runtime) models.push({ id: 'basalt', name: 'Basalt', workload: 'text', state: options.chatReady ? 'ready' : 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
@@ -327,7 +345,7 @@ async function installM2Api(page: Page, options: { initialProfile?: boolean; ref
   let postProfileBody: Record<string, unknown> | null = null
   let loadProfileId: unknown = null
   let startBody: Record<string, unknown> | null = null
-  await page.route('**/api/runtimes', (route) => route.fulfill({ json: { runtimes: [...(options.runtime ? [{ ...runtimeFixture(), thinking: options.thinking ?? null }] : []), ...(options.songs ? [songRuntimeFixture()] : []), ...(options.music ? musicRuntimeFixtures() : []), ...(options.videos ? [options.h3images ? videoWithPicturesFixture() : videoRuntimeFixture()] : []), ...(options.clips ? [longcatFixture()] : []), ...(options.asr ? transcribeFixtures() : []), ...(options.speech ? [speechRuntimeFixture()] : []), ...(options.speech2 ? [styledSpeechFixture()] : []), ...(options.images ? imageRuntimeFixtures() : []), ...(options.rated ? ratedSpeechFixtures() : []), ...(options.llm ? [llmRuntimeFixture()] : []), ...(options.meeting ? [meetingRuntimeFixture()] : []), ...(options.decide ? [decideRuntimeFixture(), { ...decideRuntimeFixture(false), id: 'decide_small', name: 'Small decider', port: 8403 }] : [])], references: options.rated ? [{ name: 'Hosted Voice', workload: 'speech', scores: [{ metric: 'Speech arena Elo', score: 1310, estimated: false, source: 'https://example.com/arena', as_of: '2026-11-26', note: 'A hosted model.' }] }] : [] } }))
+  await page.route('**/api/runtimes', (route) => route.fulfill({ json: { runtimes: [...(options.runtime ? [{ ...runtimeFixture(), thinking: options.thinking ?? null }] : []), ...(options.songs ? [songRuntimeFixture()] : []), ...(options.music ? musicRuntimeFixtures() : []), ...(options.sounds ? [soundRuntimeFixture()] : []), ...(options.videos ? [options.h3images ? videoWithPicturesFixture() : videoRuntimeFixture()] : []), ...(options.clips ? [longcatFixture()] : []), ...(options.asr ? transcribeFixtures() : []), ...(options.speech ? [speechRuntimeFixture()] : []), ...(options.speech2 ? [styledSpeechFixture()] : []), ...(options.images ? imageRuntimeFixtures() : []), ...(options.rated ? ratedSpeechFixtures() : []), ...(options.llm ? [llmRuntimeFixture()] : []), ...(options.meeting ? [meetingRuntimeFixture()] : []), ...(options.decide ? [decideRuntimeFixture(), { ...decideRuntimeFixture(false), id: 'decide_small', name: 'Small decider', port: 8403 }] : [])], references: options.rated ? [{ name: 'Hosted Voice', workload: 'speech', scores: [{ metric: 'Speech arena Elo', score: 1310, estimated: false, source: 'https://example.com/arena', as_of: '2026-11-26', note: 'A hosted model.' }] }] : [] } }))
   if (options.rated) for (const runtime of ratedSpeechFixtures()) models.push({ id: runtime.id, name: runtime.name, workload: 'speech', state: 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.llm) models.push({ id: 'inkling2', name: 'Inkling 2 Mini', workload: 'text', state: options.chatReady ? 'ready' : 'unloaded', loading_enabled: false, profile: { id: null, revision: null } })
   await page.route('**/api/runtimes/*/connection', (route) => route.fulfill({ json: { bind: '127.0.0.1', port: 8000, model: route.request().url().includes('/inkling2/') ? 'inkling-2-mini' : null } }))
@@ -337,9 +355,12 @@ async function installM2Api(page: Page, options: { initialProfile?: boolean; ref
     const runtime = url.includes('/runtimes/basalt/') ? runtimeFixture() : url.includes('/runtimes/inkling2/') ? llmRuntimeFixture() : songRuntimeFixture()
     const presets = runtime.presets as Record<string, { estimate: { ram_gib: number; gpu_min_free_gib: Record<number, number> } }>
     const preset = presets[body.preset] ?? Object.values(presets)[0]  // a fixture model without its own key still gets an estimate
-    const budget = typeof body.settings.resident_budget_gib === 'number' ? body.settings.resident_budget_gib : 0
+    // The overflow RAM left empty takes what is free (12 GiB in this fixture), up to the 116 the model can use.
+    const sized = 'resident_budget_gib' in body.settings
+    const budget = typeof body.settings.resident_budget_gib === 'number' ? body.settings.resident_budget_gib : sized ? 12 : 0
     const ids = [gpuUuid, 'GPU-second']
     return route.fulfill({ json: {
+      ...(sized ? { ram_room: { resident_budget_gib: { fits_up_to: 12, automatic: 12, most_useful: 116 } } } : {}),
       ram_bytes: (preset.estimate.ram_gib + budget) * 1024 ** 3,
       gpu_vram_bytes_by_id: Object.fromEntries(body.gpus.map((index) => [ids[index], preset.estimate.gpu_min_free_gib[index] * 1024 ** 3])),
       ram_headroom_bytes: 4 * 1024 ** 3, gpu_headroom_bytes: 2 * 1024 ** 3, reserved_ram_bytes: 0, reserved_gpu_vram_bytes_by_id: {},
@@ -348,6 +369,7 @@ async function installM2Api(page: Page, options: { initialProfile?: boolean; ref
   if (options.asr) for (const [id, name] of [['whisper_asr', 'Whisper'], ['parakeet_asr', 'Parakeet']]) models.push({ id, name, workload: 'transcription', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.clips) models.push({ id: 'longcat_video', name: 'LongCat video', workload: 'video', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.videos) models.push({ id: 'minimax_h3', name: 'MiniMax H3 videos', workload: 'video', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
+  if (options.sounds) models.push({ id: 'moss_soundeffect', name: 'MOSS-SoundEffect', workload: 'sound', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.music) for (const [id, name] of [['yue2', 'YuE2 songs'], ['ace_step', 'ACE-Step'], ['minimax_music', 'MiniMax Music 3']]) models.push({ id, name, workload: 'music', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.images) for (const [id, name] of [['qwen_img', 'Qwen Image'], ['z_img', 'Z-Image Turbo']]) models.push({ id, name, workload: 'image', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
   if (options.speech2) models.push({ id: 'styled', name: 'Styled speech', workload: 'speech', state: 'ready', loading_enabled: false, profile: { id: null, revision: null } })
@@ -593,7 +615,7 @@ async function signIn(page: Page, value = token, address?: string) {
   await page.getByRole('button', { name: 'Save and connect' }).click()
 }
 
-async function connectFixtures(page: Page, label = 'Fixture desktop', stale = false, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean } = {}) {
+async function connectFixtures(page: Page, label = 'Fixture desktop', stale = false, options: { initialProfile?: boolean; refuseLoad?: boolean; initialState?: string; runtime?: boolean; refuseStart?: boolean; songs?: boolean; sounds?: boolean; songState?: string; videos?: boolean; clips?: boolean; asr?: boolean; speech?: boolean; voiceClip?: boolean; chatReady?: boolean; thinking?: { levels: string[]; default: string | null; off: boolean }; llm?: boolean; rated?: boolean; meeting?: boolean } = {}) {
   await installSseMock(page)
   const api = await installM2Api(page, options)
   const host = fixtureHost(label, stale)
@@ -765,6 +787,22 @@ test('reconnects after a stream outage longer than the watchdog and accepts the 
   await expect.poll(() => pushFrame(page, recovered)).toBe(true)
   await expect(page.getByText('Recovered desktop').first()).toBeVisible()
   await expect(page.getByText('17 GiB')).toBeVisible()
+})
+
+test('says how much RAM the overflow can have now and what automatic takes', async ({ page }) => {
+  await connectFixtures(page, 'Fixture desktop', false, { runtime: true })
+  await keepFresh(page)
+  await go(page, '#/hosts/local/models')
+  await openCard(page, 'Basalt')
+  const fit = page.locator('.runtime-fit')
+  await expect(fit).toContainText('RAM for overflow experts: 48 GiB is more than is free: 12 GiB fits now; it can use up to 116 GiB. Change it under Advanced settings.')
+  await page.getByRole('button', { name: 'Advanced settings' }).click()
+  const field = page.getByLabel(/^ram for overflow experts/i)
+  await field.fill('')
+  await expect(field).toHaveAttribute('placeholder', 'Automatic (12)')
+  await expect(fit).toContainText('RAM for overflow experts: Automatic: 12 GiB, what is free now (it can use up to 116 GiB; the rest is read from the SSD, which is slower).')
+  await expect(page.locator('.field-note')).toContainText('Automatic: 12 GiB, what is free now')
+  await expect(fit.locator('.runtime-fit-row').filter({ hasText: 'RAM' }).first()).toContainText('28 GiB needed')
 })
 
 test('starts a model server with the chosen model, GPUs and advanced settings, then stops it', async ({ page }) => {
@@ -2045,6 +2083,48 @@ test('the paperclip uploads files from the computer and the library lists meetin
   await expect(page.locator('.chat-thread').getByRole('button', { name: 'notes.txt' })).toBeVisible()
 })
 
+test('a picture attached in the chat opens larger in a dialog, and downloads only from its button', async ({ page }) => {
+  await connectFixtures(page, 'Fixture desktop', false, { runtime: true, chatReady: true })
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  const conversation = { id: 'conv-pic', title: 'A picture', model_id: 'basalt', created_at: '2026-11-27T10:00:00Z', updated_at: '2026-11-27T10:00:00Z', busy: false }
+  const picture = { file_id: 'a'.repeat(32), name: 'sketch.png', mime: 'image/png', kind: 'image', bytes: png.length }
+  await page.route('**/api/conversations', (route) => route.fulfill({ json: { conversations: [conversation] } }))
+  await page.route('**/api/conversations/conv-pic', (route) => route.fulfill({ json: { conversation, messages: [chatMessage('u1', 1, 'user', { content: 'What is this?', attachments: [picture] }), chatMessage('a1', 2, 'assistant', { content: 'A sketch.' })] } }))
+  await page.route(`**/api/chat-files/${picture.file_id}`, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }))
+  await go(page, '#/hosts/local/chat/conv-pic')
+  const chip = page.locator('.chat-thread').getByRole('button', { name: 'sketch.png' })
+  await expect(chip.locator('img')).toBeVisible()
+  let downloads = 0
+  page.on('download', () => { downloads += 1 })
+  await chip.click()
+  const dialog = page.getByRole('dialog', { name: 'sketch.png' })
+  await expect(dialog.getByRole('img', { name: 'sketch.png' })).toBeVisible()
+  expect(downloads).toBe(0)
+  const download = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Download' }).click()
+  expect((await download).suggestedFilename()).toBe('sketch.png')
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await expect(dialog).toBeHidden()
+})
+
+test('a result with several pictures shows the first large and the rest as named tiles, tiny ones with hard pixel edges', async ({ page }) => {
+  const api = await connectFixtures(page, 'Fixture desktop', false, { images: true })
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
+  const outputs = ['sprites-preview.png', 'sprites.png', '0-down.png', '1-down-right.png'].map((name) => ({ name, mime: 'image/png', bytes: png.length }))
+  api.jobs.push({ id: 'job-00000099', model_id: 'qwen_img', inputs: { prompt: 'A tall mummy' }, status: 'done', progress: 'Done', outputs, error_message: null,
+    created_at: '2026-12-06T10:00:00Z', finished_at: '2026-12-06T10:00:12Z', details: { seconds: 12 }, launch: { preset: 'main', settings: {}, gpus: [0] } })
+  await page.route('**/api/jobs/job-00000099/files/*', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }))
+  await page.reload()  // the result list was read when the page connected
+  await go(page, '#/hosts/local/images')
+  await page.getByRole('complementary').getByRole('button', { name: /^A tall mummy/ }).click()
+  const detail = page.getByRole('dialog')
+  const tiles = detail.getByRole('list', { name: 'The other pictures' })
+  await expect(tiles.getByRole('listitem')).toHaveText(['sprites.png', '0-down.png', '1-down-right.png'])
+  await expect(detail.locator('.job-media img')).toHaveCount(1)  // only the first is large
+  await expect(tiles.getByRole('img', { name: '0-down.png' })).toHaveClass(/enlarged/)  // a 1-pixel picture drawn 112 pixels tall
+  await expect(detail.getByRole('link', { name: '1-down-right.png' })).toHaveAttribute('download', '1-down-right.png')
+})
+
 test('the Overview names and orders its sections as the Models page and the sidebar do, with Decision and workflows on their own', async ({ page }) => {
   await connectFixtures(page, 'Fixture desktop', false, { llm: true, decide: true, meeting: true, songs: true, speech: true, videos: true })
   await go(page, '#/overview')
@@ -2217,6 +2297,23 @@ test('Music is one entry in the sidebar and one page over the running song model
   await picker.selectOption('ace_step')
   await expect(page.getByRole('spinbutton', { name: /^tempo/i })).toHaveValue('90')
   await page.screenshot({ path: 'test-results/screenshots/music.png', fullPage: true })
+})
+
+test('Sounds is one entry in the sidebar and one page for the sound models; an example fills the description', async ({ page }) => {
+  await connectFixtures(page, 'Fixture desktop', false, { sounds: true })
+  await go(page, '#/hosts/local/sounds')
+  const nav = page.getByRole('navigation', { name: 'Main navigation' })
+  await expect(nav.getByRole('link', { name: /^Sounds/ })).toHaveCount(1)
+  await expect(nav.getByRole('link', { name: /^MOSS-SoundEffect/ })).toHaveCount(0)  // not a sidebar entry of its own
+  await expect(page.getByRole('heading', { name: 'Sounds', level: 1 })).toBeVisible()
+  await expect(page.getByText('MOSS: describe what can be heard')).toBeVisible()
+  const make = page.getByRole('form', { name: 'Make a sound' }).getByRole('button', { name: 'Make a sound' })
+  await expect(make).toBeDisabled()
+  await page.getByRole('button', { name: 'Ocean waves' }).click()
+  await expect(page.getByRole('textbox', { name: /^sound/i })).toHaveValue(/Waves rolling onto a sandy beach/)
+  await expect(make).toBeEnabled()
+  await expect(page.getByLabel(/^seamless loop/i)).toHaveValue('no')
+  await page.screenshot({ path: 'test-results/screenshots/sounds.png', fullPage: true })
 })
 
 test('ACE-Step makes a new version of a song or redoes a section of it, starting from a song made here', async ({ page }) => {

@@ -61,14 +61,6 @@
           "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 42.2,
-          "estimated": true,
-          "source": "https://huggingface.co/Qwen/Qwen3.8-27B",
-          "as_of": "2026-11-26",
-          "note": "Agentic coding, reported by the vendor. Best of two harnesses (Claude Code, mini-SWE-agent) at xhigh reasoning. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
-        },
-        {
           "metric": "Arena text Elo (arena.ai)",
           "score": 1437.7,
           "estimated": true,
@@ -241,14 +233,6 @@
           "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 58.7,
-          "estimated": true,
-          "source": "https://huggingface.co/Qwen/Qwen3.8-Flash-Next",
-          "as_of": "2026-11-26",
-          "note": "Agentic coding, reported by the vendor. Best of two harnesses (Claude Code, mini-SWE-agent) at xhigh reasoning. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
-        },
-        {
           "metric": "GPQA Diamond",
           "score": 91.7,
           "estimated": true,
@@ -341,14 +325,6 @@
           "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 64.6,
-          "estimated": true,
-          "source": "https://llmlearner.com/models/hy4-flash",
-          "as_of": "2026-11-26",
-          "note": "Agentic coding, reported by the vendor. Second-hand: Tencent's figure (Thinking High, with tools) as quoted by a mirror, harness not stated. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
-        },
-        {
           "metric": "GPQA Diamond",
           "score": 89.3,
           "estimated": true,
@@ -434,14 +410,6 @@
           "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
           "as_of": "2026-11-26",
           "note": "An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
-        },
-        {
-          "metric": "DeepSWE v1.1",
-          "score": 48.2,
-          "estimated": true,
-          "source": "https://thinkingmachines.ai/model-card/inkling-2-mini",
-          "as_of": "2026-11-26",
-          "note": "Agentic coding, reported by the vendor. mini-swe-agent v2.4.6 only, so not like-for-like with the Qwen figures. Scores the hosted full-precision model, not the quantised build run here, so the build may score lower."
         },
         {
           "metric": "Arena text Elo (arena.ai)",
@@ -2135,14 +2103,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 59.9,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-26",
-          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
-        {
           "metric": "Arena text Elo (arena.ai)",
           "score": 1398,
           "estimated": false,
@@ -2195,14 +2155,6 @@
           "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
           "as_of": "2026-11-26",
           "note": "The LLM Stats composite index. A hosted model that is not run here."
-        },
-        {
-          "metric": "DeepSWE v1.1",
-          "score": 70.5,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-26",
-          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
         },
         {
           "metric": "Arena text Elo (arena.ai)",
@@ -2267,14 +2219,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 72.3,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-26",
-          "note": "Independent run by Mercor (mini-SWE-agent, 113 tasks, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
-        {
           "metric": "Arena text Elo (arena.ai)",
           "score": 1514,
           "estimated": false,
@@ -2337,14 +2281,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 71.4,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-29",
-          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. Anthropic reports 68.8. A hosted model that is not run here."
-        },
-        {
           "metric": "GPQA Diamond",
           "score": 88.7,
           "estimated": false,
@@ -2383,14 +2319,6 @@
           "note": "The LLM Stats composite index. A hosted model that is not run here."
         },
         {
-          "metric": "DeepSWE v1.1",
-          "score": 59.6,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-29",
-          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
-        {
           "metric": "GPQA Diamond",
           "score": 89.8,
           "estimated": false,
@@ -2420,14 +2348,6 @@
       "name": "Claude Opus 4.7",
       "workload": "text",
       "scores": [
-        {
-          "metric": "DeepSWE v1.1",
-          "score": 49.3,
-          "estimated": false,
-          "source": "https://www.deepswe.dev/",
-          "as_of": "2026-11-29",
-          "note": "Independent run by Mercor (mini-SWE-agent, Max effort), not the vendor figure the local models show. A hosted model that is not run here."
-        },
         {
           "metric": "GPQA Diamond",
           "score": 89.7,

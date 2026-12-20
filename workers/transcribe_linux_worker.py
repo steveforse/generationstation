@@ -1,5 +1,5 @@
-"""Speech-to-text worker for the Windows desktop: Qwen3-ASR, Whisper and Parakeet with CUDA inside WSL. Runs on Windows in the
-backend's environment; the model runs in WSL (workers/transcribe_step.py serve), loaded once when the model starts and kept
+"""Speech-to-text worker for the desktop: Qwen3-ASR, Whisper and Parakeet with CUDA on Linux (directly, or in WSL on Windows).
+Runs in the backend's environment; the model runs in its own Linux environment (workers/transcribe_step.py serve), loaded once when the model starts and kept
 until it stops, so a job only pays for the transcription. The files a job writes are the Mac worker's
 (workers/transcribe_mlx_worker.py): transcript.md, .txt, .json, and .srt and .vtt when the lines have times.
 
@@ -24,7 +24,8 @@ from pathlib import Path
 
 import transcript_files
 from gs_worker import JobCancelled, serve
-from meeting_notes_worker import WATCHDOG, Heartbeat, Worker, wsl_path
+from meeting_notes_worker import WATCHDOG, Heartbeat, Worker, linux_path
+from linux_step import WHERE, step_argv, step_env
 
 MIMES = {"transcript.md": "text/markdown", "transcript.txt": "text/plain", "transcript.srt": "application/x-subrip", "transcript.vtt": "text/vtt"}
 ENGINES = ("qwen3_asr", "whisper", "parakeet")
@@ -55,16 +56,16 @@ class Server:
         self.heart = Heartbeat(self.heartbeat).__enter__()
         gpu = self.helper.gpus[0]
         command = (f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={gpu} TOKENIZERS_PARALLELISM=false PYTHONUNBUFFERED=1 HF_HUB_OFFLINE=1;"
-                   f"{quote(self.options['python'])} {quote(wsl_path(STEP))} serve {self.engine} {quote(self.options['model_dir'])}")
-        argv = ["wsl.exe", "-d", self.helper.distro, "--", "bash", wsl_path(watchdog), wsl_path(self.heartbeat), "bash", "-lc", command]
+                   f"{quote(self.options['python'])} {quote(linux_path(STEP))} serve {self.engine} {quote(self.options['model_dir'])}")
+        argv = step_argv(self.helper.distro, "bash", linux_path(watchdog), linux_path(self.heartbeat), "bash", "-lc", command)
         self.process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                        encoding="utf-8", errors="replace", bufsize=1)
+                                        encoding="utf-8", errors="replace", bufsize=1, env=step_env())
         self.replies: queue.Queue = queue.Queue()
         threading.Thread(target=self._read, daemon=True).start()
         ready = self._wait(lambda reply: "ready" in reply, float(self.options.get("ready_seconds", 600)))
         if not ready.get("ready"):
             raise RuntimeError(ready.get("error") or "the speech model did not load")
-        self.log(f"{self.engine} loaded in WSL in {ready.get('seconds')} s")
+        self.log(f"{self.engine} loaded{WHERE} in {ready.get('seconds')} s")
 
     def _read(self):
         for raw in self.process.stdout:
@@ -76,7 +77,7 @@ class Server:
                 except ValueError:
                     pass
             if line and "\r" not in line and "it/s]" not in line:  # progress bars are noise in the log
-                self.log("[wsl] " + line[:300].encode("ascii", "replace").decode("ascii"))
+                self.log("[server] " + line[:300].encode("ascii", "replace").decode("ascii"))
         self.replies.put({"ok": False, "ready": False, "error": "the speech model's process ended"})
 
     def _wait(self, match, timeout, job=None):
@@ -116,15 +117,15 @@ def generate(server, inputs, job):
     work.mkdir(parents=True, exist_ok=True)
     wav = work / "audio.wav"
     job.report("Preparing the audio")
-    server.helper.wsl(f"ffmpeg -nostdin -hide_banner -loglevel error -y -i {quote(wsl_path(recording['path']))} -vn -ac 1 -ar 16000 -c:a pcm_s16le "
-                      f"{quote(wsl_path(wav))} && echo '{{\"ok\": true}}'", job)
+    server.helper.linux(f"ffmpeg -nostdin -hide_banner -loglevel error -y -i {quote(linux_path(recording['path']))} -vn -ac 1 -ar 16000 -c:a pcm_s16le "
+                      f"{quote(linux_path(wav))} && echo '{{\"ok\": true}}'", job)
     seconds = wav.stat().st_size / 32000  # 16-bit mono at 16 kHz
     if seconds < 0.2:
         raise ValueError("That file has no sound to write down.")
     terms = ", ".join(term.strip() for term in (inputs.get("terms") or "").replace("\n", ",").split(",") if term.strip())
     job.report("Listening")
     out = work / "segments.json"
-    reply = server.request({"id": job.job_id, "audio": wsl_path(wav), "out": wsl_path(out), "language": inputs.get("language") or "auto",
+    reply = server.request({"id": job.job_id, "audio": linux_path(wav), "out": linux_path(out), "language": inputs.get("language") or "auto",
                             "terms": terms}, job)
     segments = json.loads(out.read_text(encoding="utf-8"))
     if not any(segment.get("text") for segment in segments):

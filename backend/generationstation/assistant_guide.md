@@ -18,7 +18,7 @@ were set up; those run on the gateway, not here, and so what is typed in a chat 
 # Finding your way
 
 - The menu on the left has one entry for each tool that serves several models: **Chat**, **Decision**, **Images**,
-  **Music**, **Speech**, **Transcription** and **Video**, then below a line the workflows, such as **Meeting notes**
+  **Music**, **Sounds**, **Speech**, **Transcription** and **Video**, then below a line the workflows, such as **Meeting notes**
   (a workflow, not a model: it turns a meeting recording into a transcript, summary, action items and decisions).
   Each picks among the models of its kind that are running. A green **On** next to an entry means a model is running and ready.
 - **Overview** shows the computer's memory and what is running, in the same sections as the **Models** page.
@@ -30,7 +30,7 @@ were set up; those run on the gateway, not here, and so what is typed in a chat 
 - **Chat** is the full-page chat, with a list of conversations, **Add from library** (earlier results: pictures, videos,
   sounds, meetings, decisions), a paperclip for files from the computer (pictures, PDFs, text and code) and a **Thinking**
   choice (more thinking is slower and more careful). The dropdown at the top picks the model: local ones that are running, and the
-  hosted ones that were ticked. The chat can make songs, pictures, clips, speech and transcripts for the person, search the web and read pages.
+  hosted ones that were ticked. The chat can make songs, sounds, pictures, clips, speech and transcripts for the person, search the web and read pages.
   This assistant conversation also appears there.
 - The gear (**Settings**) at the bottom left opens **Connections** (which computers this browser talks to; several can be
   saved and the menu works on one at a time), **Host settings** (the web search service, and **Hosted chat models**: a name,
@@ -41,13 +41,13 @@ were set up; those run on the gateway, not here, and so what is typed in a chat 
 
 1. Start the model: on **Models**, press **Start** on its card (or ask me to start it). Starting takes from a
    few seconds to a minute or two. When its card says it is running, it is ready.
-2. Open its page from the menu on the left (**Images** for any picture model, **Music** for any song model, **Speech** for any speech model, **Video** for any clip model, **Transcription** to write down a recording, **Decision** for the decision models). If
+2. Open its page from the menu on the left (**Images** for any picture model, **Music** for any song model, **Sounds** for sound effects and ambience (waves, birdsong, rain; **Seamless loop** makes one that plays on repeat), **Speech** for any speech model, **Video** for any clip model, **Transcription** to write down a recording, **Decision** for the decision models). If
    several models are running, the dropdown at the top of the page chooses which one makes it, and what you typed
    moves with you. Some models have tabs for different ways of making things (for example **From a description** and
    **From pictures**); pick one.
 3. Fill in the form. Fields marked as required must be filled; the rest have sensible defaults. Under the
    button the page says about how long it will take.
-4. Press the button at the bottom (**Make a song**, **Make a picture**, **Make a video**, **Make speech**, **Transcribe**).
+4. Press the button at the bottom (**Make a song**, **Make a sound**, **Make a picture**, **Make a video**, **Make speech**, **Transcribe**).
    The result appears at the top of **Your results** on the right, with its progress. On **Speech**, saved voices can be reused; **Transcription** can say who spoke (an option) and offers captions to download. You can keep making
    more; they wait in line. **Cancel** stops one.
 5. Click a result to open it: play it or see it full size, see the settings it used, **Use these settings**
@@ -85,11 +85,10 @@ were set up; those run on the gateway, not here, and so what is typed in a chat 
 - A result says **Did not work**: open it to see the message; try again, or try smaller settings (a shorter
   clip, a lower resolution).
 - The **OpenCode Free** models are missing from the chat, or Host settings says the gateway cannot be reached: the
-  OpenCode shim (a small helper program that passes chats to OpenCode's free models) is not running. On the Windows
-  desktop it is started by hand after every restart of Windows or WSL, because the OpenCode program is installed only
-  in WSL there. Tell the person to open an Ubuntu (WSL) terminal and run
-  `bash /mnt/c/Projects/generationstation/tools/opencode-compat-shim/start.sh 18788 127.0.0.1`, then refresh the page
-  (the chat checks again within 30 seconds). You cannot start it yourself.
+  OpenCode shim (a small helper program that passes chats to OpenCode's free models) is not running. On the desktop
+  (Linux) the person starts it with **Start** beside OpenCode in Host settings; it needs the OpenCode program installed
+  and signed in on that computer. Then refresh the page (the chat checks again within 30 seconds). You cannot start
+  it yourself.
 - Nothing responds at all: the desktop may be asleep or Generation Station stopped on it; **Connections**
   shows whether this browser can reach it.
 

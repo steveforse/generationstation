@@ -19,8 +19,8 @@ class WanVideoRuntime(WorkerRuntime):
 
 SHAPE = InputSpec(label="Shape", kind="choice", options=("landscape", "portrait", "square"), default="landscape",
                   help="Landscape 832x480, portrait 480x832, square 640x640.")
-# Every length a Wan model may offer, in frames (4n+1, 24 per second). A model's `lengths` option names the ones its
-# machine runs; without it, the Mac's two (longer clips need more memory than a Mac offers).
+# The Mac's lengths, in frames (4n+1, 24 per second); the rest are older names kept for jobs saved before a model with a
+# `max_seconds` option took a length in whole seconds (1 to that, at most 5: Wan 2.2 is made for clips of up to 121 frames).
 FRAMES = {"very short": 17, "short": 33, "2 seconds": 49, "3 seconds": 73, "5 seconds": 121}
 MAC_LENGTHS = "short,very short"
 LENGTH = InputSpec(label="Length", kind="choice", options=tuple(FRAMES), default="short",
@@ -57,9 +57,9 @@ class WanVideoPlugin(WorkerPlugin):
         TimingSpec(preset="mlx", gpu=0, when={"length": "very short"}, seconds=60),
         # Windows (Diffusers, BF16, parts moved to the RTX 5090 as they run), 1280x704, 50 steps, 2026-11-30, timed alone:
         # 2 s 156 s, 3 s 253 s, 5 s 526 s (16.9 GiB reserved at the peak).
-        TimingSpec(preset="diffusers", gpu=0, when={"length": "2 seconds"}, seconds=160),
-        TimingSpec(preset="diffusers", gpu=0, when={"length": "3 seconds"}, seconds=255),
-        TimingSpec(preset="diffusers", gpu=0, when={"length": "5 seconds"}, seconds=530),
+        TimingSpec(preset="diffusers", gpu=0, when={"length": "2"}, seconds=160),
+        TimingSpec(preset="diffusers", gpu=0, when={"length": "3"}, seconds=255),
+        TimingSpec(preset="diffusers", gpu=0, when={"length": "5"}, seconds=530),
     )
     modes: ClassVar[dict[str, ModeSpec]] = {
         "text": ModeSpec(label="From a description", help="Wan imagines the clip from your words.",
@@ -81,22 +81,25 @@ class WanVideoPlugin(WorkerPlugin):
                "image": {"prompt": "prompt", "shape": "shape", "length": "length", "negative": "negative_prompt", "seed": "seed", "first": "image"}})
 
     def mode_inputs(self, mode, runtime=None):
-        """The form with this model's own lengths and shapes (the `lengths` and `shapes` options of its default preset; the
-        Mac's two short lengths when it names none). Without a model, every length (for the timings' checks)."""
+        """The form with this model's own length and shapes: a length in whole seconds up to the `max_seconds` option of its
+        default preset, or the Mac's two short lengths when it has none; the `shapes` option's sizes. Without a model, every
+        named length."""
         inputs = super().mode_inputs(mode, runtime)
         preset = runtime.presets.get(runtime.default_preset) if runtime is not None and getattr(runtime, "presets", None) else None
         if inputs is None or preset is None:
             return inputs
         options = preset.options
         inputs = dict(inputs)
-        if not options.get("lengths"):
+        if not options.get("max_seconds"):
             inputs["length"] = inputs["length"].model_copy(update={"options": tuple(MAC_LENGTHS.split(","))})
         else:
-            lengths = tuple(item.strip() for item in str(options["lengths"]).split(",") if item.strip() in FRAMES)
-            inputs["length"] = inputs["length"].model_copy(update={
-                "options": lengths, "default": lengths[0],
-                "help": "The clip's length. Longer clips take longer: " + ", ".join(f"{key} about {round(t.seconds / 60, 1):g} min"
-                        for key in lengths for t in self.timings if t.preset == runtime.default_preset and t.when.get("length") == key) + "."})
+            top = min(int(options["max_seconds"]), 5)
+            measured = ", ".join(f"{t.when['length']} s about {round(t.seconds / 60, 1):g} min" for t in self.timings
+                                 if t.preset == runtime.default_preset and "length" in t.when)
+            inputs["length"] = InputSpec(
+                label="Length (seconds)", kind="int", minimum=1, maximum=top, default=min(2, top),
+                help=f"1 to {top} seconds (Wan 2.2 is made for clips of up to 5 seconds). Longer clips take longer"
+                     + (f": {measured}." if measured else "."))
         if options.get("shapes") == "720p":
             inputs["shape"] = inputs["shape"].model_copy(update={"help": SHAPES_720P})
         return inputs

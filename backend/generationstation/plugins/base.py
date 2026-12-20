@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .images import ImageInfo
 from .music import MusicInfo
+from .sound import SoundInfo
 from .speech import SpeechInfo
 from .transcribe import TranscribeInfo
 from .video import VideoInfo
@@ -52,7 +53,7 @@ READABLE_AUDIO = (".wav", ".mp3", ".flac", ".ogg")
 class InputSpec(BaseModel):
     """One field of a generation form (what the person types to make a song, image, ...).
 
-    A "files" field takes uploads: `accept` names the kinds ("image", "video", "audio", "transcript", or "spreadsheet" for
+    A "files" field takes uploads: `accept` names the kinds ("image", "video", "audio", "transcript", "palette", or "spreadsheet" for
     a .csv or .tsv file) and `max_count` how many; `formats`, when set, limits them to those file endings (".wav", ...).
     Its value is a list of upload IDs; the worker receives the files' paths.
     A "crop" field is the framing of the picture in the files field `target`, chosen on a preview when the
@@ -75,7 +76,7 @@ class InputSpec(BaseModel):
     placeholder: str | None = None
     help: str
     advanced: bool = False
-    accept: tuple[Literal["image", "video", "audio", "transcript", "spreadsheet"], ...] = ()
+    accept: tuple[Literal["image", "video", "audio", "transcript", "spreadsheet", "palette"], ...] = ()
     formats: tuple[str, ...] = ()
     max_count: int | None = Field(default=None, ge=1, le=12)
     # An "int" field drawn as a slider between minimum and maximum (both needed) in steps of `step`; its value is shown divided
@@ -244,11 +245,13 @@ class RuntimePlugin:
     modes: ClassVar[dict[str, ModeSpec]] = {}
     image: ClassVar[ImageInfo | None] = None  # a picture model's capabilities (plugins/images.py), for the shared Images page
     music: ClassVar[MusicInfo | None] = None  # a song model's capabilities (plugins/music.py), for the shared Music page
+    sound: ClassVar[SoundInfo | None] = None  # a sound model's capabilities (plugins/sound.py), for the shared Sounds page
     video: ClassVar[VideoInfo | None] = None  # a video model's capabilities (plugins/video.py), for the shared Video page
     transcribe: ClassVar[TranscribeInfo | None] = None  # a transcription model's capabilities (plugins/transcribe.py), for the shared Transcribe page
     speech: ClassVar[SpeechInfo | None] = None  # a speech model's capabilities (plugins/speech.py), for the shared Speech page
     output_kind: ClassVar[str | None] = None  # "audio", "image", "video" or "document" (text files)
     text_model_jobs: ClassVar[bool] = False  # its jobs may ask the host for a running text model (text_models.py)
+    picture_model_jobs: ClassVar[bool] = False  # its jobs may ask the host for a running picture model (picture_models.py)
     # Other programs whose GPU memory belongs to this model while it runs (display only): Drama 3 runs inside WSL,
     # whose GPU memory Windows charges to the virtual machine's process, vmwp.
     gpu_helpers: ClassVar[tuple[str, ...]] = ()
@@ -314,6 +317,13 @@ class RuntimePlugin:
         """Return (ram_gib, {gpu_index: free_gib_needed}). Override when settings change the need."""
         return preset.estimate.ram_gib, {i: preset.estimate.gpu_min_free_gib[i]
                                          for i in gpus if i in preset.estimate.gpu_min_free_gib}
+
+    def ram_room(self, runtime: BaseRuntime, preset: BasePreset, values: dict, gpus: list[int],
+                 free_ram_gib: float | None) -> dict[str, dict]:
+        """Settings sized from the RAM free for this start (`free_ram_gib`: available less headroom and reservations,
+        None when unknown): {key: {"fits_up_to", "automatic", "most_useful"}} in the setting's unit. An empty value
+        of such a setting starts with "automatic"; None there means the free RAM is unknown, and a start is refused."""
+        return {}
 
     # ----- process -----------------------------------------------------------------------
 

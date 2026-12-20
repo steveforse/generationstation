@@ -1,4 +1,4 @@
-"""Unlimited-SVG worker for Windows: Baidu's picture-to-SVG model on vLLM in WSL (vLLM needs Linux). MIT licence.
+"""Unlimited-SVG worker: Baidu's picture-to-SVG model on vLLM, run directly on Linux or in WSL on Windows (vLLM needs Linux). MIT licence.
 
 The vLLM server runs under the meeting notes' heartbeat watchdog, so it stops when this worker is stopped. It listens on a Unix
 socket inside WSL: vLLM's TCP port did not answer connections in this WSL (as for the meeting notes, 2026-11-23, and again
@@ -22,8 +22,9 @@ import time
 from pathlib import Path
 
 from gs_worker import THUMBNAIL, JobCancelled, serve
-from h2o_wsl import card_share, quote
-from meeting_notes_worker import WATCHDOG, Heartbeat, wsl_path
+from h2o_linux import card_share, quote
+from meeting_notes_worker import WATCHDOG, Heartbeat, linux_path
+from linux_step import WHERE, step_argv, step_env
 
 # The card's advice: low temperature for drawings, diagrams and charts (exact geometry and text), 0.5-0.8 for photos (fewer
 # repeated loops, livelier strokes). Greedy for drawings, as the card's own examples run. Used when the form sends no looseness.
@@ -60,9 +61,9 @@ class Server:
                                        model=quote(options["model_path"]), util=card_share(gpu, float(options.get("gpu_gib", 9.6)))),
                           encoding="utf-8", newline="\n")
         self.heart = Heartbeat(heartbeat).__enter__()
-        argv = ["wsl.exe", "-d", self.distro, "--", "bash", wsl_path(watchdog), wsl_path(heartbeat), "bash", wsl_path(script)]
+        argv = step_argv(self.distro, "bash", linux_path(watchdog), linux_path(heartbeat), "bash", linux_path(script))
         self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                        text=True, encoding="utf-8", errors="replace", bufsize=1)
+                                        text=True, encoding="utf-8", errors="replace", bufsize=1, env=step_env())
         threading.Thread(target=self._forward, daemon=True).start()
         started, deadline = time.perf_counter(), time.time() + float(options.get("ready_seconds", 900))
         while not self.ready():
@@ -71,22 +72,22 @@ class Server:
             if time.time() > deadline:
                 raise TimeoutError("Unlimited-SVG's server did not start in time.")
             time.sleep(3)
-        self.log(f"[worker] Unlimited-SVG ready in WSL in {time.perf_counter() - started:.0f} s")
+        self.log(f"[worker] Unlimited-SVG ready{WHERE} in {time.perf_counter() - started:.0f} s")
 
     def _forward(self):
         for raw in self.process.stdout:
             line = raw.strip()
             if line and "\r" not in line and "it/s]" not in line and "profile/s]" not in line:
-                self.log("[wsl] " + line[:300].encode("ascii", "replace").decode("ascii"))
+                self.log("[server] " + line[:300].encode("ascii", "replace").decode("ascii"))
 
     def client(self, *args):
         """The command line that runs the client in WSL with vLLM's Python."""
-        command = f"cd {quote(self.server_dir)} && exec .venv/bin/python -I {quote(wsl_path(CLIENT))} " + " ".join(quote(a) for a in args)
-        return ["wsl.exe", "-d", self.distro, "--", "bash", "-c", command]
+        command = f"cd {quote(self.server_dir)} && exec .venv/bin/python -I {quote(linux_path(CLIENT))} " + " ".join(quote(a) for a in args)
+        return step_argv(self.distro, "bash", "-c", command)
 
     def ready(self):
         return subprocess.run(self.client("health", self.socket), stdin=subprocess.DEVNULL, capture_output=True,
-                              timeout=60, check=False).returncode == 0
+                              timeout=60, check=False, env=step_env()).returncode == 0
 
 
 def load(config, log=print):
@@ -106,10 +107,10 @@ def generate(server, inputs, job):
     cancel = Path(job.dir) / "cancel"
     cancel.unlink(missing_ok=True)
     job.report("Redrawing the picture as SVG")
-    process = subprocess.Popen(server.client("convert", server.socket, wsl_path(picture), wsl_path(svg), wsl_path(preview),
-                                             str(temperature), str(max_tokens), str(seed), wsl_path(cancel)),
+    process = subprocess.Popen(server.client("convert", server.socket, linux_path(picture), linux_path(svg), linux_path(preview),
+                                             str(temperature), str(max_tokens), str(seed), linux_path(cancel)),
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                               encoding="utf-8", errors="replace", bufsize=1)
+                               encoding="utf-8", errors="replace", bufsize=1, env=step_env())
     result = None
     try:
         for line in process.stdout:

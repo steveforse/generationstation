@@ -1,5 +1,6 @@
 """Text models: one entry per model; the card chosen decides which engine runs it, and nothing else shows that."""
 import json
+import os
 
 import pytest
 
@@ -56,8 +57,21 @@ def test_the_4080_runs_strata_with_the_settings_as_engine_flags(tmp_path):
     for flag, value in [("--max-context", "65536"), ("--vision", "D:/ink/Vision.strata"), ("--kv", "fp8"),
                         ("--vram-reserve-mib", "700"), ("--draft", "dspark")]:
         assert args[args.index(flag) + 1] == value
+    assert "conversation_cache_gb" not in config  # unset: Strata's own default
     values_off, _ = resolve_settings(LLM, preset, {"vision": "off"}, [1])
     assert "--vision" not in json.loads(LLM.launch(runtime, preset, values_off, [1], {}, tmp_path).files["strata-config.json"])["args"]
+
+
+def test_a_strata_card_can_turn_off_the_conversation_cache_on_disk(tmp_path):
+    runtime, preset = setup()
+    preset.cards["1"].conversation_cache_gb = 0
+    values, gpus = resolve_settings(LLM, preset, {}, [1])
+    config = json.loads(LLM.launch(runtime, preset, values, gpus, {}, tmp_path).files["strata-config.json"])
+    assert config["conversation_cache_gb"] == 0
+    with pytest.raises(CatalogError, match="conversation_cache_gb only applies"):
+        parse_catalog({"runtimes": {"x": {"kind": "llm", "name": "X", "workload": "text", "port": 8162, "default_preset": "main",
+                                          "presets": {"main": {"name": "X", "gpus": [0], "allowed_gpus": [0],
+                                                               "cards": {"0": {**BASALT, "conversation_cache_gb": 0}}}}}}})
 
 
 def test_the_5090_runs_basalt_with_its_own_keys(tmp_path):
@@ -65,7 +79,7 @@ def test_the_5090_runs_basalt_with_its_own_keys(tmp_path):
     values, gpus = resolve_settings(LLM, preset, {}, [0])
     spec = LLM.launch(runtime, preset, values, gpus, {"PATH": "P"}, tmp_path)
     assert spec.argv[:2] == ["C:/basalt/bin/basalt.exe", "serve"] and spec.cwd == "C:/basalt"
-    assert spec.env["PATH"] == "C:/cuda;P" and spec.env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
+    assert spec.env["PATH"] == "C:/cuda" + os.pathsep + "P" and spec.env["CUDA_DEVICE_ORDER"] == "PCI_BUS_ID"
     entry = json.loads(spec.files["basalt-config.json"])["models"][0]
     assert entry == {"alias": "Inkling-Unbound", "model": "D:/unbound.basalt", "gpu": "0", "max-context": 131072,
                      "vision": "dynamic", "kv": "fp8", "vram-reserve-mib": 700}
@@ -322,3 +336,54 @@ def test_a_tabbyapi_card_setup_must_name_its_server_and_build():
             "kind": "llm", "name": "GLM", "workload": "text", "port": 8163, "default_preset": "main",
             "presets": {"main": {"name": "GLM", "gpus": [0], "settings": {}, "estimate": {"ram_gib": 1, "gpu_min_free_gib": {}},
                                  "cards": {"0": {"engine": "tabbyapi", "estimate": {"ram_gib": 1, "gpu_min_free_gib": {}}}}}}}}})
+
+
+def test_a_card_run_from_stratas_own_config_reads_pictures_only_if_that_file_loads_the_reader(tmp_path):
+    _, preset = setup()
+    values, gpus = resolve_settings(LLM, preset, {"vision": "card"}, [1])
+    assert LLM.reads_pictures(preset, values, gpus) is True
+    assert LLM.reads_pictures(preset, {**values, "vision": "off"}, gpus) is False
+    blind, seeing = tmp_path / "blind.json", tmp_path / "seeing.json"
+    blind.write_text(json.dumps({"exe": "component:strata-engine", "args": ["--native", "m.gguf"]}))
+    seeing.write_text(json.dumps({"exe": "component:strata-engine", "args": ["--native", "m.gguf", "--vision", "v.gguf"]}))
+    for path, expected in ((blind, False), (seeing, True)):
+        preset.cards["1"] = preset.cards["1"].model_copy(update={"engine_config": str(path)})
+        assert LLM.reads_pictures(preset, values, gpus) is expected
+
+
+def other_card_catalog(**card):
+    return parse_catalog({"runtimes": {"q": {
+        "kind": "llm", "name": "Q", "workload": "text", "port": 8164, "default_preset": "main",
+        "presets": {"main": {
+            "name": "Q", "gpus": [0], "allowed_gpus": [0], "vision_options": ["card", "other_card", "off"],
+            "settings": {"vision": "other_card"}, "estimate": {"ram_gib": 6, "gpu_min_free_gib": {"0": 24}},
+            "cards": {"0": {**BASALT, **card}}}}}}})
+
+
+def test_basalt_can_read_pictures_on_the_other_card_and_reserves_room_there(tmp_path):
+    runtime = other_card_catalog(vision_card=1, vision_card_gib=2).runtimes["q"]
+    preset = runtime.presets["main"]
+    values, gpus = resolve_settings(LLM, preset, {}, [0])
+    assert values["vision"] == "other_card" and gpus == [0]
+    entry = json.loads(LLM.launch(runtime, preset, values, gpus, {}, tmp_path).files["basalt-config.json"])["models"][0]
+    assert entry["gpu"] == "0" and entry["vision"] == "1"
+    assert LLM.estimate(runtime, preset, values, gpus) == (7, {0: 24, 1: 2})
+    assert LLM.estimate(runtime, preset, {"vision": "card"}, gpus) == (7, {0: 24})
+    values_card, _ = resolve_settings(LLM, preset, {"vision": "card"}, [0])
+    assert json.loads(LLM.launch(runtime, preset, values_card, gpus, {}, tmp_path)
+                      .files["basalt-config.json"])["models"][0]["vision"] == "dynamic"
+    assert LLM.reads_pictures(preset, values, gpus)
+
+
+def test_the_other_card_reader_needs_a_card_the_model_does_not_run_on():
+    with pytest.raises(CatalogError, match="needs vision_card"):
+        other_card_catalog()
+    with pytest.raises(CatalogError, match="does not run on"):
+        other_card_catalog(vision_card=0, vision_card_gib=2)
+    with pytest.raises(CatalogError, match="go together"):
+        other_card_catalog(vision_card=1)
+    with pytest.raises(CatalogError, match="only applies to Basalt"):
+        parse_catalog({"runtimes": {"x": {"kind": "llm", "name": "X", "workload": "text", "port": 8162,
+                                          "default_preset": "main", "presets": {"main": {
+                                              "name": "X", "gpus": [1], "allowed_gpus": [1],
+                                              "cards": {"1": {**STRATA, "vision_card": 0, "vision_card_gib": 2}}}}}}})

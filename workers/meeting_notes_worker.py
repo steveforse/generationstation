@@ -1,7 +1,7 @@
 """Meeting notes: a recording in, a speaker-labelled transcript, a summary, action items and decisions out.
 
-Each job: convert the recording to 16 kHz mono (ffmpeg in WSL); wait until the card has room; run the speech engine
-in WSL (workers/meeting_pipeline.py, one process per step that exits when done, so the card is free afterwards);
+Each job: convert the recording to 16 kHz mono (ffmpeg); wait until the card has room; run the speech engine
+on Linux, directly or in WSL on Windows (workers/meeting_pipeline.py, one process per step that exits when done, so the card is free afterwards);
 then, for notes, ask the host for a text model (job.need("text_model")): the host starts one if none runs, through
 its normal capacity checks, and may stop it again when the job ends. With it the worker corrects the transcript in
 chunks and extracts the notes as checked JSON.
@@ -31,6 +31,7 @@ from pathlib import Path, PureWindowsPath
 
 import meeting_transcript
 from gs_worker import JobCancelled, serve
+from linux_step import step_argv, step_env
 
 HEARTBEAT_SECONDS = 5
 STALE_SECONDS = 30
@@ -106,7 +107,7 @@ Transcript:
 {transcript}"""
 
 
-def wsl_path(path):
+def linux_path(path):
     windows = PureWindowsPath(path)
     if not windows.drive:
         return str(path).replace("\\", "/")
@@ -156,7 +157,7 @@ class Worker:
 
     # ----- WSL steps ------------------------------------------------------------------------------
 
-    def wsl(self, command, job=None, timeout=7200):
+    def linux(self, command, job=None, timeout=7200):
         """Run a shell command (in WSL under the heartbeat watchdog, or locally) and return the last JSON line it printed."""
         if self.local:
             env = dict(os.environ, TOKENIZERS_PARALLELISM="false", PYTHONUNBUFFERED="1")
@@ -165,9 +166,9 @@ class Worker:
             heart = contextlib.nullcontext()
         else:
             env = f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={self.gpus[0]} TOKENIZERS_PARALLELISM=false;"
-            argv = ["wsl.exe", "-d", self.distro, "--", "bash", wsl_path(self.watchdog), wsl_path(self.heartbeat),
-                    "bash", "-lc", env + command]
-            kwargs = {}
+            argv = step_argv(self.distro, "bash", linux_path(self.watchdog), linux_path(self.heartbeat),
+                             "bash", "-lc", env + command)
+            kwargs = {"env": step_env()}
             heart = Heartbeat(self.heartbeat)
         with heart:
             process = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -245,7 +246,7 @@ class Worker:
 
     def transcribe(self, audio, work, terms, job):
         o = self.options
-        script = wsl_path(Path(__file__).with_name("meeting_pipeline.py"))
+        script = linux_path(Path(__file__).with_name("meeting_pipeline.py"))
         segments = work / "segments.json"
         engine = o.get("engine", "qwen")
         q = lambda v: "'" + str(v).replace("'", "'\\''") + "'"
@@ -253,25 +254,25 @@ class Worker:
             self.wait_for_card(job, float(o.get("need_gib", 12)))
             job.report("Working out who spoke when")
             turns = work / "turns.json"
-            r1 = self.wsl(f"{q(o['diar_python'])} {q(script)} diarize {q(wsl_path(audio))} {q(wsl_path(turns))} "
+            r1 = self.linux(f"{q(o['diar_python'])} {q(script)} diarize {q(linux_path(audio))} {q(linux_path(turns))} "
                           f"{q(o.get('diarizen_model', 'BUT-FIT/diarizen-wavlm-large-s80-md'))}", job)
             job.report(f"Transcribing {r1.get('speakers')} speakers")
-            r2 = self.wsl(f"{q(o['qwen_python'])} {q(script)} turns {q(wsl_path(audio))} {q(wsl_path(turns))} "
-                          f"{q(wsl_path(segments))} {q(o['qwen_model'])} {q(terms)}", job)
+            r2 = self.linux(f"{q(o['qwen_python'])} {q(script)} turns {q(linux_path(audio))} {q(linux_path(turns))} "
+                          f"{q(linux_path(segments))} {q(o['qwen_model'])} {q(terms)}", job)
             stats = {"diarize_seconds": r1.get("seconds"), "transcribe_seconds": r2.get("seconds")}
         elif engine == "mlx":
             job.report("Working out who spoke when")
             turns = work / "turns.json"
-            r1 = self.wsl(f"{q(o['python'])} {q(script)} sherpa {q(wsl_path(audio))} {q(wsl_path(turns))} "
+            r1 = self.linux(f"{q(o['python'])} {q(script)} sherpa {q(linux_path(audio))} {q(linux_path(turns))} "
                           f"{q(o['segmentation_model'])} {q(o['embedding_model'])} {q(o.get('diar_threshold', 0.4))}", job)
             job.report(f"Transcribing {r1.get('speakers')} speakers")
-            r2 = self.wsl(f"{q(o['python'])} {q(script)} mlxturns {q(wsl_path(audio))} {q(wsl_path(turns))} "
-                          f"{q(wsl_path(segments))} {q(o['asr_model'])} {q(terms)}", job)
+            r2 = self.linux(f"{q(o['python'])} {q(script)} mlxturns {q(linux_path(audio))} {q(linux_path(turns))} "
+                          f"{q(linux_path(segments))} {q(o['asr_model'])} {q(terms)}", job)
             stats = {"diarize_seconds": r1.get("seconds"), "transcribe_seconds": r2.get("seconds")}
         elif engine == "vibevoice":
             self.wait_for_card(job, float(o.get("need_gib", 20)))
             job.report("Transcribing (who spoke, what and when)")
-            r = self.wsl(f"{q(o['vibevoice_python'])} {q(script)} vibevoice {q(wsl_path(audio))} {q(wsl_path(segments))} "
+            r = self.linux(f"{q(o['vibevoice_python'])} {q(script)} vibevoice {q(linux_path(audio))} {q(linux_path(segments))} "
                          f"{q(o['vibevoice_model'])} {q(terms)}", job)
             stats = {"transcribe_seconds": r.get("seconds")}
         elif engine == "nemotron":
@@ -288,12 +289,12 @@ class Worker:
         python = o.get("ocr_python") or (o.get("python") if o.get("engine") == "mlx" else None)
         if not python:
             return {}, {"name_tags": "not set up"}
-        script = wsl_path(Path(__file__).with_name("meeting_pipeline.py"))
+        script = linux_path(Path(__file__).with_name("meeting_pipeline.py"))
         out = segments.with_name("name-tags.json")
         q = lambda v: "'" + str(v).replace("'", "'\\''") + "'"
         job.report("Reading speaker names from the video")
         try:
-            result = self.wsl(f"{q(python)} {q(script)} nametags {q(wsl_path(video))} {q(wsl_path(segments))} {q(wsl_path(out))}", job)
+            result = self.linux(f"{q(python)} {q(script)} nametags {q(linux_path(video))} {q(linux_path(segments))} {q(linux_path(out))}", job)
             tags = json.loads(out.read_text(encoding="utf-8"))
         except JobCancelled:
             raise
@@ -323,14 +324,14 @@ class Worker:
                     raise RuntimeError(f"The speech model did not start: {self._server_error}")
                 if time.time() - started > float(o.get("start_timeout", 1500)):
                     raise TimeoutError("The speech model did not start in time")
-                code = subprocess.run(["wsl.exe", "-d", self.distro, "--", "bash", "-lc", check],
+                code = subprocess.run(step_argv(self.distro, "bash", "-lc", check), env=step_env(),
                                       capture_output=True, text=True, timeout=30, check=False).stdout.strip()
                 if code == "200":
                     break
                 time.sleep(10)
             ready = time.time() - started
             job.report("Transcribing (who spoke, what and when)")
-            r = self.wsl(f"{q(o['nemotron_python'])} {q(script)} nemotron {q(wsl_path(audio))} {q(wsl_path(segments))} "
+            r = self.linux(f"{q(o['nemotron_python'])} {q(script)} nemotron {q(linux_path(audio))} {q(linux_path(segments))} "
                          f"{q(socket)} {q(terms)}", job)
             return {"engine_start_seconds": round(ready, 1), "transcribe_seconds": r.get("seconds")}
         finally:
@@ -340,11 +341,11 @@ class Worker:
     def _serve_until_done(self, serve_script, job):
         """Run the Nemotron server in WSL under its own heartbeat until the job is through with it."""
         beat = self.launch_dir / "meeting-heartbeat-server"
-        argv = ["wsl.exe", "-d", self.distro, "--", "bash", wsl_path(self.watchdog), wsl_path(beat), "bash", "-lc",
-                f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={self.gpus[0]}; bash {wsl_path(serve_script)}"]
+        argv = step_argv(self.distro, "bash", linux_path(self.watchdog), linux_path(beat), "bash", "-lc",
+                         f"export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={self.gpus[0]}; bash {linux_path(serve_script)}")
         log_path = self.launch_dir / "meeting-nemotron.log"
         with Heartbeat(beat) as heart, open(log_path, "a", encoding="utf-8", errors="replace") as log:
-            process = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT)
+            process = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT, env=step_env())
             while not self._serving.wait(2):
                 if process.poll() is not None:
                     tail = log_path.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-5:]
@@ -513,8 +514,8 @@ def generate(worker, inputs, job):
         audio = work / "audio.wav"
         job.report("Preparing the audio")
         q = lambda v: "'" + str(v).replace("'", "'\\''") + "'"
-        worker.wsl(f"ffmpeg -nostdin -hide_banner -loglevel error -y -i {q(wsl_path(recording['path']))} -vn -ac 1 -ar 16000 "
-                   f"-c:a pcm_s16le {q(wsl_path(audio))} && echo '{{\"ok\": true}}'", job)
+        worker.linux(f"ffmpeg -nostdin -hide_banner -loglevel error -y -i {q(linux_path(recording['path']))} -vn -ac 1 -ar 16000 "
+                   f"-c:a pcm_s16le {q(linux_path(audio))} && echo '{{\"ok\": true}}'", job)
         started = time.time()
         raw, stats = worker.transcribe(audio, work, terms, job)
         stats["speech_seconds"] = round(time.time() - started, 1)

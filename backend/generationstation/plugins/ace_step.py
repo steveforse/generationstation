@@ -58,8 +58,8 @@ class AceStepPlugin(WorkerPlugin):
     )
     modes: ClassVar[dict[str, ModeSpec]] = {
         "song": ModeSpec(label="New song", help="Make a song from a style and lyrics.", inputs={
-            "style": STYLE, "lyrics": LYRICS, "length": InputSpec(label="Length", kind="choice", options=("60", "30", "120"), default="60",
-                                                                  help="Seconds of music. Longer songs need more memory."),
+            "style": STYLE, "lyrics": LYRICS, "length": InputSpec(label="Length (seconds)", kind="int", minimum=10, maximum=600, default=60,
+                                                                  help="Seconds of music, 10 to 600 (ACE-Step 1.5's limits). Longer songs need more memory."),
             "tempo": TEMPO, "language": LANGUAGE, "key": KEY, "time_signature": SIGNATURE, "seed": SEED}),
         "cover": ModeSpec(label="New version of a song", help="Make a new version of a song in another style, or with new lyrics.", inputs={
             "source": SOURCE, "style": STYLE.model_copy(update={"help": "The style of the new version, in the same words as for a new song."}), "lyrics": LYRICS.model_copy(update={"help": "The lyrics to sing. Leave empty for an instrumental."}),

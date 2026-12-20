@@ -62,3 +62,10 @@ export function dropped(draft: Draft, kit: Kit, mode: string): string {
   const lost = Object.entries(kit.droppable).filter(([role]) => (draft.values[role] || draft.files[role]?.length) && !has.includes(role)).map(([, words]) => words)
   return lost.length < 2 ? lost.join('') : `${lost.slice(0, -1).join(', ')} and ${lost[lost.length - 1]}`
 }
+
+/** A length carried from another model as whole seconds within this field's limits (a number field), or unchanged. */
+export function fitSeconds(field: { kind: string; minimum: number | null; maximum: number | null } | undefined, value: string): string {
+  const wanted = Number(value)
+  if (field?.kind !== 'int' || !Number.isFinite(wanted)) return value
+  return String(Math.min(Math.max(Math.round(wanted), field.minimum ?? -Infinity), field.maximum ?? Infinity))
+}

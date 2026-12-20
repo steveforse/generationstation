@@ -225,7 +225,7 @@ class HostedMedia:
         generation = {"output_kind": plugin.output_kind, "inputs": fields(plugin.inputs), "make_label": plugin.make_label, "result_noun": plugin.result_noun,
                       "modes": [{"key": key, "label": mode.label, "help": mode.help, "inputs": fields(mode.inputs), "output_kind": plugin.output_kind}
                                 for key, mode in plugin.modes.items()],
-                      "timings": [], "speech": plugin.speech.model_dump() if plugin.speech else None, "image": None, "music": None, "video": None,
+                      "timings": [], "speech": plugin.speech.model_dump() if plugin.speech else None, "image": None, "music": None, "sound": None, "video": None,
                       "transcribe": plugin.transcribe.model_dump() if plugin.transcribe else None}
         return {"id": runtime.id, "kind": "hosted", "plugin": plugin.title, "name": runtime.name, "description": runtime.description,
                 "workload": runtime.workload, "port": 0, "bind": None, "default_preset": "", "max_gpus": None, "presets": {}, "generation": generation,

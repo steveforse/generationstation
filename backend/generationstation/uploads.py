@@ -25,9 +25,11 @@ KINDS = {
                  ".rs": "text/plain", ".go": "text/plain", ".rb": "text/plain", ".ini": "text/plain"},
     # A transcript someone already has (a Zoom .vtt or .txt, an .srt, notes): text, UTF-8.
     "transcript": {".txt": "text/plain", ".md": "text/markdown", ".vtt": "text/vtt", ".srt": "application/x-subrip"},
+    # A game's colours: GIMP's .gpl and Lospec's .hex (text), and .pal as JASC text or Microsoft's RIFF.
+    "palette": {".gpl": "text/plain", ".hex": "text/plain", ".pal": "application/octet-stream"},
 }
 # Video and audio allow an hour-long meeting recording (a Zoom MP4 of an hour is often 300-800 MB).
-MAX_BYTES = {"image": 25 * 1024**2, "video": 2048 * 1024**2, "audio": 600 * 1024**2, "transcript": 20 * 1024**2, "document": 30 * 1024**2}
+MAX_BYTES = {"image": 25 * 1024**2, "video": 2048 * 1024**2, "audio": 600 * 1024**2, "transcript": 20 * 1024**2, "document": 30 * 1024**2, "palette": 1024**2}
 UPLOAD_ID = re.compile(r"^[0-9a-f]{32}$")
 KEEP_SECONDS = 24 * 3600
 
@@ -65,7 +67,9 @@ def _looks_like(suffix: str, head: bytes) -> bool:
         return head.startswith(b"OggS")
     if suffix == ".pdf":
         return head.startswith(b"%PDF-")
-    if suffix in KINDS["transcript"] or suffix in KINDS["document"]:
+    if suffix == ".pal" and head[:4] == b"RIFF":
+        return head[8:12] == b"PAL "
+    if suffix in KINDS["transcript"] or suffix in KINDS["document"] or suffix in KINDS["palette"]:
         return _looks_like_text(head)
     return False
 

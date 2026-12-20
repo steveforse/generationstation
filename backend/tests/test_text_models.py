@@ -76,7 +76,7 @@ class Tools:
 @pytest.fixture
 def posted(monkeypatch):
     sent = []
-    monkeypatch.setattr(text_models, "_post", lambda port, job_id, value: sent.append((port, job_id, value)) or (200, {}))
+    monkeypatch.setattr(text_models, "_post", lambda port, job_id, value, name="text_model": sent.append((port, job_id, value)) or (200, {}))
     return sent
 
 

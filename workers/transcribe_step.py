@@ -1,4 +1,4 @@
-"""One transcription in WSL with CUDA, for the Windows transcription models (workers/transcribe_wsl_worker.py starts it).
+"""One transcription in WSL with CUDA, for the Windows transcription models (workers/transcribe_linux_worker.py starts it).
 
     python transcribe_step.py serve ENGINE MODEL     (load once; one JSON request a line on stdin, one reply a line)
     python transcribe_step.py ENGINE MODEL AUDIO.wav OUT.json LANGUAGE TERMS     (one transcription, for checks)

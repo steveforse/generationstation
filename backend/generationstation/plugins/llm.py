@@ -10,6 +10,7 @@ model's card and plain settings; which engine runs is decided here and never sho
 chat on the runtime's port, so the chat page and the readiness probe treat them alike.
 """
 import json
+import os
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -17,6 +18,7 @@ from typing import ClassVar, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .basalt import BASALT_KV
 from .base import BasePreset, BaseRuntime, Estimate, LaunchSpec, RuntimePlugin, SettingSpec
 from .worker import WORKERS_DIR
 
@@ -34,6 +36,14 @@ class CardSetup(BaseModel):
     alias: str | None = None
     model_path: str | None = None
     fixed: dict[str, str | int | bool] = Field(default_factory=dict, description="Engine keys always written.")
+    # Basalt: another card for the picture reader ("Read pictures: On, on the other card") and the VRAM it takes there.
+    # A start reserves that room on that card too, as it does on the model's own card.
+    vision_card: int | None = Field(default=None, ge=0)
+    vision_card_gib: float | None = Field(default=None, gt=0)
+    # The most RAM Basalt's overflow (the experts that do not fit on the card) can use here: what all of them take, as
+    # Basalt's own automatic size measured it with RAM to spare. "RAM for the model's overflow" left empty is then sized
+    # by the host from the RAM free at the start, up to this. Unset: no limit.
+    resident_budget_max_gib: int | None = Field(default=None, ge=1)
     # oMLX: its `omlx` program, the folder holding the model's own folder (serve only what this entry names, so keep
     # one model per folder), and where it keeps its settings, logs and cache (default: inside the launch folder).
     model_dir: str | None = None
@@ -55,6 +65,10 @@ class CardSetup(BaseModel):
     arch: str | None = None
     model_name: str | None = None
     drafter: str | None = None
+    # Strata's Inkling engine (0.2.25 and later) keeps conversations on disk, up to 8 GB in its state folder, so a chat
+    # continues after a restart; this caps it in GB, and 0 turns it off. Unset: Strata's default. Only for a card the app
+    # writes the run config for (a card with `engine_config` sets it in that file).
+    conversation_cache_gb: float | None = Field(default=None, ge=0)
     # Run Strata's server through workers/strata_inkling_thinking.py, which lets Inkling 2 Mini's thinking levels
     # through (Strata itself forces thinking off and drops the model's thinking text).
     inkling_thinking: bool = False
@@ -81,8 +95,16 @@ class CardSetup(BaseModel):
             raise ValueError("thinking_levels must be distinct level names, without \"off\".")
         if self.thinking_default is not None and self.thinking_default not in self.thinking_levels:
             raise ValueError(f"thinking_default {self.thinking_default!r} is not one of thinking_levels.")
+        if self.conversation_cache_gb is not None and (self.engine != "strata" or self.engine_config):
+            raise ValueError("conversation_cache_gb only applies to a Strata card without engine_config.")
         if self.inkling_thinking and self.engine != "strata":
             raise ValueError("inkling_thinking only applies to Strata.")
+        if self.resident_budget_max_gib is not None and self.engine != "basalt":
+            raise ValueError("resident_budget_max_gib only applies to Basalt.")
+        if (self.vision_card is None) != (self.vision_card_gib is None):
+            raise ValueError("vision_card and vision_card_gib go together.")
+        if self.vision_card is not None and self.engine != "basalt":
+            raise ValueError("vision_card only applies to Basalt.")
         return self
 
 
@@ -100,6 +122,12 @@ class LLMPreset(BasePreset):
                 raise ValueError(f"Card setup {key!r} names a GPU outside allowed_gpus.")
         if card_key(self.gpus) not in self.cards:
             raise ValueError("The default GPUs need a card setup.")
+        if "other_card" in self.vision_options:
+            for key, setup in self.cards.items():
+                if setup.vision_card is None:
+                    raise ValueError(f"Card setup {key!r} needs vision_card for the \"other_card\" picture reader.")
+                if setup.vision_card in card_indices(key):
+                    raise ValueError(f"Card setup {key!r}: vision_card must be a card the model does not run on.")
         return self
 
 
@@ -120,7 +148,7 @@ BASALT_KEYS = {"max_context": "max-context", "kv": "kv", "vram_reserve_mib": "vr
                "peer_reserve_mib": "peer-reserve-mib", "resident_budget_gib": "resident-budget-gib",
                "resident_experts": "resident-experts", "ram_reserve_mib": "ram-reserve-mib",
                "conversation_cache_mib": "conversation-cache-mib"}
-BASALT_VISION = {"card": "dynamic", "processor": "cpu", "off": "off"}
+BASALT_VISION = {"card": "dynamic", "processor": "cpu", "off": "off"}  # "other_card": the card's index, from vision_card
 # The memory precision setting as TabbyAPI's cache_mode (key bits, value bits).
 TABBY_CACHE = {"fp16": "FP16", "fp8": "8,8", "int8": "8,8", "k8v4": "8,4", "q4_0": "4,4"}
 
@@ -136,8 +164,9 @@ class LLMPlugin(RuntimePlugin):
             label="Context length", target="max_context", kind="int", minimum=4096, maximum=1_048_576, unit="tokens",
             advanced=True, help="How much of a conversation the model keeps in mind. Longer takes more memory on the card."),
         "vision": SettingSpec(
-            label="Read pictures", target="vision", kind="choice", options=("card", "processor", "off"),
-            option_labels={"card": "On", "processor": "On, on the processor (slower)", "off": "Off"},
+            label="Read pictures", target="vision", kind="choice", options=("card", "other_card", "processor", "off"),
+            option_labels={"card": "On", "other_card": "On, on the other card", "processor": "On, on the processor (slower)",
+                           "off": "Off"},
             help="Lets the model look at pictures and video stills in a chat."),
         "kv": SettingSpec(
             label="Memory precision", target="kv", kind="choice", advanced=True,
@@ -153,12 +182,14 @@ class LLMPlugin(RuntimePlugin):
         "resident_budget_gib": SettingSpec(
             label="RAM for the model's overflow", target="resident_budget_gib", kind="optional_int", minimum=1,
             maximum=1024, unit="GiB", advanced=True,
-            help="Parts of the model that do not fit on the card are kept in RAM. Empty means automatic."),
+            help="Parts of the model that do not fit on the card are kept in RAM; what is left is read from the SSD, "
+                 "which is slower. Empty means automatic: what is free when you press Start, up to what the model "
+                 "can use. A number holds it there, to leave room for other models."),
         "resident_experts": SettingSpec(
             label="Keep the overflow in RAM", target="resident_experts", kind="bool", advanced=True,
             help="Off reads the overflow from the SSD instead, which is slower but saves RAM."),
         "ram_reserve_mib": SettingSpec(
-            label="RAM left for Windows", target="ram_reserve_mib", kind="int", minimum=0, maximum=262144, unit="MiB",
+            label="RAM left for the system", target="ram_reserve_mib", kind="int", minimum=0, maximum=262144, unit="MiB",
             advanced=True, help="0 turns the RAM guard off; only safe when nothing else needs the RAM."),
         "conversation_cache_mib": SettingSpec(
             label="Conversation cache", target="conversation_cache_mib", kind="int", minimum=0, maximum=262144,
@@ -195,7 +226,35 @@ class LLMPlugin(RuntimePlugin):
             ram += budget if isinstance(budget, int) else 0
         if values.get("vision") not in (None, "off"):
             ram += 1  # the picture reader's pinned RAM
-        return ram, {i: setup.estimate.gpu_min_free_gib[i] for i in gpus if i in setup.estimate.gpu_min_free_gib}
+        cards = {i: setup.estimate.gpu_min_free_gib[i] for i in gpus if i in setup.estimate.gpu_min_free_gib}
+        if values.get("vision") == "other_card" and setup.vision_card is not None:
+            cards[setup.vision_card] = cards.get(setup.vision_card, 0) + setup.vision_card_gib
+        return ram, cards
+
+    def ram_room(self, runtime, preset, values, gpus, free_ram_gib):
+        """Basalt's overflow RAM: the most that fits beside the rest of this start, and what automatic runs with."""
+        if "resident_budget_gib" not in values or values.get("resident_experts") is False:
+            return {}
+        setup = self.card(preset, gpus)
+        if setup.engine != "basalt":
+            return {}
+        rest, _ = self.estimate(runtime, preset, {**values, "resident_budget_gib": None}, gpus)
+        fits = None if free_ram_gib is None else max(0, int(free_ram_gib - rest))
+        most = setup.resident_budget_max_gib
+        automatic = None if fits is None else max(1, min(fits, most) if most else fits)
+        return {"resident_budget_gib": {"fits_up_to": fits, "automatic": automatic, "most_useful": most}}
+
+    def reads_pictures(self, preset, values, gpus) -> bool:
+        """Whether the model can be sent pictures as it was started. A card run from Strata's own run config reads them
+        only if that file loads the picture reader, whatever the "Read pictures" setting says."""
+        setup = preset.cards.get(card_key(gpus))
+        if setup is not None and setup.engine_config:
+            try:
+                config = json.loads(Path(setup.engine_config).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return False
+            return bool(config.get("vision")) or "--vision" in (config.get("args") or [])
+        return values.get("vision") not in (None, "off")
 
     def chat_sampling(self, preset, gpus) -> dict:
         setup = preset.cards.get(card_key(gpus))
@@ -217,7 +276,7 @@ class LLMPlugin(RuntimePlugin):
         env.update(setup.env)
         env["CUDA_DEVICE_ORDER"] = "PCI_BUS_ID"
         if setup.path_prepend:
-            env["PATH"] = ";".join(setup.path_prepend + [env.get("PATH", "")])
+            env["PATH"] = os.pathsep.join(setup.path_prepend + [env.get("PATH", "")])
         if setup.engine == "basalt":
             config = self.basalt_config(runtime, setup, values, gpus)
             path = Path(launch_dir) / "basalt-config.json"
@@ -276,7 +335,10 @@ class LLMPlugin(RuntimePlugin):
             if value is None:
                 continue
             if key == "vision":
-                entry["vision"] = BASALT_VISION.get(value, "off")
+                entry["vision"] = str(setup.vision_card) if value == "other_card" and setup.vision_card is not None \
+                    else BASALT_VISION.get(value, "off")
+            elif key == "kv":
+                entry["kv"] = BASALT_KV.get(value, value)
             elif key in BASALT_KEYS:
                 entry[BASALT_KEYS[key]] = value
         return {"version": 2, "server": {"host": runtime.host, "port": runtime.port}, "models": [entry]}
@@ -312,10 +374,13 @@ class LLMPlugin(RuntimePlugin):
             args += ["--vram-reserve-mib", str(values["vram_reserve_mib"])]
         if setup.drafter:
             args += ["--draft", setup.drafter]
-        return {"exe": setup.component, "args": args, "cwd": setup.server_dir, "tokenizer": setup.tokenizer,
-                "model_name": setup.model_name, "arch": setup.arch, "log": str(launch_dir / "engine.log"),
-                "lib_dirs": [], "port": runtime.port, "parallel": 1, "gpu": card_indices(card_key(gpus))[0],
-                "drafting": setup.drafter or "off"}
+        config = {"exe": setup.component, "args": args, "cwd": setup.server_dir, "tokenizer": setup.tokenizer,
+                  "model_name": setup.model_name, "arch": setup.arch, "log": str(launch_dir / "engine.log"),
+                  "lib_dirs": [], "port": runtime.port, "parallel": 1, "gpu": card_indices(card_key(gpus))[0],
+                  "drafting": setup.drafter or "off"}
+        if setup.conversation_cache_gb is not None:
+            config["conversation_cache_gb"] = setup.conversation_cache_gb
+        return config
 
     # ----- readiness ----------------------------------------------------------------------
 

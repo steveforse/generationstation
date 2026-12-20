@@ -141,7 +141,7 @@ def test_the_windows_models_run_in_wsl_without_speaker_labels_or_the_macs_timing
     catalog = parse_catalog(json.loads((ROOT / "runtimes.example.json").read_text(encoding="utf-8")))
     for model_id, engine in (("qwen3_asr", "qwen3_asr"), ("whisper_asr", "whisper"), ("parakeet_asr", "parakeet")):
         runtime = catalog.runtimes[model_id]
-        assert runtime.worker_script == "transcribe_wsl_worker.py" and runtime.presets["cuda"].options["engine"] == engine
+        assert runtime.worker_script == "transcribe_linux_worker.py" and runtime.presets["cuda"].options["engine"] == engine
         generation = describe_runtime(model_id, runtime, [])["generation"]
         assert "speakers" not in [field["key"] for field in generation["inputs"]] and generation["transcribe"]["speakers"] == "none"
         assert all(timing["preset"] == "mlx" for timing in generation["timings"])  # measured on the Mac, not shown for the Windows preset

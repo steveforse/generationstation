@@ -40,7 +40,7 @@ def test_a_picture_is_required_and_the_kind_defaults_to_a_drawing(tmp_path):
 def test_the_catalog_entry_runs_in_wsl_on_either_card_with_a_measured_estimate():
     runtime = WINDOWS.runtimes["unlimited_svg"]
     preset = runtime.presets[runtime.default_preset]
-    assert runtime.workload == "image" and runtime.worker_script == "unlimited_svg_wsl_worker.py"
+    assert runtime.workload == "image" and runtime.worker_script == "unlimited_svg_linux_worker.py"
     assert preset.allowed_gpus == [0, 1] and preset.gpus == [1]
     # Measured 2026-12-01 at a 9.6 GiB budget: 9.7 GiB on the 5090 and 10.3 GiB on the 4080; RAM peaked at 7.7 GiB.
     assert preset.options["gpu_gib"] == 9.6
@@ -78,7 +78,7 @@ def test_the_svg_is_cropped_from_the_square_canvas_to_the_picture(client):
 def test_the_wsl_start_script_fills_in(monkeypatch):
     sys.path.insert(0, str(WORKERS_DIR))
     try:
-        import unlimited_svg_wsl_worker as worker
+        import unlimited_svg_linux_worker as worker
     finally:
         sys.path.remove(str(WORKERS_DIR))
     script = worker.SERVE.format(server_dir="'~/ai/unlimited-svg'", gpu=1, socket="'/tmp/s.sock'", model="'/mnt/d/m'", util=0.6)

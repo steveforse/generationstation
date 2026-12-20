@@ -121,12 +121,12 @@ def local_worker(tmp_path):
 def test_a_local_step_runs_as_a_child_process_and_returns_its_last_json_line(tmp_path):
     w = local_worker(tmp_path)
     assert w.local and not (tmp_path / "meeting-watchdog.sh").exists()  # no WSL, so no watchdog script
-    result = w.wsl("echo noise; echo '{\"ok\": true, \"seconds\": 1.5}'")
+    result = w.linux("echo noise; echo '{\"ok\": true, \"seconds\": 1.5}'")
     assert result == {"ok": True, "seconds": 1.5}
     with pytest.raises(RuntimeError, match="the model is missing"):
-        w.wsl("echo '{\"ok\": false, \"error\": \"the model is missing\"}'; exit 1")
+        w.linux("echo '{\"ok\": false, \"error\": \"the model is missing\"}'; exit 1")
     with pytest.raises(RuntimeError, match="a speech step failed"):
-        w.wsl("echo not json")
+        w.linux("echo not json")
 
 
 def test_cancelling_a_local_step_ends_its_whole_process_group(tmp_path):
@@ -145,7 +145,7 @@ def test_cancelling_a_local_step_ends_its_whole_process_group(tmp_path):
 
     threading.Thread(target=cancel_when_started, daemon=True).start()
     with pytest.raises(worker.JobCancelled):
-        w.wsl(command, job)
+        w.linux(command, job)
     pid = int(marker.read_text())
     for _ in range(40):
         try:
@@ -170,7 +170,7 @@ def test_the_mac_engine_chains_speaker_turns_into_recognition(tmp_path, monkeypa
             return {"ok": True, "seconds": 2.0}
         return {"ok": True, "seconds": 1.0, "speakers": 3}
 
-    monkeypatch.setattr(w, "wsl", fake)
+    monkeypatch.setattr(w, "linux", fake)
     (tmp_path / "work").mkdir()
     job = Job(tmp_path / "job")
     segs, stats = w.transcribe(tmp_path / "work" / "audio.wav", tmp_path / "work", "Anna, Ben", job)
@@ -188,7 +188,7 @@ def test_notes_ask_the_model_not_to_think_and_a_failed_notes_step_keeps_the_tran
         options = {}
         gpus = [0]
 
-        def wsl(self, *args, **kwargs):
+        def linux(self, *args, **kwargs):
             return {"ok": True}
 
         def transcribe(self, audio, work, terms, job):
@@ -267,7 +267,7 @@ def test_a_transcript_job_skips_the_audio_and_an_untimed_one_writes_no_captions(
     job = Job(tmp_path / "job")
     job.need = lambda *a, **k: {"error": "no model"}
     ran = []
-    stub = type("W", (), {"options": {}, "gpus": [0], "wsl": lambda *a, **k: ran.append("wsl"),
+    stub = type("W", (), {"options": {}, "gpus": [0], "linux": lambda *a, **k: ran.append("linux"),
                           "transcribe": lambda *a, **k: ran.append("asr")})()
     worker.generate(stub, {"recording": [{"kind": "transcript", "path": str(path), "original": "call.txt"}], "notes": "transcript"}, job)
     assert ran == [] and job.details["engine"] == "transcript" and job.details["timed"] is False
@@ -359,7 +359,7 @@ def test_a_video_is_read_for_names_which_label_the_speakers_and_reach_the_notes(
 
     class Stub:
         options, gpus = {"engine": "mlx"}, [0]
-        wsl = lambda self, *a, **k: {}
+        linux = lambda self, *a, **k: {}
         transcribe = lambda self, *a, **k: (raw, {})
         name_tags = lambda self, video_path, segments, job: ({"0": "Dana Park"}, {"name_tag_frames": 8})
 

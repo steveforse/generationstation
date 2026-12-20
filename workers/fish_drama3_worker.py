@@ -1,10 +1,10 @@
-"""Fish Audio Drama 3 speech worker: a Windows worker in front of a Drama 3 server running inside WSL.
+"""Fish Audio Drama 3 speech worker: a worker in front of a Drama 3 server on Linux (directly, or inside WSL on Windows).
 
 Two engines, chosen by the preset:
   sglang  SGLang-Omni with a single-card checkpoint (the NVFP4 build on the RTX 5090): fast, about 3x real time.
   fish    Fish Audio's own code with the full FP8-expert checkpoint over both cards: the most expressive, about
           0.6x real time, and it takes a seed.
-Both need Linux (SGLang's kernels; Fish lists only Linux/WSL), so this worker starts the server in WSL and passes
+Both need Linux (SGLang's kernels; Fish lists only Linux/WSL), so this worker starts the server on Linux (in WSL on Windows) and passes
 jobs to it. It needs only Python's standard library.
 
 The app stops workers by terminating them, which a WSL process does not notice. So the server runs under a small
@@ -32,7 +32,7 @@ Config options (from runtimes.json, per preset):
     server_dir      The engine's checkout with its .venv, as a WSL path ("~/ai/sglang-omni", "~/ai/fish-speech").
     model_path      The Drama 3 checkpoint, as a WSL path.
     server_port     The server's port (WSL forwards it to Windows' 127.0.0.1).
-    wsl_gpus        CUDA indices of the cards inside WSL ("0", or "0,1" for the full model). Left out: the cards the app
+    linux_gpus        CUDA indices of the cards inside WSL ("0", or "0,1" for the full model). Left out: the cards the app
                     assigned to the job.
     max_frames      A take's frame limit (about 21.5 frames/s).
     serve_args      sglang: extra `sgl-omni serve` arguments (memory shares, reference sampling, MoE backend).
@@ -58,6 +58,7 @@ import wave
 from pathlib import Path, PureWindowsPath
 
 from gs_worker import serve
+from linux_step import WHERE, step_argv, step_env
 
 HEARTBEAT_SECONDS = 3
 STALE_SECONDS = 20          # the watchdog stops the server when the heartbeat is older than this
@@ -106,7 +107,7 @@ if [ -f "$PIDFILE" ]; then  # a server left from an earlier start on this port
   old=$(cat "$PIDFILE"); kill -TERM -- "-$old" 2>/dev/null; sleep 5; kill -KILL -- "-$old" 2>/dev/null; rm -f "$PIDFILE"
 fi
 if [ ! -d {model} ]; then
-  echo "[drama3] The model folder {model} is not visible in WSL. If it is on D:, mount D: in WSL (sudo mount -t drvfs D: /mnt/d) or add it to /etc/fstab." >&2
+  echo "[drama3] The model folder {model} is not visible here. If it is on a second disk, mount it (on Windows, in WSL: sudo mount -t drvfs D: /mnt/d) or add it to /etc/fstab." >&2
   exit 3
 fi
 export CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES={gpus}
@@ -134,7 +135,7 @@ ENGINES = {
 }
 
 
-def wsl_path(path):
+def linux_path(path):
     """D:\\ai\\x.wav -> /mnt/d/ai/x.wav (WSL's view of a Windows path)."""
     windows = PureWindowsPath(path)
     if not windows.drive:
@@ -367,28 +368,28 @@ class Server:
 
     def script(self):
         options, engine = self.options, ENGINES[self.engine]
-        gpus = str(options.get("wsl_gpus", options.get("wsl_gpu", "0")))
+        gpus = str(options.get("linux_gpus", "0"))
         cards = [g for g in gpus.split(",") if g.strip()]
         model = _quote(options["model_path"])
         preamble = PREAMBLE.format(model=model, gpus=gpus, port=self.port, needs_patch=engine["needs_patch"],
                                    server_dir=options.get("server_dir", options.get("sglang_dir", engine["dir"])),
-                                   patch=_quote(wsl_path(PATCHES / engine["patch"])), patch_name=engine["patch"])
+                                   patch=_quote(linux_path(PATCHES / engine["patch"])), patch_name=engine["patch"])
         devices = ",".join(f"cuda:{i}" for i in range(len(cards)))
         if len(cards) > 1:
             devices += f",cuda:{len(cards) - 1}"  # the codebook tower shares the last card
         start = engine["start"].format(model=model, port=self.port, max_frames=self.max_frames,
                                        serve_args=options.get("serve_args", ""),
                                        weights=_quote(options.get("device_weights", "")), devices=devices)
-        return preamble + start + WATCHDOG.format(heartbeat=_quote(wsl_path(self.heartbeat)), stale=STALE_SECONDS)
+        return preamble + start + WATCHDOG.format(heartbeat=_quote(linux_path(self.heartbeat)), stale=STALE_SECONDS)
 
     def start(self):
         self.heartbeat.touch()
         threading.Thread(target=self._beat, daemon=True, name="drama3-heartbeat").start()
         self.wrapper.write_bytes(self.script().replace("\r\n", "\n").encode())
-        argv = ["wsl.exe", "-d", self.options.get("distro", "Ubuntu"), "--", "bash", wsl_path(self.wrapper)]
-        self.log(f"starting Drama 3 ({self.engine}) in WSL on port {self.port}")
+        argv = step_argv(self.options.get("distro", "Ubuntu"), "bash", linux_path(self.wrapper))
+        self.log(f"starting Drama 3 ({self.engine}) {WHERE} on port {self.port}")
         # Its output goes to this worker's log, so the Logs page shows the server's own messages.
-        self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL)
+        self.process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, env=step_env())
         started = time.monotonic()
         while time.monotonic() - started < READY_SECONDS:
             if self.process.poll() is not None:
@@ -420,7 +421,7 @@ class Server:
             return f"http://127.0.0.1:{self.port}/v1/tts", body
         body = {"input": text, "stream": False, **SGLANG_SAMPLING}
         if voices:
-            body["references"] = [{"audio_path": wsl_path(v["path"]), "text": f"<|speaker:{v['speaker']}|> {v['text']}".rstrip()}
+            body["references"] = [{"audio_path": linux_path(v["path"]), "text": f"<|speaker:{v['speaker']}|> {v['text']}".rstrip()}
                                   for v in voices]
         return f"http://127.0.0.1:{self.port}/v1/audio/speech", body
 
@@ -474,8 +475,8 @@ class Server:
 def load(config, log=print):
     launch_dir = Path(config.get("launch_dir") or Path(config.get("config_path", ".")).parent)
     options = dict(config["options"])
-    if "wsl_gpus" not in options and config.get("gpus"):  # no fixed cards: the ones the app assigned
-        options["wsl_gpus"] = ",".join(str(g) for g in config["gpus"])
+    if "linux_gpus" not in options and config.get("gpus"):  # no fixed cards: the ones the app assigned
+        options["linux_gpus"] = ",".join(str(g) for g in config["gpus"])
     server = Server(options, launch_dir, lambda message: log(f"[worker] {message}"))
     if options.get("check_python") and options.get("check_model"):
         try:

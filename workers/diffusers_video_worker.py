@@ -23,7 +23,7 @@ Config options (from runtimes.json, per preset):
     transformer_nvfp4  ltx: Lightricks' ltx-2.5-22b-distilled-transformer-nvfp4.safetensors (from Lightricks/LTX-2.5)
     quantize   ltx without transformer_nvfp4: "fp8" (default) or "none"
 Inputs: prompt, image ([{"path"}], optional: the first frame), shape ("landscape" | "portrait" | "square"),
-    length (a key of FRAMES), negative_prompt, seed; ltx also last ([{"path"}], optional) and quality ("quick" | "sharp").
+    length (whole seconds; older jobs a key of FRAMES), negative_prompt, seed; ltx also last ([{"path"}], optional) and quality ("quick" | "sharp").
 """
 import random
 import time
@@ -41,6 +41,19 @@ NEGATIVE = ("色调艳丽，过曝，静态，细节模糊不清，字幕，风�
 LTX_SIZES = {"quick": {"landscape": (704, 448), "portrait": (448, 704), "square": (576, 576)},
              "sharp": {"landscape": (1280, 704), "portrait": (704, 1280), "square": (768, 768)}}  # the Mac's sizes
 LTX_FRAMES = {"2 seconds": 49, "4 seconds": 97, "5 seconds": 121}  # 8n+1
+
+
+def frames_for(length, table, multiple, top):
+    """Frames for a length: an older named choice from the table, or whole seconds (the forms since 2026-12-16) as the
+    nearest multiple x n + 1 at 24 fps, at most `top`."""
+    if isinstance(length, str) and length in table:
+        return table[length]
+    seconds = float(str(length).split()[0])
+    if not 0 < seconds <= 60:
+        raise ValueError(f"The length must be a number of seconds, not {length!r}.")
+    return min(multiple * max(round(seconds * FPS / multiple), 1) + 1, top)
+
+
 LTX_UNGUIDED = {"guidance_scale": 1.0, "audio_guidance_scale": 1.0, "stg_scale": 0.0, "audio_stg_scale": 0.0,
                 "modality_scale": 1.0, "audio_modality_scale": 1.0}  # the distilled model runs unguided (its card)
 
@@ -190,7 +203,7 @@ def render_ltx(model, inputs, on_step=None):
     seed = seed if isinstance(seed, int) else random.randrange(1, 2**31)
     quality = inputs.get("quality") or "quick"
     width, height = LTX_SIZES[quality][inputs.get("shape") or "landscape"]
-    frames = LTX_FRAMES[inputs.get("length") or "4 seconds"]
+    frames = frames_for(inputs.get("length") or 4, LTX_FRAMES, 8, 481)  # LTX-2.5 makes up to 20 s
     generator = torch.Generator("cuda").manual_seed(seed)
     shared = {"prompt": inputs["prompt"], "negative_prompt": DEFAULT_NEGATIVE_PROMPT, "frame_rate": float(FPS),
               "num_frames": frames, "generator": generator, "return_dict": False, **LTX_UNGUIDED}
@@ -238,10 +251,8 @@ def render(model, inputs, on_step=None):
     seed = inputs.get("seed")
     seed = seed if isinstance(seed, int) else random.randrange(1, 2**31)
     width, height = SIZES[inputs.get("shape") or "landscape"]
-    length = inputs.get("length") or "2 seconds"
-    if length not in FRAMES:
-        raise ValueError(f"Length must be one of {', '.join(FRAMES)}.")
-    frames, steps = FRAMES[length], int(inputs.get("steps") or model["steps"])
+    frames = frames_for(inputs.get("length") or 2, FRAMES, 4, 121)  # Wan 2.2 is made for up to 121 frames
+    steps = int(inputs.get("steps") or model["steps"])
     args = {"prompt": inputs["prompt"], "negative_prompt": (inputs.get("negative_prompt") or "").strip() or NEGATIVE,
             "width": width, "height": height, "num_frames": frames, "num_inference_steps": steps,
             "guidance_scale": model["guidance"], "generator": torch.Generator("cuda").manual_seed(seed)}

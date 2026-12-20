@@ -50,8 +50,8 @@ def test_scripts_paths_and_transcripts(worker):
     with pytest.raises(ValueError):
         worker.parse_script("no names here")
     assert worker.spoken("[sighs] Fine. [laughs]  Well, maybe.") == "Fine. Well, maybe."
-    assert worker.wsl_path(r"D:\ai\outputs\x y.wav") == "/mnt/d/ai/outputs/x y.wav"
-    assert worker.wsl_path(r"C:\Projects\generationstation\runtime\uploads\a.wav") == \
+    assert worker.linux_path(r"D:\ai\outputs\x y.wav") == "/mnt/d/ai/outputs/x y.wav"
+    assert worker.linux_path(r"C:\Projects\generationstation\runtime\uploads\a.wav") == \
         "/mnt/c/Projects/generationstation/runtime/uploads/a.wav"
 
 
@@ -64,14 +64,14 @@ def test_takes_are_joined_with_a_short_pause(worker):
 
 def test_the_wsl_script_runs_each_engine_under_a_heartbeat_watchdog(worker, tmp_path):
     fast = worker.Server({"engine": "sglang", "model_path": "/mnt/d/ai/models/fish-audio/drama-3-nvfp4", "server_port": 8251,
-                          "max_frames": 512, "wsl_gpus": "0", "serve_args": "--tts_engine.factory.reference_sampling true"},
+                          "max_frames": 512, "linux_gpus": "0", "serve_args": "--tts_engine.factory.reference_sampling true"},
                          tmp_path, print).script()
     assert "setsid .venv/bin/sgl-omni serve --model-path '/mnt/d/ai/models/fish-audio/drama-3-nvfp4'" in fast
     assert "--tts_engine.factory.max_new_tokens 512 --tts_engine.factory.reference_sampling true" in fast
     assert "if grep -q 'only speaker 0 is supported'" in fast and "sglang-omni-drama3.patch'" in fast
     assert "CUDA_VISIBLE_DEVICES=0\n" in fast
     full = worker.Server({"engine": "fish", "model_path": "/mnt/d/ai/models/fish-audio/drama-3", "server_port": 8253,
-                          "wsl_gpus": "0,1", "device_weights": "0.81,0.19"}, tmp_path, print).script()
+                          "linux_gpus": "0,1", "device_weights": "0.81,0.19"}, tmp_path, print).script()
     assert "FISH_DRAMA3_DEVICE_WEIGHTS='0.81,0.19' FISH_DRAMA3_FP8_EXPERTS=1" in full
     assert "tools/api_server.py --listen 127.0.0.1:8253 --llama-checkpoint-path '/mnt/d/ai/models/fish-audio/drama-3' --device cuda:0,cuda:1,cuda:1" in full
     assert "if ! grep -q Drama3SplitDecodeGraphs" in full and "git checkout -- $(git apply --numstat" in full and "fish-speech-drama3-two-cards.patch'" in full
@@ -90,7 +90,7 @@ def test_each_engine_gets_its_own_request(worker, tmp_path):
     voices = [worker.voice(sample, "Hello there.", 1)]
     url, body = worker.Server({"engine": "sglang", "model_path": "m", "server_port": 8251}, tmp_path, print).body("<|speaker:1|>Hi.", voices, 7)
     assert url.endswith(":8251/v1/audio/speech") and "seed" not in body and body["temperature"] == 1.0
-    assert body["references"] == [{"audio_path": worker.wsl_path(sample), "text": "<|speaker:1|> Hello there."}]
+    assert body["references"] == [{"audio_path": worker.linux_path(sample), "text": "<|speaker:1|> Hello there."}]
     url, body = worker.Server({"engine": "fish", "model_path": "m", "server_port": 8253}, tmp_path, print).body("<|speaker:1|>Hi.", voices, 7)
     assert url.endswith(":8253/v1/tts") and body["seed"] == 7 and body["max_new_tokens"] == 512
     assert body["references"][0]["speaker"] == 1 and body["references"][0]["text"] == "Hello there."

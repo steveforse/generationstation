@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { AlertCircle, AlertTriangle, ArrowUpRight, Ban, Check, CheckCircle2, ChevronDown, Clock, Copy, Download, FileText, Film, HelpCircle, Hourglass, Image as ImageIcon, Loader2, Lock, MessageCircleMore, Music, Pencil, RotateCcw, Sparkles, Trash2, Unlock, X } from 'lucide-react'
 import { formatBytes } from '../api'
-import type { Generation, Host, InputField, Job, JobFile, JobOutput, Launch, Model, ModelMemory, Refusal, Runtime, RuntimeEstimate, RuntimeLicense, RuntimeSetting, SettingValue, UploadRecord } from '../types'
+import type { Generation, Host, InputField, Job, JobFile, JobOutput, Launch, Model, ModelMemory, Refusal, Runtime, RamRoom, RuntimeEstimate, RuntimeLicense, RuntimeSetting, SettingValue, UploadRecord } from '../types'
 import { FilePicker, type FileItem } from './FilePicker'
 import { CropEditor, shapeAspect } from './CropEditor'
 import { estimateFit, isUnified } from './Resources'
@@ -317,7 +317,7 @@ function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initia
         </div>
         : field.kind === 'choice' ? <select id={id} className="text-input" value={value} onChange={(event) => set(event.target.value)}>{field.options.map((option) => <option key={option} value={option}>{optionLabel(option, field.option_labels)}</option>)}
           {field.extra_options && (hostedChoices ?? []).map((choice) => <option key={choice.value} value={choice.value}>{choice.label}</option>)}</select>
-          : <input id={id} className="text-input" type={field.kind === 'text' || field.kind === 'column' ? 'text' : 'number'} step={field.kind === 'text' || field.kind === 'column' ? undefined : 1} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? (field.kind === 'seed' ? 'Random' : undefined)} value={value} onChange={(event) => set(event.target.value)} />}
+          : <input id={id} className="text-input" type={field.kind === 'text' || field.kind === 'column' ? 'text' : 'number'} step={field.kind === 'text' || field.kind === 'column' ? undefined : 1} min={field.kind === 'int' ? field.minimum ?? undefined : undefined} max={field.kind === 'int' ? field.maximum ?? undefined : undefined} maxLength={field.max_length ?? undefined} placeholder={field.placeholder ?? (field.kind === 'seed' ? 'Random' : undefined)} value={value} onChange={(event) => set(event.target.value)} />}
       {listening && field.key === wordsKey && <p className="field-help" role="status"><Loader2 size={14} className="spin" aria-hidden="true" /> Writing down what the sample says…</p>}
       {field.guide && field.guide.length > 0 && <details className="field-guide disclosure"><summary><ChevronDown size={16} aria-hidden="true" className="disclosure-chevron" />Writing guide</summary><ul>
         {field.guide.map((tip) => { const [head, ...rest] = tip.split(': '); return <li key={tip}>{rest.length ? <><strong>{head}:</strong> {rest.join(': ')}</> : tip}</li> })}
@@ -331,8 +331,10 @@ function ModeForm({ runtime, generation, fields, mode, onGenerate, error, initia
   const shown = (field: InputField) => Object.entries(field.show_when ?? {}).every(([key, value]) => values[key] === value)
   const basic = fields.filter((field) => !field.advanced && field.kind !== 'crop' && shown(field))
   const extra = fields.filter((field) => field.advanced && field.kind !== 'crop' && shown(field))
-  const fileFields = basic.filter((field) => field.kind === 'files')
-  const otherFields = basic.filter((field) => field.kind !== 'files')
+  // Files lead the form (a picture to start from), except a files field that a choice brings up (a palette file): it stays by that choice.
+  const leading = (field: InputField) => field.kind === 'files' && !field.show_when
+  const fileFields = basic.filter(leading)
+  const otherFields = basic.filter((field) => !leading(field))
   const expected = expectedTime(runtime, generation, mode ? { ...values, mode } : values)
   // Why the Make button is off, from the same checks that switch it off.
   const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
@@ -356,7 +358,9 @@ export function jobTitle(job: Job) {
   const recording = Array.isArray(job.inputs.recording) ? job.inputs.recording[0]?.original : undefined
   // A decision over a spreadsheet says which file it read.
   const sheet = Array.isArray(job.inputs.table) ? job.inputs.table[0]?.original : undefined
-  return (text.trim() && sheet ? `${text.trim()} (${sheet})` : text.trim()) || recording?.trim() || 'Untitled'
+  // A sprite sheet redone or recoloured, or made from someone's sprite, without a description: named after that file.
+  const source = ['sheet', 'sprite'].map((key) => job.inputs[key]).find(Array.isArray)?.[0]?.original
+  return (text.trim() && sheet ? `${text.trim()} (${sheet})` : text.trim()) || recording?.trim() || source?.trim() || 'Untitled'
 }
 
 /** Seconds the worker took, or the wall-clock time from request to finish for results made before it reported that. */
@@ -509,7 +513,7 @@ function InputThumb({ job, file, inputUrl }: { job: Job; file: JobFile; inputUrl
   }, [job.id, file.name])
   return <a className="input-thumb" href={url || undefined} download={file.original} title={file.original}>
     {file.kind === 'image' && url ? <img src={url} alt={file.original} /> : file.kind === 'video' && url ? <VideoThumb src={url} label={file.original} />
-      : <span className="file-icon">{file.kind === 'audio' ? <Music size={22} /> : ['transcript', 'document'].includes(file.kind) ? <FileText size={22} /> : <Film size={22} />}</span>}
+      : <span className="file-icon">{file.kind === 'audio' ? <Music size={22} /> : ['transcript', 'document', 'palette'].includes(file.kind) ? <FileText size={22} /> : <Film size={22} />}</span>}
     <small>{file.original}</small>
   </a>
 }
@@ -670,6 +674,9 @@ export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse
   const [revision, setRevision] = useState(0) // bumped after an edit is saved, so the files are read again
   const files = job.outputs.filter((output) => !isThumbnail(job, output))
   const media = files.filter((output) => /^(audio|image|video)\//.test(output.mime))
+  // Past two pictures (a sprite sheet's frames), the first stays large and the rest are small tiles with their names.
+  const pictures = media.filter((output) => output.mime.startsWith('image/'))
+  const tiles = pictures.length > 2 ? pictures.slice(1) : []
   const others = files.filter((output) => !media.includes(output))
   // Documents shown on the page as well as offered for download: the notes open, the transcript folded away.
   const shown = ['notes.md', 'transcript.md', 'transcript.txt', 'result.md'].filter((name) => others.some((output) => output.name === name))
@@ -741,11 +748,15 @@ export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse
     </div>
     {job.status === 'failed' && job.error_message && <small className="operation-error">{job.error_message}</small>}
     {error && <small className="operation-error" role="alert">{error}</small>}
-    {media.map((output) => <div className="job-media" key={output.name}>
+    {media.filter((output) => !tiles.includes(output)).map((output) => <div className="job-media" key={output.name}>
       {urls[output.name] ? (output.mime.startsWith('audio/') ? <audio controls src={urls[output.name]} aria-label={`Play ${title}`} />
-        : output.mime.startsWith('image/') ? <img src={urls[output.name]} alt={title} />
+        : output.mime.startsWith('image/') ? <img src={urls[output.name]} alt={title} onLoad={sharpWhenEnlarged} />
           : <video controls src={urls[output.name]} aria-label={`Play ${title}`} />) : <div className="job-media-loading"><small>Loading…</small></div>}
     </div>)}
+    {tiles.length > 0 && <ul className="job-media-tiles" aria-label="The other pictures">{tiles.map((output) => <li key={output.name}>
+      {urls[output.name] ? <img src={urls[output.name]} alt={output.name} onLoad={sharpWhenEnlarged} /> : <span className="job-media-loading" />}
+      <small>{output.name}</small>
+    </li>)}</ul>}
     {docs['result.md'] && <section className="job-section job-document" aria-label="Decision"><Markdown text={docs['result.md']} /></section>}
     {docs['notes.md'] && (editingNotes && urls['meeting.json'] && onEditNotes
       ? <NotesEditor url={urls['meeting.json']} onSave={(edit) => onEditNotes(job, edit)} onClose={(saved) => { setEditingNotes(false); if (saved) setRevision((count) => count + 1) }} />
@@ -811,6 +822,12 @@ export function JobDetail({ job, runtime, generation, fileUrl, inputUrl, onReuse
   </article>
 }
 
+/** A picture shown at 1.5 times its size or more (pixel art at its true size) keeps hard pixel edges instead of being smoothed. */
+function sharpWhenEnlarged(event: React.SyntheticEvent<HTMLImageElement>) {
+  const image = event.currentTarget
+  image.classList.toggle('enlarged', image.naturalWidth > 0 && image.clientWidth >= image.naturalWidth * 1.5)
+}
+
 /** A result in a modal dialog over the page: Escape, the close button or a click outside closes it. */
 export function JobModal({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -856,6 +873,21 @@ export function LicenseDetails({ license }: { license?: RuntimeLicense | null })
   </section>
 }
 
+/** What a setting sized from free RAM comes to now: the automatic size, or how much fits beside a chosen number. */
+export function roomText(room: RamRoom, value: SettingValue, unit: string | null): string {
+  const u = unit ? ` ${unit}` : ''
+  const most = room.most_useful
+  if (room.fits_up_to == null) return 'The free RAM is not known right now.'
+  if (value === null) {
+    const auto = room.automatic ?? 0
+    if (most != null && auto >= most) return `Automatic: ${auto}${u}, all the model can use.`
+    return `Automatic: ${auto}${u}, what is free now${most != null ? ` (it can use up to ${most}${u}; the rest is read from the SSD, which is slower)` : ''}. Stop other models or programs to give it more, or set a number to leave room for them.`
+  }
+  const chosen = typeof value === 'number' ? value : 0
+  const fits = `${room.fits_up_to}${u} fits now${most != null ? `; it can use up to ${most}${u}` : ''}.`
+  return chosen > room.fits_up_to ? `${chosen}${u} is more than is free: ${fits}` : fits
+}
+
 export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, message, onRun, openHref, aside, usage, color, estimate, onEstimate }: {
   runtime: Runtime; model?: Model; host?: Host; fresh: boolean; pending: boolean; refusal?: Refusal; message?: string
   onRun: (runtime: Runtime, action: 'start' | 'stop', launch?: Launch) => Promise<void>
@@ -888,6 +920,8 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
   const [needError, setNeedError] = useState('')
   const wantEstimate = !!estimate && stopped && valid && !pending
   const launchKey = JSON.stringify(launch)
+  // Whole GiB, so the estimate is asked again when free RAM moves but not on every telemetry sample.
+  const freeRamGib = Math.floor((host?.ram?.available_bytes ?? 0) / 2 ** 30)
   useEffect(() => {
     if (!wantEstimate || !estimate) { setNeed(null); setNeedError(''); onEstimate?.(null); return }
     const controller = new AbortController()
@@ -899,7 +933,7 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
     return () => { window.clearTimeout(timer); controller.abort() }
     // Re-ask when the choices change; the callbacks are recreated on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantEstimate, launchKey, runtime.id])
+  }, [wantEstimate, launchKey, runtime.id, freeRamGib])
   const fits = need ? estimateFit(host, need, fresh) : []
   const stateText = ({ unloaded: 'Stopped', loading: 'Loading', ready: 'Running', unloading: 'Stopping', error: 'Stopped after an error', cleanup_failed: 'Stop did not finish' } as Record<string, string>)[state] ?? state
   const setValue = (key: string, value: SettingValue) => setLaunch((current) => ({ ...current, settings: { ...current.settings, [key]: value } }))
@@ -914,13 +948,15 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
   const settingField = (setting: RuntimeSetting) => {
           const value = launch.settings[setting.key] ?? null
           const id = `${runtime.id}-${setting.key}`
+          const room = need?.ram_room?.[setting.key]
           return <div className="field" key={setting.key}>
             <FieldLabel htmlFor={id} label={setting.label} suffix={setting.unit ? ` (${setting.unit})` : ''} help={setting.help} />
             {setting.kind === 'bool' ? <input id={id} type="checkbox" disabled={!stopped || pending} checked={value === true} onChange={(event) => setValue(setting.key, event.target.checked)} />
               : setting.kind === 'choice' ? <select id={id} className="text-input" disabled={!stopped || pending} value={String(value ?? '')} onChange={(event) => setValue(setting.key, event.target.value)}>{(setting.options ?? []).map((option) => <option key={option} value={option}>{optionLabel(option, setting.option_labels)}</option>)}</select>
               : <input id={id} className="text-input" type="number" step={1} min={setting.minimum ?? undefined} max={setting.maximum ?? undefined} disabled={!stopped || pending}
-                  placeholder={setting.kind === 'optional_int' ? 'Automatic' : undefined} value={value === null ? '' : String(value)}
+                  placeholder={setting.kind === 'optional_int' ? (room?.automatic != null ? `Automatic (${room.automatic})` : 'Automatic') : undefined} value={value === null ? '' : String(value)}
                   onChange={(event) => setValue(setting.key, event.target.value === '' ? null : Number(event.target.value))} />}
+            {room && stopped && <small className="field-note">{roomText(room, value, setting.unit)}</small>}
             {problems[setting.key] && <small className="field-problem"><AlertCircle size={16} aria-hidden="true" />{problems[setting.key]}</small>}
             {setting.key === 'ram_reserve_mib' && value === 0 && <small className="field-warning"><AlertTriangle size={16} aria-hidden="true" />The RAM guard is off. Fine when this model is the only thing running; risky when other models need RAM.</small>}
           </div>
@@ -991,6 +1027,8 @@ export function RuntimeCard({ runtime, model, host, fresh, pending, refusal, mes
             : <span className="fit-unknown"><HelpCircle size={16} />Unknown</span>}
       </div>)}
       {runtime.chat && !unified && <p className="runtime-fit-note">A text model then uses whatever VRAM is free beyond what you leave free.</p>}
+      {(preset?.settings ?? []).filter((setting) => need.ram_room?.[setting.key]).map((setting) =>
+        <p className="runtime-fit-note" key={setting.key}>{setting.label}: {roomText(need.ram_room![setting.key], launch.settings[setting.key] ?? null, setting.unit)} Change it under Advanced settings.</p>)}
     </div>}
     {stopped && needError && <p className="runtime-fit-error" role="status"><AlertCircle size={16} />{needError}</p>}
 

@@ -26,11 +26,12 @@ def worker():
 def test_form_defaults_and_refusals():
     values = validate_inputs(H3, {"prompt": "  a fox in the snow  "})
     assert values == {"mode": "text", "prompt": "a fox in the snow", "shape": "landscape 16:9", "resolution": "540p",
-                      "length": "5", "quality": "turbo", "style": "none"}
+                      "length": 5, "quality": "turbo", "style": "none"}
     for inputs, message in [
         ({"sounds": "wind"}, "Description is required"),
-        ({"prompt": "x", "length": "20"}, "must be one of"),
-        ({"prompt": "x", "length": "10", "resolution": "720p"}, "limited to smaller sizes"),
+        ({"prompt": "x", "length": "20"}, "between 5 and 15"),
+        ({"prompt": "x", "length": "a while"}, "whole number"),
+        ({"prompt": "x", "length": "10", "resolution": "720p"}, "needs more of the card"),
         ({"prompt": "x", "shape": "1920x1080"}, "must be one of"),
         ({"prompt": "x" * 3001}, "too long"),
         ({"prompt": "x", "text_encoder_dir": "C:/evil"}, "not an input"),
@@ -311,9 +312,9 @@ def test_longer_clips_fit_only_at_smaller_sizes():
     bad = [{"length": "10", "resolution": "720p"}, {"length": "15", "resolution": "540p"},
            {"length": "10", "resolution": "1080p (fast resize)"}]
     for extra in ok:
-        assert validate_inputs(H3, {"prompt": "x", **extra})["length"] == extra["length"]
+        assert validate_inputs(H3, {"prompt": "x", **extra})["length"] == int(extra["length"])
     for extra in bad:
-        with pytest.raises(SettingsError, match="limited to smaller sizes"):
+        with pytest.raises(SettingsError, match="needs more of the card"):
             validate_inputs(H3, {"prompt": "x", **extra})
 
 
@@ -336,3 +337,15 @@ def test_pictures_are_modes_of_their_own_kind(worker):
     assert worker.picture_size({"size": "8 MP", "shape": "landscape 16:9"}) == (3776, 2112)
     assert worker.picture_size({"size": "2 MP", "shape": "portrait 9:16"}) == (1056, 1888)
     assert worker.picture_size({"size": "4 MP", "shape": "square 1:1"}) == (1984, 1984)
+
+
+def test_length_is_any_whole_number_of_seconds_within_h3s_limits(worker):
+    from generationstation.plugins.minimax_h3 import clip_frames
+    spec = H3.modes["text"].inputs["length"]
+    assert (spec.kind, spec.minimum, spec.maximum, spec.default) == ("int", 5, 15, 5)
+    assert {s: clip_frames(s) for s in (5, 6, 7, 10, 14, 15)} == {5: 124, 6: 141, 7: 175, 10: 243, 14: 328, 15: 345}
+    assert all(worker.clip_frames(s) == clip_frames(s) and (clip_frames(s) - 5) % 17 == 0 for s in range(5, 16))
+    assert validate_inputs(H3, {"prompt": "x", "length": 7})["length"] == 7
+    for bad in (4, 16):
+        with pytest.raises(SettingsError, match="between 5 and 15"):
+            validate_inputs(H3, {"prompt": "x", "length": bad})

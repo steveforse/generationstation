@@ -15,6 +15,12 @@ TERMINAL = {"done", "failed", "cancelled"}
 
 
 class TextModelBroker:
+    # What this broker answers: the name a job asks with (job.need(NEED, ...)), the plugin flag that says its jobs may ask,
+    # and the word for its log lines. The picture broker (picture_models.py) reuses the rest.
+    NEED = "text_model"
+    FLAG = "text_model_jobs"
+    LABEL = "text models"
+
     def __init__(self, store, catalog, host_tools, chat=None, interval=3.0, log=print):
         self.store, self.catalog, self.host_tools, self.chat = store, catalog, host_tools, chat
         self.interval, self.log = interval, log
@@ -24,7 +30,7 @@ class TextModelBroker:
         self.stopped = threading.Event()
 
     def start(self):
-        threading.Thread(target=self._loop, name="text-model-broker", daemon=True).start()
+        threading.Thread(target=self._loop, name=f"{self.NEED}-broker", daemon=True).start()
 
     def close(self):
         self.stopped.set()
@@ -34,7 +40,7 @@ class TextModelBroker:
             try:
                 self.tick()
             except Exception as exc:  # noqa: BLE001 - the loop must keep running
-                self.log(f"[text models] {type(exc).__name__}: {exc}")
+                self.log(f"[{self.LABEL}] {type(exc).__name__}: {exc}")
 
     # ----- one pass ---------------------------------------------------------------------------------
 
@@ -43,7 +49,7 @@ class TextModelBroker:
         live = set()
         for model_id, runtime in self.catalog.runtimes.items():
             plugin = self.catalog.plugin(model_id)
-            if not getattr(plugin, "text_model_jobs", False) or (states.get(model_id) or {}).get("state") != "ready":
+            if not getattr(plugin, self.FLAG, False) or (states.get(model_id) or {}).get("state") != "ready":
                 continue
             for job in self.store.list_jobs(model_id, 50):
                 if job["status"] in TERMINAL:
@@ -52,7 +58,7 @@ class TextModelBroker:
                 if record.get("status") in TERMINAL:
                     continue
                 live.add(job["id"])
-                request = ((record.get("details") or {}).get("needs") or {}).get("text_model")
+                request = ((record.get("details") or {}).get("needs") or {}).get(self.NEED)
                 if request is None:
                     continue
                 with self.lock:
@@ -60,18 +66,22 @@ class TextModelBroker:
                         continue
                     self.handling.add(job["id"])
                 threading.Thread(target=self._answer, args=(model_id, runtime, plugin, job["id"], request),
-                                 name=f"text-model-{job['id'][:8]}", daemon=True).start()
+                                 name=f"{self.NEED}-{job['id'][:8]}", daemon=True).start()
         self._release(live)
 
     def _release(self, live):
-        """Stop each model the broker started once no job it was started for is still running."""
+        """Stop each model the broker started once no job it was started for is still running. Nothing is stopped while a
+        request is being answered: the answer may hand over one of these models to a job that is not yet counted among its
+        holders (a queued job asking as the one before it ends); the next pass stops it if it is still unused."""
         with self.lock:
-            done = [m for m, jobs in self.started.items() if not (jobs & live) and not (jobs & self.handling)]
+            if self.handling:
+                return
+            done = [m for m, jobs in self.started.items() if not (jobs & live)]
         for model_id in done:
             if self._chatting(model_id):
                 continue  # someone is chatting with it now; leave it running
             result = self.host_tools.stop({"model_id": model_id})
-            self.log(f"[text models] {result.get('note')}")
+            self.log(f"[{self.LABEL}] {result.get('note')}")
             with self.lock:
                 self.started.pop(model_id, None)
 
@@ -95,9 +105,9 @@ class TextModelBroker:
         except Exception as exc:  # noqa: BLE001 - the job gets the reason instead of waiting forever
             value = {"error": f"{type(exc).__name__}: {exc}"}
         try:
-            status, body = _post(owner.port, job_id, value)
+            status, body = _post(owner.port, job_id, value, self.NEED)
             if status != 200:
-                self.log(f"[text models] job {job_id[:8]} did not take the answer ({status}: {body})")
+                self.log(f"[{self.LABEL}] job {job_id[:8]} did not take the answer ({status}: {body})")
         finally:
             with self.lock:
                 self.handling.discard(job_id)
@@ -187,7 +197,7 @@ class TextModelBroker:
                 result = self.host_tools.start({"model_id": model_id, "card": name})
                 if not result.get("text", "").startswith("Not started"):
                     return result
-                self.log(f"[text models] {result.get('note')}; trying its usual cards")
+                self.log(f"[{self.LABEL}] {result.get('note')}; trying its usual cards")
         return self.host_tools.start({"model_id": model_id})
 
 
@@ -196,11 +206,11 @@ def _why(text):
     return text.removeprefix("Not started:").split(" Tell the user")[0].strip()
 
 
-def _post(port, job_id, value, attempts=3):
+def _post(port, job_id, value, name="text_model", attempts=3):
     from .plugins.worker import _request
     for attempt in range(attempts):
         status, body = _request("POST", f"http://127.0.0.1:{port}/jobs/{job_id}/provide",
-                                {"name": "text_model", "value": value}, timeout=10)
+                                {"name": name, "value": value}, timeout=10)
         if status is not None:
             return status, body
         time.sleep(2)

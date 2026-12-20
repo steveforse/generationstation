@@ -12,6 +12,7 @@ import { LogsPage } from './pages/Logs'
 import { HostSettingsPage } from './pages/HostSettings'
 import { ImagesPage } from './pages/Images'
 import { MusicPage } from './pages/Music'
+import { SoundsPage } from './pages/Sounds'
 import { TranscribePage } from './pages/Transcribe'
 import { VideoPage } from './pages/Video'
 import { SpeechPage } from './pages/Speech'
@@ -85,6 +86,7 @@ export default function App() {
         {route.page === 'service' && <ServicePage key={`${route.hostId}:${route.modelId}`} store={store} host={routeHost} modelId={route.modelId} />}
         {route.page === 'images' && <ImagesPage key={route.hostId} store={store} host={routeHost} />}
         {route.page === 'music' && <MusicPage key={route.hostId} store={store} host={routeHost} />}
+        {route.page === 'sounds' && <SoundsPage key={route.hostId} store={store} host={routeHost} />}
         {route.page === 'video' && <VideoPage key={route.hostId} store={store} host={routeHost} />}
         {route.page === 'transcribe' && <TranscribePage key={route.hostId} store={store} host={routeHost} />}
         {route.page === 'speech' && <SpeechPage key={route.hostId} store={store} host={routeHost} />}
@@ -104,14 +106,14 @@ export default function App() {
 function AssistantSlot({ route, host }: { route: Route; host?: SavedHost }) {
   const state = useSession(host ? store.session(host.id) : undefined)
   const page = route.page === 'service' ? `the ${state.runtimes?.find((runtime) => runtime.id === route.modelId)?.name ?? route.modelId} page`
-    : route.page === 'models' ? 'the Models page' : route.page === 'decide' ? 'the Decision page' : route.page === 'speech' ? 'the Speech page' : route.page === 'images' ? 'the Images page' : route.page === 'music' ? 'the Music page' : route.page === 'video' ? 'the Video page' : route.page === 'transcribe' ? 'the Transcription page' : route.page === 'overview' ? 'the Overview page' : route.page === 'logs' ? 'the Logs page'
+    : route.page === 'models' ? 'the Models page' : route.page === 'decide' ? 'the Decision page' : route.page === 'speech' ? 'the Speech page' : route.page === 'images' ? 'the Images page' : route.page === 'music' ? 'the Music page' : route.page === 'sounds' ? 'the Sounds page' : route.page === 'video' ? 'the Video page' : route.page === 'transcribe' ? 'the Transcription page' : route.page === 'overview' ? 'the Overview page' : route.page === 'logs' ? 'the Logs page'
       : route.page === 'settings' ? 'the Host settings page' : route.page === 'connections' ? 'the Connections page' : 'a page'
   return <AssistantBubble store={store} host={host} where={page} />
 }
 
 function Crumbs({ route, host }: { route: Route; host?: SavedHost }) {
   const state = useSession(host ? store.session(host.id) : undefined)
-  const title = route.page === 'connections' ? 'Connections' : route.page === 'overview' ? 'Overview' : route.page === 'models' ? 'Models' : route.page === 'decide' ? 'Decision' : route.page === 'speech' ? 'Speech' : route.page === 'images' ? 'Images' : route.page === 'music' ? 'Music' : route.page === 'video' ? 'Video' : route.page === 'transcribe' ? 'Transcription' : route.page === 'chat' ? 'Chat' : route.page === 'logs' ? 'Logs' : route.page === 'settings' ? 'Host settings'
+  const title = route.page === 'connections' ? 'Connections' : route.page === 'overview' ? 'Overview' : route.page === 'models' ? 'Models' : route.page === 'decide' ? 'Decision' : route.page === 'speech' ? 'Speech' : route.page === 'images' ? 'Images' : route.page === 'music' ? 'Music' : route.page === 'sounds' ? 'Sounds' : route.page === 'video' ? 'Video' : route.page === 'transcribe' ? 'Transcription' : route.page === 'chat' ? 'Chat' : route.page === 'logs' ? 'Logs' : route.page === 'settings' ? 'Host settings'
     : state.runtimes?.find((runtime) => runtime.id === route.modelId)?.name ?? route.modelId
   return <div className="breadcrumb"><span className="crumb-host">{host ? hostName(host, state) : 'Workspace'}</span><span className="crumb-slash" aria-hidden="true">/</span><strong>{title}</strong></div>
 }
@@ -148,7 +150,7 @@ function HostNav({ host, current }: { host: SavedHost; current: Route }) {
   const name = hostName(host, state)
   // Decision models are one Decision entry (they all share a page).
   const decisionRuntimes = runtimes.filter((runtime) => runtime.generation && runtime.workload === 'decision')
-  const groups = groupByWorkload(runtimes.filter((runtime) => runtime.generation && runtime.workload !== 'decision' && runtime.workload !== 'speech' && runtime.workload !== 'image' && runtime.workload !== 'music' && runtime.workload !== 'video' && runtime.workload !== 'transcription' && runtime.workload !== 'workflow'), (runtime) => runtime.workload, (runtime) => runtime.name)
+  const groups = groupByWorkload(runtimes.filter((runtime) => runtime.generation && runtime.workload !== 'decision' && runtime.workload !== 'speech' && runtime.workload !== 'image' && runtime.workload !== 'music' && runtime.workload !== 'sound' && runtime.workload !== 'video' && runtime.workload !== 'transcription' && runtime.workload !== 'workflow'), (runtime) => runtime.workload, (runtime) => runtime.name)
   // Workflows (Meeting notes is the first) are not models: they sit apart, below a rule.
   const workflowRuntimes = runtimes.filter((runtime) => runtime.generation && runtime.workload === 'workflow').sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }))
   const decideOn = decisionRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
@@ -170,6 +172,10 @@ function HostNav({ host, current }: { host: SavedHost; current: Route }) {
   const musicRuntimes = runtimes.filter((runtime) => runtime.generation?.music)
   const musicOn = musicRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
   const musicLoading = musicRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'loading')
+  // Sound models (effects and ambience) share one Sounds entry.
+  const soundRuntimes = runtimes.filter((runtime) => runtime.generation?.sound)
+  const soundsOn = soundRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
+  const soundsLoading = soundRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'loading')
   // Video models share one Video entry.
   const videoRuntimes = runtimes.filter((runtime) => runtime.generation?.video)
   const videoOn = videoRuntimes.some((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready')
@@ -184,7 +190,7 @@ function HostNav({ host, current }: { host: SavedHost; current: Route }) {
   const chatRuntime = chatRuntimes.find((runtime) => state.models?.find((item) => item.id === runtime.id)?.state === 'ready') ?? hostedChat[0] ?? chatRuntimes[0]
   const chatState = hostedChat.some((runtime) => runtime.id === chatRuntime?.id) ? 'ready' : state.models?.find((item) => item.id === chatRuntime?.id)?.state
     // The tools that serve several models (or one tool, like meeting notes) sit directly in the sidebar, alphabetical:
-  // Chat, Decision, Images, Music, Speech, Transcribe, Video. Workflows (Meeting notes) follow a rule below them. Only generators with their own page are grouped by what they make.
+  // Chat, Decision, Images, Music, Sounds, Speech, Transcribe, Video. Workflows (Meeting notes) follow a rule below them. Only generators with their own page are grouped by what they make.
   const toolEntries = [
     ...(chatRuntime ? [{ label: 'Chat', node: <NavLink key="chat" route={{ page: 'chat', hostId: host.id }} current={current} icon={<MessagesSquare size={20} />} label="Chat"
       title={navStatus(chatState) ? `Chat: ${chatRuntime.name} ${navStatus(chatState)?.toLowerCase()}` : 'Chat'} badge={<NavState state={chatState} />} /> }] : []),
@@ -200,6 +206,8 @@ function HostNav({ host, current }: { host: SavedHost; current: Route }) {
       title={imagesOn ? 'Images: a model is running' : 'Images'} badge={<NavState state={imagesOn ? 'ready' : imagesLoading ? 'loading' : undefined} />} /> }] : []),
     ...(musicRuntimes.length > 0 ? [{ label: 'Music', node: <NavLink key="music" route={{ page: 'music', hostId: host.id }} current={current} icon={<WorkloadIcon workload="music" />} label="Music"
       title={musicOn ? 'Music: a model is running' : 'Music'} badge={<NavState state={musicOn ? 'ready' : musicLoading ? 'loading' : undefined} />} /> }] : []),
+    ...(soundRuntimes.length > 0 ? [{ label: 'Sounds', node: <NavLink key="sounds" route={{ page: 'sounds', hostId: host.id }} current={current} icon={<WorkloadIcon workload="sound" />} label="Sounds"
+      title={soundsOn ? 'Sounds: a model is running' : 'Sounds'} badge={<NavState state={soundsOn ? 'ready' : soundsLoading ? 'loading' : undefined} />} /> }] : []),
     ...(videoRuntimes.length > 0 ? [{ label: 'Video', node: <NavLink key="video" route={{ page: 'video', hostId: host.id }} current={current} icon={<WorkloadIcon workload="video" />} label="Video"
       title={videoOn ? 'Video: a model is running' : 'Video'} badge={<NavState state={videoOn ? 'ready' : videoLoading ? 'loading' : undefined} />} /> }] : []),
     ...(transcribeRuntimes.length > 0 || hostedTranscription ? [{ label: 'Transcription', node: <NavLink key="transcribe" route={{ page: 'transcribe', hostId: host.id }} current={current} icon={<WorkloadIcon workload="transcription" />} label="Transcription"

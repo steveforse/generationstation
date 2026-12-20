@@ -13,7 +13,7 @@ MAC = parse_catalog(json.loads((ROOT / "runtimes.mac.example.json").read_text())
 WINDOWS = parse_catalog(json.loads((ROOT / "runtimes.example.json").read_text()))
 
 
-@pytest.mark.parametrize("kind", ["yue2", "ace_step", "minimax_music"])
+@pytest.mark.parametrize("kind", ["yue2", "ace_step", "minimax_music", "ace_music"])
 def test_each_song_plugin_declares_capabilities_that_match_its_fields(kind):
     plugin = get_plugin(kind)
     assert plugin.music is not None and plugin.music.check(plugin) == []
@@ -47,7 +47,7 @@ def test_new_versions_and_redone_sections_need_a_song_and_the_old_form_still_wor
     uploads = UploadStore(tmp_path)
     song = uploads.save("song.flac", [b"fLaC" + b"0" * 20])
     old = validate_inputs(plugin, {"style": "folk", "lyrics": "[Verse]\nla", "length": "30"}, uploads.get, runtime)  # no mode: a result from before the tabs
-    assert old["length"] == "30"
+    assert old["length"] == 30  # a length saved while it was a choice still works
     cover = validate_inputs(plugin, {"mode": "cover", "style": "jazz", "source": [song["id"]], "strength": 30}, uploads.get, runtime)
     assert cover["strength"] == 30
     redo = validate_inputs(plugin, {"mode": "repaint", "style": "piano", "source": [song["id"]], "start": 10, "end": 20}, uploads.get, runtime)
