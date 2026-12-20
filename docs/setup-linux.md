@@ -8,7 +8,7 @@ The desktop (RTX 5090 at index 0, RTX 4080 at index 1, Ryzen 9 9950X3D, about 12
 |---|---|
 | Model weights, generated files | `/mnt/d/ai/models`, `/mnt/d/ai/outputs` (the old Windows `D:` drive, NTFS) |
 | Worker Python environments | `~/ai/envs/<name>` (on ext4, not on the NTFS disk) |
-| Engines and tools | `~/ai/basalt-080`, `~/ai/basalt-090`, `~/ai/basalt-glimmer`, `~/ai/ace-music`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
+| Engines and tools | `~/ai/basalt-0100` (with `~/ai/basalt-080`, `~/ai/basalt-090` and `~/ai/basalt-glimmer` kept for a rollback), `~/ai/ace-music`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
 | Former WSL environments | `~/ai/asr-bench`, `~/ai/fish-speech`, `~/ai/sglang-omni`, `~/ai/breeze-tts`, `~/ai/h2o-vllm`, `~/ai/unlimited-svg` |
 
 The former WSL workers (`*_linux_worker.py`, `h2o_linux.py`, `fish_drama3_worker.py`, `meeting_notes_worker.py`) start their Linux step directly through `workers/linux_step.py`; on Windows the same code goes through `wsl.exe`. Their `distro` options only matter on Windows.
@@ -39,21 +39,19 @@ As in `docs/development.md` (First-time setup), with bash instead of PowerShell:
 
 ### Text models
 
-- **Basalt v0.8.0** (since 2026-12-15 for every Basalt card: Qwen4 35B-A3B, Flash-Next and DeepSeek V4.1 on the 5090 or both cards; 0.7.3 before). Each release goes in its own folder, so the previous one can be kept for a rollback until the new one has been checked through the app:
+- **Basalt v0.10.0** (since 2026-12-19 for every Basalt card: Qwen4 35B-A3B, Flash-Next, DeepSeek V4.1, Mistral 5 Nano and Muse Glimmer 1.5; 0.8.0 and 0.9.0 before, kept in `~/ai/basalt-080` and `~/ai/basalt-090` for a rollback). Each release goes in its own folder, so the previous one can be kept until the new one has been checked through the app:
 
   ```bash
-  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-080 && cd ~/ai/basalt-080 && git checkout v0.8.0
+  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-0100 && cd ~/ai/basalt-0100 && git checkout v0.10.0
   export PATH=/usr/local/cuda/bin:$PATH CUDACXX=/usr/local/cuda/bin/nvcc
-  cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all -DPEER_ADA=ON && cmake --build build -j 28
+  cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all -DPEER_ADA=ON && cmake --build build -j 28 && uv sync
   ```
 
   About 3 minutes at `-j 28`. 0.7.0 renamed the `parallel` key to `max-running`; 0.7.2 made `max-running` default to 1 on every model (it was the model's most), so every Basalt card sets `"max-running": 4` in `fixed`. 0.8.0 reads `.basalt` version 3 (packs in parts, and Basalt's 1214 DeepSeek pack) and removed `--kv q4_0` (now `nvfp4`; the app translates the Flash-Next setting), `--kv-pool off` and `--pool-affinity pcores`, none of which the other cards use. `~/ai/basalt-073` (0.7.3) is kept for a rollback.
   - Qwen4 35B-A3B: the main version runs AtomicChat's uncensored pack, `Qwen4-35B-A3B-Uncensored-v6-Repair-NVFP4.basalt` from `AtomicChat/Qwen4-35B-A3B-Uncensored-Basalt` (revision c060f14, 35 GB) in `/mnt/d/ai/models/qwen4-35b-a3b-uncensored`; the 8-bit version runs Basalt's official `Qwen4-35B-A3B-MXFP8.basalt` from `jesdga/Qwen4-35B-A3B-Basalt` (revision fde27ca, 62 GB) in `/mnt/d/ai/models/qwen4-35b-a3b-v2`. Check each file's SHA-256 against the Hub.
   - DeepSeek V4.1: `DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt` from `jesdga/DeepSeek-V4.1-Flash-1214-Basalt` (revision 2370588, 260 GB) in `/mnt/d/ai/models/basalt-ds41-1214-ud`; check its SHA-256 against the Hub.
-- **Basalt v0.9.0** (since 2026-12-18, for Mistral 5 Nano only; the other cards stay on 0.8.0 until they are checked on it). Built the same way in `~/ai/basalt-090` (`git checkout v0.9.0`), about 4 minutes.
   - Mistral 5 Nano: Basalt's official `Mistral-5-Nano-Preview-MXFP4.basalt` from `jesdga/Mistral-5-Nano-Basalt` (revision dfade87, 59 GB) in `/mnt/d/ai/models/mistral-5-nano`; check its SHA-256 against the Hub. It runs on the 5090 alone: Basalt takes only Blackwell cards as its second card.
-- **Basalt with a local Muse Glimmer port** (since 2026-12-18, for Muse Glimmer 1.5 only, until Basalt supports it). A worktree of the Basalt checkout in `~/ai/basalt-glimmer`, branch `glimmer` (v0.9.0 plus local commits, not pushed), built with `-DCMAKE_CUDA_ARCHITECTURES=120 "-DBASALT_MODELS=qwen35;glimmer"`.
-  - Muse Glimmer 1.5: Meta's `meta-models/Muse-Glimmer-1.5-30B-NVFP4` (revision 10be8b0) in `/mnt/d/ai/models/muse-glimmer-1.5/nvfp4`, converted with the branch's `tools/convert/convert.py --checkpoint ... --out /mnt/d/ai/models/muse-glimmer-1.5/Muse-Glimmer-1.5-30B-NVFP4.basalt` (16.4 GiB, under a minute). The 5090 alone.
+  - Muse Glimmer 1.5: Meta's `meta-models/Muse-Glimmer-1.5-30B-NVFP4` (revision 10be8b0) in `/mnt/d/ai/models/muse-glimmer-1.5/nvfp4` and its drafter checkpoint in `nvfp4-assistant`, converted with `.venv/bin/python tools/convert/convert.py --checkpoint .../nvfp4 --drafter .../nvfp4-assistant --out /mnt/d/ai/models/muse-glimmer-1.5/basalt-0100/Muse-Glimmer-1.5-30B-NVFP4.basalt` (17.98 GiB, under a minute; `--verify PACK --checkpoint ... --drafter ...` checks it), or downloaded from `jesdga/Muse-Glimmer-1.5-Basalt`. The 5090 alone. (From 2026-12-18 to 12-19 it ran on a local port, `~/ai/basalt-glimmer`, now unused.)
 - **Strata 0.2.28** (Flash-Next on the 4080; since 2026-12-06, 0.2.23 before). Download the release's `install.sh` from `https://github.com/Niko1221/Strata/releases/download/v0.2.28/`, read it, and run it with `STRATA_FEED=<that folder> STRATA_DATA_DIR=$HOME/ai/strata-0228 STRATA_BIN_DIR=$HOME/ai/strata-0228/bin sh install.sh` (it checks the checksum and the signed feed and changes no shell profile; the Terminal is 0.1.75.2). Run the `strata launch` commands below with `STRATA_DATA_DIR=$HOME/ai/strata-0228 STRATA_COMPONENTS_DIR=$HOME/ai/strata-0228/components`, so the engine (0.1.73) is fetched into `~/ai/strata-0228/components`, the folder the 4080 card names.
   - Flash-Next: `strata launch --model-path /mnt/d/ai/models/strata/models/IQ3_S/Qwen3.8-Flash-Next-GSQ-RCO-IQ3_S-00001-of-00002.gguf --model iq3_s --data-dir /mnt/d/ai/models/strata --gpu 1 --context 128k --kv int8 --vision off --tune skip --no-tui --yes` fetches the engine, picks the MTP and DFlash2 drafters and writes its run config to `~/.local/share/strata/install/strata-iq3_s.json`. Stop it with `strata launch --stop` and copy that file to `~/ai/strata-0228/flash-next-4080.json`, which the 4080 card's `engine_config` names.
 

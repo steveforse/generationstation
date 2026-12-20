@@ -521,6 +521,8 @@ The model that scores level with DeepSeek is the larger **Mistral 5 Flash** (422
 
 ## Muse Glimmer 1.5 on a local Basalt port (2026-12-18)
 
+Superseded on 2026-12-19 by Basalt 0.10.0's own support (below).
+
 Meta's Muse Glimmer 1.5 (30B dense, Apache-2.0) launched without Basalt support (jesdga95/basalt#3232: "Working on it"). It runs here on a local port until Basalt adds it: branch `glimmer` in `~/ai/basalt-glimmer` (Basalt 0.9.0 plus four local commits, never pushed), from Meta's own NVFP4 release converted to a 16.4 GiB pack. Switch to Basalt's own support when it ships.
 
 - **Accuracy:** against a PyTorch reference of the release's exact NVFP4 weights in FP32, over 5 chats and 1,079 reply tokens to position 3,223 (past the 2,048-token sliding window): KLD 0.00017 and 99.5% top-1 agreement with the fp16 cache; 0.00044 and 99.7% with int8.
@@ -528,3 +530,13 @@ Meta's Muse Glimmer 1.5 (30B dense, Apache-2.0) launched without Basalt support 
 - **Limits of the port:** one card, one chat at a time, no pictures, no drafter (Meta's DFlash 2 drafter is downloaded but not used). Every layer keeps its whole context, so 262K is the most that fits (int8 cache; fp16 about 196K); keeping only the last 2,048 positions in the 39 sliding-window layers would fit 1M.
 - **Benchmarks**, the release as Meta reports it: Intelligence Index v5.0.2 34 (Mistral 5 Nano 35.7, Qwen4 35B 24.7), Terminal-Bench 4.1 34.9 (Meta's own run). It thinks long at xhigh: about 66K output tokens a task.
 
+
+## Basalt 0.10.0 for every Basalt card; Muse Glimmer on Basalt's own support (2026-12-19)
+
+Basalt 0.10.0 (released 2026-12-19, tag a4cfc94) adds Muse Glimmer 1.5 (architecture `museglimmer`), so the local port is retired: `~/ai/basalt-glimmer` and its four commits stay on disk, unused. Every Basalt card now runs from `~/ai/basalt-0100`, built like 0.9.0 (`-DBASALT_MODELS=all -DPEER_ADA=ON`, about 3 minutes); `~/ai/basalt-080` and `~/ai/basalt-090` are kept for a rollback. The config format did not change.
+
+- **Glimmer pack:** converted from Meta's release and its drafter (`convert.py --checkpoint .../nvfp4 --drafter .../nvfp4-assistant`, 25 s) to `/mnt/d/ai/models/muse-glimmer-1.5/basalt-0100/Muse-Glimmer-1.5-30B-NVFP4.basalt` (17.98 GiB, Meta's DFlash 2 drafter included); `convert.py --verify` found every release tensor byte-identical. The same pack is on the Hub as `jesdga/Muse-Glimmer-1.5-Basalt`. The port's pack (`Muse-Glimmer-1.5-30B-NVFP4.basalt` one folder up) does not load on 0.10.0's `museglimmer` and can be deleted.
+- **Glimmer speed** (`basalt-bench -p 16384 -t conv,struct,prose -r 2 --seed 7`, 5090 alone, `--kv int8`, drafter on): chat 317, structured 1,110, prose 221 tok/s (the port: 83 for all three); 16K prompt read 13,585 tok/s (the port: about 1,950). Drafts accepted: 23%, 97% and 13%.
+- **Glimmer settings:** 1,048,576 context with `--kv nvfp4` (Meta's recipe: the 13 global layers' cache in 4-bit, the 39 window layers' rings in fp16), pictures on, four chats at once. Through the app: ready in 5 s, 19.1 GiB of the card at start, little RAM; a test picture (red circle, blue square, "ZEBRA 47") was described correctly in 1.9 s, a tool call parsed, and answers at high and low thinking had no stray headers. Basalt's quality figures against Meta's BF16 model: KLD 0.0493 with int8 and 0.0538 with nvfp4 (not comparable with the port's 0.00017, which was against the NVFP4 release itself).
+- **The other cards, 0.10.0 against the version they ran on** (the same bench and settings, tok/s chat / structured / prose / 16K prompt read): Mistral 5 Nano 261 / 473 / 257 / 12,419 (0.9.0: 243 / 472 / 250 / 11,847); Qwen4 35B-A3B uncensored 538 / 709 / 465 / 20,643 (0.8.0: 536 / 706 / 464 / 20,754); Flash-Next on the 5090 327 / 603 / 285 / 9,067 (0.8.0: 314 / 600 / 290 / 9,141). Each also loaded through the app and answered: Mistral in 21 s, Qwen4 NVFP4 in 24 s, Qwen4 MXFP8 in 27 s, Flash-Next in 30 s.
+- **Not checked:** DeepSeek V4.1 on 0.10.0. It needs about 95 GiB of RAM, and the OOM killer stopped it (and the dev app with it) the night before with Firefox using about 19 GiB beside it.
