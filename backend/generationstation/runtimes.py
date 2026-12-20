@@ -169,6 +169,9 @@ def estimate_requirements(plugin: RuntimePlugin, runtime: BaseRuntime, preset: B
         if gpu is None or not gpu.get("id"):
             raise SettingsError([f"GPU {index} is not reported by this host."])
     ram_gib, gpu_gib = plugin.estimate(runtime, preset, values, gpus)
+    for index in gpu_gib:  # a part on another card (a picture reader) needs that card reported too
+        if index not in by_index or not by_index[index].get("id"):
+            raise SettingsError([f"GPU {index} is not reported by this host."])
     return int(ram_gib * GIB), {by_index[index]["id"]: int(need * GIB) for index, need in gpu_gib.items()}
 
 

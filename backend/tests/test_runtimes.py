@@ -274,3 +274,13 @@ def test_description_comes_from_the_plugin_unless_the_catalog_overrides_it():
 @pytest.mark.parametrize("kind", plugin_kinds())
 def test_every_plugin_describes_itself(kind):
     assert get_plugin(kind).description.strip()
+
+
+def test_a_part_on_a_card_the_host_does_not_report_is_refused():
+    class TwoCards(RuntimePlugin):
+        def estimate(self, runtime, preset, values, gpus):
+            return 1, {0: 1, 7: 1}
+    runtime = catalog(8160).runtimes["basalt"]
+    preset = runtime.presets["fn"]
+    with pytest.raises(SettingsError, match="GPU 7 is not reported"):
+        estimate_requirements(TwoCards(), runtime, preset, {}, [0], [{"index": 0, "id": "GPU-a"}])

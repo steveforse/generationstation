@@ -36,6 +36,10 @@ class CardSetup(BaseModel):
     alias: str | None = None
     model_path: str | None = None
     fixed: dict[str, str | int | bool] = Field(default_factory=dict, description="Engine keys always written.")
+    # Basalt: another card for the picture reader ("Read pictures: On, on the other card") and the VRAM it takes there.
+    # A start reserves that room on that card too, as it does on the model's own card.
+    vision_card: int | None = Field(default=None, ge=0)
+    vision_card_gib: float | None = Field(default=None, gt=0)
     # The most RAM Basalt's overflow (the experts that do not fit on the card) can use here: what all of them take, as
     # Basalt's own automatic size measured it with RAM to spare. "RAM for the model's overflow" left empty is then sized
     # by the host from the RAM free at the start, up to this. Unset: no limit.
@@ -97,6 +101,10 @@ class CardSetup(BaseModel):
             raise ValueError("inkling_thinking only applies to Strata.")
         if self.resident_budget_max_gib is not None and self.engine != "basalt":
             raise ValueError("resident_budget_max_gib only applies to Basalt.")
+        if (self.vision_card is None) != (self.vision_card_gib is None):
+            raise ValueError("vision_card and vision_card_gib go together.")
+        if self.vision_card is not None and self.engine != "basalt":
+            raise ValueError("vision_card only applies to Basalt.")
         return self
 
 
@@ -114,6 +122,12 @@ class LLMPreset(BasePreset):
                 raise ValueError(f"Card setup {key!r} names a GPU outside allowed_gpus.")
         if card_key(self.gpus) not in self.cards:
             raise ValueError("The default GPUs need a card setup.")
+        if "other_card" in self.vision_options:
+            for key, setup in self.cards.items():
+                if setup.vision_card is None:
+                    raise ValueError(f"Card setup {key!r} needs vision_card for the \"other_card\" picture reader.")
+                if setup.vision_card in card_indices(key):
+                    raise ValueError(f"Card setup {key!r}: vision_card must be a card the model does not run on.")
         return self
 
 
@@ -134,7 +148,7 @@ BASALT_KEYS = {"max_context": "max-context", "kv": "kv", "vram_reserve_mib": "vr
                "peer_reserve_mib": "peer-reserve-mib", "resident_budget_gib": "resident-budget-gib",
                "resident_experts": "resident-experts", "ram_reserve_mib": "ram-reserve-mib",
                "conversation_cache_mib": "conversation-cache-mib"}
-BASALT_VISION = {"card": "dynamic", "processor": "cpu", "off": "off"}
+BASALT_VISION = {"card": "dynamic", "processor": "cpu", "off": "off"}  # "other_card": the card's index, from vision_card
 # The memory precision setting as TabbyAPI's cache_mode (key bits, value bits).
 TABBY_CACHE = {"fp16": "FP16", "fp8": "8,8", "int8": "8,8", "k8v4": "8,4", "q4_0": "4,4"}
 
@@ -150,8 +164,9 @@ class LLMPlugin(RuntimePlugin):
             label="Context length", target="max_context", kind="int", minimum=4096, maximum=1_048_576, unit="tokens",
             advanced=True, help="How much of a conversation the model keeps in mind. Longer takes more memory on the card."),
         "vision": SettingSpec(
-            label="Read pictures", target="vision", kind="choice", options=("card", "processor", "off"),
-            option_labels={"card": "On", "processor": "On, on the processor (slower)", "off": "Off"},
+            label="Read pictures", target="vision", kind="choice", options=("card", "other_card", "processor", "off"),
+            option_labels={"card": "On", "other_card": "On, on the other card", "processor": "On, on the processor (slower)",
+                           "off": "Off"},
             help="Lets the model look at pictures and video stills in a chat."),
         "kv": SettingSpec(
             label="Memory precision", target="kv", kind="choice", advanced=True,
@@ -211,7 +226,10 @@ class LLMPlugin(RuntimePlugin):
             ram += budget if isinstance(budget, int) else 0
         if values.get("vision") not in (None, "off"):
             ram += 1  # the picture reader's pinned RAM
-        return ram, {i: setup.estimate.gpu_min_free_gib[i] for i in gpus if i in setup.estimate.gpu_min_free_gib}
+        cards = {i: setup.estimate.gpu_min_free_gib[i] for i in gpus if i in setup.estimate.gpu_min_free_gib}
+        if values.get("vision") == "other_card" and setup.vision_card is not None:
+            cards[setup.vision_card] = cards.get(setup.vision_card, 0) + setup.vision_card_gib
+        return ram, cards
 
     def ram_room(self, runtime, preset, values, gpus, free_ram_gib):
         """Basalt's overflow RAM: the most that fits beside the rest of this start, and what automatic runs with."""
@@ -317,7 +335,8 @@ class LLMPlugin(RuntimePlugin):
             if value is None:
                 continue
             if key == "vision":
-                entry["vision"] = BASALT_VISION.get(value, "off")
+                entry["vision"] = str(setup.vision_card) if value == "other_card" and setup.vision_card is not None \
+                    else BASALT_VISION.get(value, "off")
             elif key == "kv":
                 entry["kv"] = BASALT_KV.get(value, value)
             elif key in BASALT_KEYS:

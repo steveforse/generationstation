@@ -349,3 +349,41 @@ def test_a_card_run_from_stratas_own_config_reads_pictures_only_if_that_file_loa
     for path, expected in ((blind, False), (seeing, True)):
         preset.cards["1"] = preset.cards["1"].model_copy(update={"engine_config": str(path)})
         assert LLM.reads_pictures(preset, values, gpus) is expected
+
+
+def other_card_catalog(**card):
+    return parse_catalog({"runtimes": {"q": {
+        "kind": "llm", "name": "Q", "workload": "text", "port": 8164, "default_preset": "main",
+        "presets": {"main": {
+            "name": "Q", "gpus": [0], "allowed_gpus": [0], "vision_options": ["card", "other_card", "off"],
+            "settings": {"vision": "other_card"}, "estimate": {"ram_gib": 6, "gpu_min_free_gib": {"0": 24}},
+            "cards": {"0": {**BASALT, **card}}}}}}})
+
+
+def test_basalt_can_read_pictures_on_the_other_card_and_reserves_room_there(tmp_path):
+    runtime = other_card_catalog(vision_card=1, vision_card_gib=2).runtimes["q"]
+    preset = runtime.presets["main"]
+    values, gpus = resolve_settings(LLM, preset, {}, [0])
+    assert values["vision"] == "other_card" and gpus == [0]
+    entry = json.loads(LLM.launch(runtime, preset, values, gpus, {}, tmp_path).files["basalt-config.json"])["models"][0]
+    assert entry["gpu"] == "0" and entry["vision"] == "1"
+    assert LLM.estimate(runtime, preset, values, gpus) == (7, {0: 24, 1: 2})
+    assert LLM.estimate(runtime, preset, {"vision": "card"}, gpus) == (7, {0: 24})
+    values_card, _ = resolve_settings(LLM, preset, {"vision": "card"}, [0])
+    assert json.loads(LLM.launch(runtime, preset, values_card, gpus, {}, tmp_path)
+                      .files["basalt-config.json"])["models"][0]["vision"] == "dynamic"
+    assert LLM.reads_pictures(preset, values, gpus)
+
+
+def test_the_other_card_reader_needs_a_card_the_model_does_not_run_on():
+    with pytest.raises(CatalogError, match="needs vision_card"):
+        other_card_catalog()
+    with pytest.raises(CatalogError, match="does not run on"):
+        other_card_catalog(vision_card=0, vision_card_gib=2)
+    with pytest.raises(CatalogError, match="go together"):
+        other_card_catalog(vision_card=1)
+    with pytest.raises(CatalogError, match="only applies to Basalt"):
+        parse_catalog({"runtimes": {"x": {"kind": "llm", "name": "X", "workload": "text", "port": 8162,
+                                          "default_preset": "main", "presets": {"main": {
+                                              "name": "X", "gpus": [1], "allowed_gpus": [1],
+                                              "cards": {"1": {**STRATA, "vision_card": 0, "vision_card_gib": 2}}}}}}})
