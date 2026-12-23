@@ -64,7 +64,7 @@
             }
           },
           "card_notes": {
-            "0": "On the RTX 5090 alone (Basalt 0.8.0, AtomicChat's uncensored v6 + Repair pack, measured 2026-12-15): ready in 28 s; about 470-515 tok/s in chat and 630 for structured output with thinking on low; 21.6 GiB of the card. At 1M context (2026-12-16): a 979,826-token prompt read in 57 s (17,000 tok/s) and all 5 hidden codes found; the cache fills the card (31.4 GiB), 98% of experts stay on it; short chats unchanged (440-480 tok/s for a story)."
+            "0": "On the RTX 5090 alone (Basalt 0.11.0, the same pack, measured 2026-12-23): about 103 tok/s in a long chat reply and 108-111 writing and editing code. Reads pictures and calls tools. About 30% slower than both cards, and it leaves the 4080 free for other models."
           },
           "description": "AtomicChat's uncensored Qwen4 (v6 with its Repair fix merged, 35 GB NVFP4 pack with the MTP drafter and vision): it does not refuse requests and its output is not filtered. AtomicChat measured 266 of 300 questions right against 272 for their earlier 1.8 build, with 20% less time per answer."
         },
@@ -725,7 +725,7 @@
     "deepseek41": {
       "kind": "llm",
       "name": "DeepSeek V4.1 Flash",
-      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1214). Runs on both cards or on the RTX 5090 alone with most of it in RAM (about 50-70 tok/s in chat either way). Not offered on the RTX 4080 alone: its engine needs the 5090, and llama.cpp there gave about 11 tok/s while taking all the RAM.",
+      "description": "A large reasoning and coding model (DeepSeek V4.1 Flash 1214). Runs on both cards or on the RTX 5090 alone with most of it in RAM (about 135 tok/s in chat on both cards, 100 on the 5090). Not offered on the RTX 4080 alone: its engine needs the 5090, and llama.cpp there gave about 11 tok/s while taking all the RAM.",
       "workload": "text",
       "port": 8160,
       "ready_timeout_seconds": 1500,
@@ -767,8 +767,8 @@
               "engine": "basalt",
               "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
               "working_dir": "/home/YOU/ai/basalt-0110",
-              "alias": "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
-              "model_path": "/mnt/d/ai/models/basalt-ds41-1214-ud/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
+              "alias": "DeepSeek-V4.1-Flash-1214 GSQ-RCO IQ1_M",
+              "model_path": "/mnt/d/ai/models/ds41-ista/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M.basalt",
               "estimate": {
                 "ram_gib": 9,
                 "gpu_min_free_gib": {
@@ -792,8 +792,8 @@
               "engine": "basalt",
               "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
               "working_dir": "/home/YOU/ai/basalt-0110",
-              "alias": "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
-              "model_path": "/mnt/d/ai/models/basalt-ds41-1214-ud/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
+              "alias": "DeepSeek-V4.1-Flash-1214 GSQ-RCO IQ1_M",
+              "model_path": "/mnt/d/ai/models/ds41-ista/DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ1_M.basalt",
               "estimate": {
                 "ram_gib": 9,
                 "gpu_min_free_gib": {
@@ -813,7 +813,7 @@
             }
           },
           "card_notes": {
-            "0,1": "On both cards (Basalt 0.8.0, Basalt's published 1214 UD-IQ1_M pack, 88 GiB of RAM for the overflow): ready in 45 s; about 52-71 tok/s in chat and 75 for structured output with thinking on low, first token under 1 s once warm. Several chats at once share that speed. Fills the 4080.",
+            "0,1": "On both cards (Basalt 0.11.0, ISTA-DASLab's GSQ-RCO IQ1_M, measured 2026-12-23): about 135 tok/s in a long chat reply and 150-185 writing and editing code, first token about 0.6 s on a short prompt. Reads pictures and calls tools. Fills the 4080.",
             "0": "On the RTX 5090 alone (Basalt 0.8.0, the 1214 UD-IQ1_M pack, measured 2026-12-15): ready in 42 s; about 49-58 tok/s in chat and 63 for structured output with thinking on low, first token 1.1-1.4 s; 28.8 GiB of the card and about 90 GiB of RAM. Nearly as fast as on both cards, and it leaves the 4080 free for other models. Reads pictures (a test picture with shapes and text was described correctly in 11 s); pictures on did not change the card or RAM use."
           }
         }
@@ -822,7 +822,7 @@
         "use": "work",
         "weights": "MIT",
         "code": "Basalt: MIT",
-        "note": "Run here as Basalt's published pack of Unsloth's UD-IQ1_M quantisation (mostly 2-bit experts, some 1-bit) of DeepSeek's MIT weights.",
+        "note": "Run here as ISTA-DASLab's GSQ-RCO IQ1_M quantisation (1.75 bits per weight) of DeepSeek's MIT weights, converted here to Basalt's format with the drafter and vision parts of Basalt's published Unsloth pack. ISTA-DASLab reports no loss on its three benchmarks; Unsloth, which makes a rival quantisation, measured it below its own of similar size.",
         "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214"
       },
       "quality": {
@@ -831,7 +831,7 @@
         "estimated": true,
         "source": "https://artificialanalysis.ai/models/deepseek-v4-1-flash",
         "as_of": "2026-12-15",
-        "note": "DeepSeek V4.1 Flash 1214 at Max effort, index v5.0.2 (#2 of 38 open-weights models; 1017 scored 32). The chat here defaults to high thinking. Scores the hosted full-precision model, not the mostly 2-bit build run here: against the 1017 reference, Basalt measured this pack at KLD 0.40 and 80.2% top-1, part of it the version change. AA's individual 1214 scores: Terminal-Bench 4.1 53.0, FrontierCode-AA 2.0 28.4, HLE-Diamond 33.1."
+        "note": "DeepSeek V4.1 Flash 1214 at Max effort, index v5.0.2 (#2 of 38 open-weights models; 1017 scored 32). The chat here defaults to high thinking. Scores the hosted full-precision model, not the 1.75-bit build run here: against the 1017 reference, Basalt measured this pack at KLD 0.40 and 80.2% top-1, part of it the version change. AA's individual 1214 scores: Terminal-Bench 4.1 53.0, FrontierCode-AA 2.0 28.4, HLE-Diamond 33.1."
       },
       "rankings": [
         {
@@ -840,7 +840,7 @@
           "estimated": true,
           "source": "https://llm-stats.com/leaderboards/llm-leaderboard",
           "as_of": "2026-11-29",
-          "note": "DeepSeek-V4.1-Flash-1017. An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
+          "note": "DeepSeek-V4.1-Flash-1017. An aggregate index built mostly from vendor-reported benchmarks. Scores the hosted full-precision model, not the 1.75-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         },
         {
           "metric": "LiveBench coding (release 2026-12-16)",
@@ -856,7 +856,7 @@
           "estimated": true,
           "source": "https://livebench.ai/data/20261106/table.csv",
           "as_of": "2026-11-29",
-          "note": "Row deepseek-v4.1-flash-1017; the coding category of LiveBench 2.0, run by the LiveBench team (independent). Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
+          "note": "Row deepseek-v4.1-flash-1017; the coding category of LiveBench 2.0, run by the LiveBench team (independent). Scores the hosted full-precision model, not the 1.75-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         },
         {
           "metric": "GPQA Diamond",
@@ -872,7 +872,7 @@
           "estimated": true,
           "source": "https://www.vals.ai/benchmarks/terminal-bench-4-1",
           "as_of": "2026-12-15",
-          "note": "DeepSeek V4.1 Flash 1214 on Vals' Terminal-Bench 4.1 board (mini-swe-agent, average of 3 runs, 2026-12-14); 1214 is not on the archived 4.0 board, where the other models' scores come from. 4.1 re-grades with stricter checks: 1017 scores 30.30 on 4.1 against 31.82 on 4.0. DeepSeek reports 61.1 with Claude Code and Artificial Analysis 53.0. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower."
+          "note": "DeepSeek V4.1 Flash 1214 on Vals' Terminal-Bench 4.1 board (mini-swe-agent, average of 3 runs, 2026-12-14); 1214 is not on the archived 4.0 board, where the other models' scores come from. 4.1 re-grades with stricter checks: 1017 scores 30.30 on 4.1 against 31.82 on 4.0. DeepSeek reports 61.1 with Claude Code and Artificial Analysis 53.0. Scores the hosted full-precision model, not the 1.75-bit build run here, so the build may score lower."
         },
         {
           "metric": "Terminal-Bench 2.1 (mixed sources)",
@@ -880,7 +880,7 @@
           "estimated": true,
           "source": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash",
           "as_of": "2026-11-29",
-          "note": "Reported by DeepSeek for the original V4.1 Flash at max effort with its own harness (Minimal mode; 85.8-90.6 across its harnesses, 88.0 with Claude Code); the 1017 card lists none, and BenchLM shows 74.5 from Vals. Terminal-Bench 2.1 has no official board and sources differ widely, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the 2-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
+          "note": "Reported by DeepSeek for the original V4.1 Flash at max effort with its own harness (Minimal mode; 85.8-90.6 across its harnesses, 88.0 with Claude Code); the 1017 card lists none, and BenchLM shows 74.5 from Vals. Terminal-Bench 2.1 has no official board and sources differ widely, so gaps between sources are as large as gaps between models. Scores the hosted full-precision model, not the 1.75-bit build run here, so the build may score lower. No 1214 figure yet (checked 2026-12-15)."
         }
       ]
     },

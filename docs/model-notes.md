@@ -564,3 +564,14 @@ Built like 0.10.0 in `~/ai/basalt-0110`; `~/ai/basalt-0100` is kept for a rollba
 
 - **Through the app:** all eight setups started, answered a short sum correctly and freed their memory on unload: Qwen4 (NVFP4 and MXFP8), Flash-Next and DeepSeek V4.1 (5090 alone and both cards), Mistral 5 Nano and Muse Glimmer. A 600-token chat on DeepSeek with both cards ran at 58.5 tok/s. Pictures and tool calls were not checked.
 - **Speed** (`basalt-bench -p 16384 -t conv,struct,prose -r 2 --seed 7 -- --kv int8`, 5090; tok/s chat / structured / prose / 16K prompt read, 0.10.0 in brackets): Muse Glimmer 338 / 1,989 / 240 / 13,748 (317 / 1,110 / 221 / 13,585); Mistral 5 Nano 380 / 1,891 / 374 / 14,100 (261 / 473 / 257 / 12,419).
+
+## DeepSeek V4.1 Flash: ISTA-DASLab's GSQ-RCO IQ1_M replaces Unsloth's UD-IQ1_M (2026-12-23)
+
+Chosen for speed. Same machine, Basalt 0.11.0, drafter and settings; only the quantised weights and Engram table differ.
+
+- **`basalt-bench -t conv,struct,prose -r 2 --seed 7 -- --kv fp8`, both cards** (tok/s chat / structured / prose): GSQ-RCO 119 / 330 / 120; UD 66 / 141 / 70. Basalt's community row for a 5090 and 5060 Ti (IQ1_M, early November build): 93 / 253 / 100.
+- **Through the app, 3,000-token replies** (code / code edit / chat): both cards 153 / 186 / 135 (UD: 60 / 68 / 66); 5090 alone 111 / 108 / 103 (UD: 57 / 64 / 61). One picture and one tool call were right on each setup.
+- **Ruled out for the UD pack's speed:** 8 against 15 worker threads and the performance power profile changed nothing; a download running beside it cost up to 16%.
+- **Quality, published, not measured here.** [ISTA-DASLab's card](https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF): 94.0 average on AIME25, GPQA-Diamond and LiveCodeBench v6 against the base model's 93.83, run in llama.cpp with a BF16 Engram table (not the IQ4_NL one shipped). [Unsloth's tests](https://unsloth.ai/docs/models/deepseek-v4.1-flash), a rival quantiser's: GSQ-RCO IQ1_M 81.78 average over six benchmarks, Aider pass@1 29.78, 4.69% of answers cut off; UD-IQ1_M (v3.1) 85.55, 42.13, 2.91%.
+- **Old pack deleted the same day,** with the ISTA downloads. A rollback means downloading it again from `jesdga/DeepSeek-V4.1-Flash-1214-Basalt` (260 GB), then setting the two `deepseek41` entries' `model_path` and `alias` back.
+- **Pack check:** `convert.py --verify` passed on all 1,043 tensors. Its first run reported one mismatch in the Engram table that did not recur: a byte comparison then found all 103 GiB identical, and the second run passed. No disk or hardware errors were logged.
