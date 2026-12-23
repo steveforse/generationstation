@@ -8,7 +8,7 @@ The desktop (RTX 5090 at index 0, RTX 4080 at index 1, Ryzen 9 9950X3D, about 12
 |---|---|
 | Model weights, generated files | `/mnt/d/ai/models`, `/mnt/d/ai/outputs` (the old Windows `D:` drive, NTFS) |
 | Worker Python environments | `~/ai/envs/<name>` (on ext4, not on the NTFS disk) |
-| Engines and tools | `~/ai/basalt-0100` (with `~/ai/basalt-080`, `~/ai/basalt-090` and `~/ai/basalt-glimmer` kept for a rollback), `~/ai/ace-music`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
+| Engines and tools | `~/ai/basalt-0110` (with `~/ai/basalt-0100`, `~/ai/basalt-080`, `~/ai/basalt-090` and `~/ai/basalt-glimmer` kept for a rollback), `~/ai/ace-music`, `~/ai/strata-0228`, `~/ai/tabbyapi`, `~/ai/tools/...` |
 | Former WSL environments | `~/ai/asr-bench`, `~/ai/fish-speech`, `~/ai/sglang-omni`, `~/ai/breeze-tts`, `~/ai/h2o-vllm`, `~/ai/unlimited-svg` |
 
 The former WSL workers (`*_linux_worker.py`, `h2o_linux.py`, `fish_drama3_worker.py`, `meeting_notes_worker.py`) start their Linux step directly through `workers/linux_step.py`; on Windows the same code goes through `wsl.exe`. Their `distro` options only matter on Windows.
@@ -39,10 +39,10 @@ As in `docs/development.md` (First-time setup), with bash instead of PowerShell:
 
 ### Text models
 
-- **Basalt v0.10.0** (since 2026-12-19 for every Basalt card: Qwen4 35B-A3B, Flash-Next, DeepSeek V4.1, Mistral 5 Nano and Muse Glimmer 1.5; 0.8.0 and 0.9.0 before, kept in `~/ai/basalt-080` and `~/ai/basalt-090` for a rollback). Each release goes in its own folder, so the previous one can be kept until the new one has been checked through the app:
+- **Basalt v0.11.0** (since 2026-12-22 for every Basalt card: Qwen4 35B-A3B, Flash-Next, DeepSeek V4.1, Mistral 5 Nano and Muse Glimmer 1.5; 0.10.0 before, kept in `~/ai/basalt-0100` for a rollback). Each release goes in its own folder, so the previous one can be kept until the new one has been checked through the app:
 
   ```bash
-  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-0100 && cd ~/ai/basalt-0100 && git checkout v0.10.0
+  git clone https://github.com/jesdga95/basalt.git ~/ai/basalt-0110 && cd ~/ai/basalt-0110 && git checkout v0.11.0
   export PATH=/usr/local/cuda/bin:$PATH CUDACXX=/usr/local/cuda/bin/nvcc
   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBASALT_MODELS=all -DPEER_ADA=ON && cmake --build build -j 28 && uv sync
   ```

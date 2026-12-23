@@ -356,8 +356,9 @@ def test_the_model_sees_what_its_jobs_made_and_results_it_shows(setup, tmp_path)
     assert jobs.show({"references": ["5e5e"]})["ok"] is True
 
 
-def test_a_large_picture_reaches_the_model_as_its_thumbnail(setup, tmp_path):
-    """A 4 MP picture took the chat model minutes to read; it gets the 1024 px thumbnail instead."""
+def test_a_large_or_tiny_picture_reaches_the_model_as_its_thumbnail(setup, tmp_path):
+    """A 4 MP picture took the chat model minutes to read, and 64 x 64 pixel art is too small to read: each gets the
+    1024 px thumbnail instead."""
     from generationstation.chat import png_size
     store, cat, generation, uploads = setup
     big = PNG[:8] + (13).to_bytes(4, "big") + b"IHDR" + (2656).to_bytes(4, "big") + (1504).to_bytes(4, "big") + b"\0" * 9
@@ -370,8 +371,11 @@ def test_a_large_picture_reaches_the_model_as_its_thumbnail(setup, tmp_path):
     chat = ChatManager(store, cat, generation, uploads, opener=Server())
     assert png_size(folder / "picture.png") == (2656, 1504) and png_size(folder / "thumbnail.jpg") is None
     assert chat._image_part(job, "picture.png")["image_url"]["url"].startswith("data:image/jpeg;base64,")
-    (folder / "picture.png").write_bytes(PNG)  # a small picture goes as itself
+    sized = lambda w, h: big[:16] + w.to_bytes(4, "big") + h.to_bytes(4, "big") + big[24:]
+    (folder / "picture.png").write_bytes(sized(512, 512))  # an ordinary picture goes as itself
     assert chat._image_part(job, "picture.png")["image_url"]["url"].startswith("data:image/png;base64,")
+    (folder / "picture.png").write_bytes(sized(64, 64))  # pixel art at its true size goes as its enlarged thumbnail
+    assert chat._image_part(job, "picture.png")["image_url"]["url"].startswith("data:image/jpeg;base64,")
 
 
 def test_the_help_assistant_keeps_one_thread_knows_the_app_and_the_page(setup):

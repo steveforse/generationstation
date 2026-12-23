@@ -12,20 +12,29 @@ Config options (from runtimes.json, per preset):
 Inputs: recording ([{"path"}], audio or video), language ("auto" or a name; Qwen3-ASR and Whisper), terms (names and words to
 expect; not Parakeet).
 
+The worker also answers the OpenAI-style speech-to-text API on its own port, for tools on this computer (a voice assistant):
+    POST /v1/audio/transcriptions  multipart form: file (audio), optional language and prompt  -> {"text", "language", "duration", "segments"}
+    GET  /v1/models
+16 kHz mono 16-bit WAV goes straight to the loaded model; anything else is converted with ffmpeg first. Nothing is kept: no job,
+no history, no files once the answer is sent. One request at a time, shared with the page's jobs.
+
 The app stops a worker by terminating it, which does not reach processes inside WSL, so the WSL server runs under the meeting
 notes' heartbeat watchdog: it ends when this worker's heartbeat stops.
 """
+import io
 import json
 import queue
 import subprocess
 import threading
 import time
+import uuid
+import wave
 from pathlib import Path
 
 import transcript_files
 from gs_worker import JobCancelled, serve
 from meeting_notes_worker import WATCHDOG, Heartbeat, Worker, linux_path
-from linux_step import WHERE, step_argv, step_env
+from linux_step import ON_WINDOWS, WHERE, step_argv, step_env
 
 MIMES = {"transcript.md": "text/markdown", "transcript.txt": "text/plain", "transcript.srt": "application/x-subrip", "transcript.vtt": "text/vtt"}
 ENGINES = ("qwen3_asr", "whisper", "parakeet")
@@ -50,6 +59,8 @@ class Server:
         if self.engine not in ENGINES:
             raise ValueError(f"engine must be one of {', '.join(ENGINES)}")
         launch_dir = Path(config.get("launch_dir") or ".")
+        self.api_dir = launch_dir / "api"
+        self.lock = threading.Lock()  # the model answers one request at a time; jobs and API calls take turns
         self.heartbeat = launch_dir / "transcribe-heartbeat"
         watchdog = launch_dir / "transcribe-watchdog.sh"
         watchdog.write_text(SERVER_WATCHDOG, encoding="utf-8", newline="\n")
@@ -94,6 +105,10 @@ class Server:
         raise TimeoutError("the speech model did not answer in time")
 
     def request(self, payload, job):
+        with self.lock:
+            return self._request(payload, job)
+
+    def _request(self, payload, job):
         if self.process.poll() is not None:
             raise RuntimeError("The speech model stopped. Stop it and start it again on the Models page.")
         self.process.stdin.write(json.dumps(payload) + "\n")
@@ -105,7 +120,29 @@ class Server:
 
 
 def load(config, log=print):
-    return Server(config, log)
+    server = Server(config, log)
+    warm(server)
+    return server
+
+
+def warm(server):
+    """One second of silence through the model, so the first real request does not pay CUDA's start-up (about 3 s)."""
+    server.api_dir.mkdir(parents=True, exist_ok=True)
+    wav, out = server.api_dir / "warm.wav", server.api_dir / "warm.json"
+    try:
+        with wave.open(str(wav), "wb") as clip:
+            clip.setnchannels(1)
+            clip.setsampwidth(2)
+            clip.setframerate(16000)
+            clip.writeframes(b"\x00\x00" * 16000)
+        started = time.perf_counter()
+        server.request({"id": "warm", "audio": linux_path(wav), "out": linux_path(out), "language": "auto", "terms": ""}, None)
+        server.log(f"warmed up in {time.perf_counter() - started:.1f} s")
+    except Exception as exc:  # noqa: BLE001 - a failed warm-up only costs the first request its time
+        server.log(f"warm-up skipped: {exc}")
+    finally:
+        wav.unlink(missing_ok=True)
+        out.unlink(missing_ok=True)
 
 
 def generate(server, inputs, job):
@@ -147,5 +184,101 @@ def generate(server, inputs, job):
     job.report(f"Done in {time.perf_counter() - started:.0f} s: {len(text.split())} words from {seconds / 60:.1f} minutes of audio")
 
 
+API_PATHS = ("/v1/audio/transcriptions", "/audio/transcriptions")
+
+
+def form_fields(body):
+    """The fields of a multipart/form-data body, {name: bytes}. The boundary is read from the body's first line, since the
+    worker's API hook is given the body alone."""
+    first, _, _ = body.partition(b"\r\n")
+    if not first.startswith(b"--") or len(first) < 3:
+        raise ValueError("Send the audio as multipart/form-data with a `file` field.")
+    fields = {}
+    for part in body.split(first)[1:]:
+        if part.startswith(b"--"):
+            break
+        head, _, value = part.partition(b"\r\n\r\n")
+        disposition = next((line for line in head.decode("utf-8", "replace").split("\r\n") if line.lower().startswith("content-disposition")), "")
+        name = next((item.split("=", 1)[1].strip().strip('"') for item in disposition.split(";") if item.strip().startswith("name=")), None)
+        if name:
+            fields[name] = value[:-2] if value.endswith(b"\r\n") else value
+    return fields
+
+
+def ready_wav(data):
+    """Whether audio bytes are already what the model reads: 16 kHz mono 16-bit PCM WAV."""
+    try:
+        with wave.open(io.BytesIO(data)) as clip:
+            return clip.getframerate() == 16000 and clip.getnchannels() == 1 and clip.getsampwidth() == 2
+    except (wave.Error, EOFError):
+        return False
+
+
+def convert(server, source, wav):
+    """Any audio to 16 kHz mono WAV: ffmpeg run directly here, or in WSL on Windows (the helper's watchdog step, slower to start)."""
+    if not ON_WINDOWS:
+        subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source), "-vn", "-ac", "1", "-ar", "16000",
+                        "-c:a", "pcm_s16le", str(wav)], capture_output=True, timeout=120, check=False)
+        return
+    server.helper.linux(f"ffmpeg -nostdin -hide_banner -loglevel error -y -i {quote(linux_path(source))} -vn -ac 1 -ar 16000 "
+                        f"-c:a pcm_s16le {quote(linux_path(wav))} && echo '{{\"ok\": true}}'", None, timeout=120)
+
+
+def error(status, message):
+    return status, {"error": {"message": message}}
+
+
+def api(server, method, path, body):
+    """The OpenAI-style speech-to-text API (see the module notes): (status, payload), or None for a path that is not its."""
+    path = path.split("?", 1)[0].rstrip("/")
+    if path in ("/v1/models", "/models") and method == "GET":
+        engine = server.engine if server is not None else "loading"
+        return 200, {"object": "list", "data": [{"id": engine, "object": "model", "owned_by": "generationstation"}]}
+    if path not in API_PATHS:
+        return None
+    if method != "POST":
+        return error(405, "Use POST.")
+    if server is None:
+        return error(503, "The speech model is still loading.")
+    try:
+        fields = form_fields(body or b"")
+    except ValueError as exc:
+        return error(400, str(exc))
+    audio = fields.get("file")
+    if not audio:
+        return error(400, "Send the audio in a `file` field.")
+    language = (fields.get("language") or b"auto").decode("utf-8", "replace").strip() or "auto"
+    terms = (fields.get("prompt") or b"").decode("utf-8", "replace").strip()[:500]
+    server.api_dir.mkdir(parents=True, exist_ok=True)
+    name = uuid.uuid4().hex
+    wav, out = server.api_dir / f"{name}.wav", server.api_dir / f"{name}.json"
+    try:
+        if ready_wav(audio):
+            wav.write_bytes(audio)
+        else:
+            source = server.api_dir / f"{name}.upload"
+            source.write_bytes(audio)
+            try:
+                convert(server, source, wav)
+            finally:
+                source.unlink(missing_ok=True)
+            if not wav.exists():
+                return error(400, "That file could not be read as audio.")
+        seconds = max(0.0, (wav.stat().st_size - 44) / 32000)
+        if seconds < 0.2:
+            server.log(f"API: {seconds:.2f} s of audio, too short to write down")
+            return 200, {"text": "", "language": None, "duration": round(seconds, 2), "segments": []}
+        started = time.perf_counter()
+        reply = server.request({"id": name, "audio": linux_path(wav), "out": linux_path(out), "language": language, "terms": terms}, None)
+        segments = json.loads(out.read_text(encoding="utf-8"))
+        words = sum(len(segment.get("text", "").split()) for segment in segments)
+        server.log(f"API: {seconds:.1f} s of audio, {words} words, in {(time.perf_counter() - started) * 1000:.0f} ms")
+    finally:
+        wav.unlink(missing_ok=True)
+        out.unlink(missing_ok=True)
+    text = " ".join(segment["text"] for segment in segments if segment.get("text"))
+    return 200, {"text": text, "language": reply.get("language"), "duration": round(seconds, 2), "segments": segments}
+
+
 if __name__ == "__main__":
-    serve(load, generate)
+    serve(load, generate, api=api)

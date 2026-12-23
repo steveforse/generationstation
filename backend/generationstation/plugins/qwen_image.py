@@ -77,7 +77,7 @@ class QwenImagePlugin(WorkerPlugin):
             label="Pixel art", kind="choice", options=("off", "32", "64", "128"),
             option_labels={"off": "Off", "32": "32 x 32 (chunky)", "64": "64 x 64", "128": "128 x 128 (fine)"},
             help="Draws clean pixel art on a fixed grid: 32, 64 or 128 pixels across a square picture, then snaps every block to one "
-                 "colour. You get the cleaned picture, the same at its true tiny size, and the picture as drawn. 32 and 128 add "
+                 "colour. You get it at its true size (for example 64 x 64), shown here enlarged with sharp edges. 32 and 128 add "
                  "\"pixel art\" to the description for you. A plain description works, such as \"sprite, a small fox, white "
                  "background\"; a long list of things for an icon sheet works too."),
         "colors": InputSpec(

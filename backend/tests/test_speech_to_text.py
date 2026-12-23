@@ -159,3 +159,73 @@ def test_long_recordings_are_cut_at_the_quietest_moment_into_parts_of_at_most_30
     assert all(end - start <= 30.0 for start, end in spans) and all(end - start >= 20.0 for start, end in spans[:-1])
     assert spans[0][0] == 0.0 and spans[-1][1] == 75.0 and all(a[1] == b[0] for a, b in zip(spans, spans[1:]))
     assert transcribe_step.parts(np.zeros(rate * 10, dtype="float32")) == [(0.0, 10.0)]
+
+
+def _wav(seconds=1.0, rate=16000, channels=1):
+    import io
+    import wave
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as clip:
+        clip.setnchannels(channels)
+        clip.setsampwidth(2)
+        clip.setframerate(rate)
+        clip.writeframes(b"\x01\x00" * int(seconds * rate) * channels)
+    return buffer.getvalue()
+
+
+def _form(fields, boundary="xyz"):
+    body = b""
+    for name, value in fields.items():
+        extra = '; filename="audio.wav"\r\nContent-Type: audio/wav' if name == "file" else ""
+        body += f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"{extra}\r\n\r\n'.encode() + value + b"\r\n"
+    return body + f"--{boundary}--\r\n".encode()
+
+
+class _FakeSpeechServer:
+    engine = "parakeet"
+
+    def __init__(self, api_dir):
+        self.api_dir, self.requests = api_dir, []
+        self.helper = SimpleNamespace(linux=self._convert)
+        self.log = lambda message: None
+
+    def _convert(self, command, job=None, timeout=None):
+        self.converted = command
+        Path(command.split("pcm_s16le ")[1].split(" &&")[0].strip("'")).write_bytes(_wav())
+        return {"ok": True}
+
+    def request(self, payload, job):
+        self.requests.append(payload)
+        assert Path(payload["audio"]).exists()
+        Path(payload["out"]).write_text(json.dumps([{"start": 0, "end": 1, "text": "Open the"}, {"text": "file menu."}]))
+        return {"ok": True, "language": None}
+
+
+def test_the_speech_api_writes_down_a_16khz_wav_without_converting_it_and_keeps_nothing(tmp_path):
+    import transcribe_linux_worker as linux
+    server = _FakeSpeechServer(tmp_path)
+    status, answer = linux.api(server, "POST", "/v1/audio/transcriptions", _form({"model": b"whisper-1", "stream": b"true", "file": _wav()}))
+    assert status == 200 and answer["text"] == "Open the file menu." and answer["duration"] == 1.0
+    assert not hasattr(server, "converted") and server.requests[0]["language"] == "auto"
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_speech_api_converts_other_audio_and_passes_the_prompt_as_words_to_expect(tmp_path, monkeypatch):
+    import transcribe_linux_worker as linux
+    monkeypatch.setattr(linux, "ON_WINDOWS", True)  # through the helper's step, as in WSL; elsewhere ffmpeg runs directly
+    server = _FakeSpeechServer(tmp_path)
+    status, _ = linux.api(server, "POST", "/audio/transcriptions", _form({"file": _wav(rate=44100, channels=2), "prompt": b"Dolphin"}))
+    assert status == 200 and "ffmpeg" in server.converted and server.requests[0]["terms"] == "Dolphin"
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_speech_api_refuses_plainly_and_leaves_other_paths_to_the_worker(tmp_path):
+    import transcribe_linux_worker as linux
+    server = _FakeSpeechServer(tmp_path)
+    assert linux.api(server, "POST", "/v1/chat/completions", b"{}") is None
+    assert linux.api(None, "POST", "/v1/audio/transcriptions", _form({"file": _wav()}))[0] == 503
+    assert linux.api(server, "POST", "/v1/audio/transcriptions", b"not a form")[0] == 400
+    assert linux.api(server, "POST", "/v1/audio/transcriptions", _form({"model": b"x"}))[0] == 400
+    assert linux.api(server, "GET", "/v1/models", None)[1]["data"][0]["id"] == "parakeet"
+    status, answer = linux.api(server, "POST", "/v1/audio/transcriptions", _form({"file": _wav(seconds=0.05)}))
+    assert status == 200 and answer["text"] == "" and server.requests == []
