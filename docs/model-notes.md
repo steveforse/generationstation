@@ -557,3 +557,10 @@ Flash in MXFP4 is unusable on this desktop. Everything from the trial was delete
 - **Experts held only on the 5090** (a local patch, 80 GiB budget) instead of as copies of RAM ones: the SSD share fell only to 112 GiB, short prompts did not change, and the long prompt took 1,970 s to the first token. Basalt's copies are the better placement, since a long prompt borrows their room.
 - **Out of memory:** Basalt's automatic RAM size (about 102 GiB budget) was killed by the kernel as the load finished, at 101 GiB resident, and took the tmux session with it. Run trials outside the app in their own capped `systemd-run --user` unit with an explicit budget.
 - **Magnitude 0.3.49** (magnitudedev/magnitude, a similar engine for GGUF files) never loaded its MXFP4 Flash here: on both cards it kept asking for more VRAM than was free (64K to 32K context, with and without the drafter and vision file), and on the 5090 alone it was 1.6 GB short. So there is no comparison between the engines. Its 2-bit files were not tried, and Basalt cannot load 2-bit GGUF experts for Mistral 5.
+
+## Basalt 0.11.0 for every Basalt card (2026-12-22)
+
+Built like 0.10.0 in `~/ai/basalt-0110`; `~/ai/basalt-0100` is kept for a rollback. No config keys or flags were removed. Its web console can now edit the config file; the app's Basalt servers listen on 127.0.0.1 only.
+
+- **Through the app:** all eight setups started, answered a short sum correctly and freed their memory on unload: Qwen4 (NVFP4 and MXFP8), Flash-Next and DeepSeek V4.1 (5090 alone and both cards), Mistral 5 Nano and Muse Glimmer. A 600-token chat on DeepSeek with both cards ran at 58.5 tok/s. Pictures and tool calls were not checked.
+- **Speed** (`basalt-bench -p 16384 -t conv,struct,prose -r 2 --seed 7 -- --kv int8`, 5090; tok/s chat / structured / prose / 16K prompt read, 0.10.0 in brackets): Muse Glimmer 338 / 1,989 / 240 / 13,748 (317 / 1,110 / 221 / 13,585); Mistral 5 Nano 380 / 1,891 / 374 / 14,100 (261 / 473 / 257 / 12,419).

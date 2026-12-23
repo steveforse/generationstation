@@ -42,8 +42,8 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "Qwen4-35B-A3B-Uncensored v6-Repair NVFP4",
               "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-uncensored/Qwen4-35B-A3B-Uncensored-v6-Repair-NVFP4.basalt",
               "estimate": {
@@ -100,8 +100,8 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "Qwen4-35B-A3B MXFP8",
               "model_path": "/mnt/d/ai/models/qwen4-35b-a3b-v2/Qwen4-35B-A3B-MXFP8.basalt",
               "estimate": {
@@ -596,8 +596,8 @@
           "cards": {
             "0,1": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
@@ -622,8 +622,8 @@
             },
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "Qwen3.8-Flash-Next GSQ-RCO-IQ3_S",
               "model_path": "/mnt/d/ai/models/basalt-fn-win/Qwen3.8-FN-GSQ-RCO-IQ3_S.v2.basalt",
               "estimate": {
@@ -765,8 +765,8 @@
           "cards": {
             "0,1": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
               "model_path": "/mnt/d/ai/models/basalt-ds41-1214-ud/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
               "estimate": {
@@ -790,8 +790,8 @@
             },
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "DeepSeek-V4.1-Flash-1214 UD-IQ1_M",
               "model_path": "/mnt/d/ai/models/basalt-ds41-1214-ud/DeepSeek-V4.1-Flash-1214-UD-IQ1_M.basalt",
               "estimate": {
@@ -1984,8 +1984,8 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "Mistral-5-Nano-Preview MXFP4",
               "model_path": "/mnt/d/ai/models/mistral-5-nano/Mistral-5-Nano-Preview-MXFP4.basalt",
               "estimate": {
@@ -2087,8 +2087,8 @@
           "cards": {
             "0": {
               "engine": "basalt",
-              "executable": "/home/YOU/ai/basalt-0100/bin/basalt",
-              "working_dir": "/home/YOU/ai/basalt-0100",
+              "executable": "/home/YOU/ai/basalt-0110/bin/basalt",
+              "working_dir": "/home/YOU/ai/basalt-0110",
               "alias": "Muse-Glimmer-1.5-30B NVFP4",
               "model_path": "/mnt/d/ai/models/muse-glimmer-1.5/basalt-0100/Muse-Glimmer-1.5-30B-NVFP4.basalt",
               "estimate": {
