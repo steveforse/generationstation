@@ -279,10 +279,10 @@ def generate(model, inputs, job):
             raise ValueError("Colours must be between 2 and 256.")
         small, shown = pixel_art.clean(image, pixel_art.BLOCK[details["pixel_art"]], colors)
         details["colors"] = colors
-        shown.save(job.output(f"pixel-art-{details['seed']}.png", "image/png"))
+        # Only the true-size file: the app shows it enlarged with hard edges, and the thumbnail is the enlarged one.
         small.save(job.output(f"pixel-art-{details['seed']}-{small.width}x{small.height}.png", "image/png"))
     else:
-        image.save(job.output(f"picture-{details['seed']}.png", "image/png"))  # pixel art keeps only its two finished files
+        image.save(job.output(f"picture-{details['seed']}.png", "image/png"))
     job.detail(**details)
     job.thumbnail(shown, size=1024)
     print(f"[worker] picture {details['width']}x{details['height']}, {details['steps']} steps: {time.perf_counter() - started:.1f} s, "

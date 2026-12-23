@@ -33,6 +33,7 @@ MAX_ROUNDS = 8            # model answers per turn: check, start, make, reply, a
 FINAL_ANSWER = ("You have used all the tool calls this turn allows. Answer now with what you found, and say plainly "
                 "what you could not find or do.")
 MAX_PICTURE_PIXELS = 1_200_000  # larger pictures reach the chat model as their thumbnail
+MIN_PICTURE_SIDE = 256          # so do tiny ones (pixel art at its true size), whose thumbnail is the enlarged picture
 MAX_IMAGES = 6            # pictures sent to the model per request, from the current turn only
 MAX_ATTACHMENTS = 6
 MAX_TEXT = 20_000
@@ -551,9 +552,11 @@ class ChatManager:
             return None
         else:
             # A large picture takes the chat model minutes to read; its thumbnail (1024 px for pictures) is enough.
+            # A tiny one (pixel art at its true size) is too small to read; its thumbnail shows it enlarged.
             size = png_size(path)
             thumb = next((o for o in job.get("outputs") or [] if o.get("name") == THUMBNAIL), None)
-            if thumb and size and size[0] * size[1] > MAX_PICTURE_PIXELS and (Path(path).parent / THUMBNAIL).is_file():
+            if thumb and size and (size[0] * size[1] > MAX_PICTURE_PIXELS or max(size) < MIN_PICTURE_SIDE) \
+                    and (Path(path).parent / THUMBNAIL).is_file():
                 path, mime = Path(path).parent / THUMBNAIL, "image/jpeg"
         data = Path(path).read_bytes()
         if len(data) > 30 * 1024**2:
